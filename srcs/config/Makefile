@@ -7,7 +7,8 @@ INCLUDES_DIR = includes/
 INCLUDES = -I $(INCLUDES_DIR)
 
 SRCS_DIR = srcs/
-SRCS_FILES = main.cpp
+SRCS_FILES = main.cpp \
+	     Parser.cpp
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/

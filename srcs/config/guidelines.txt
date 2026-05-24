@@ -1,0 +1,37 @@
+This is to help me figure out the config file parsing section, it contains both info on what can exist on the config files, and info on how they should be parsed.
+
+At the start, checks if we have passed a config file as arg, if not we check the default.conf file and open that one (if no default.conf or invalid, return error). If we pass a conf file, we have to check it (exists, permissions, ends in .conf), then there should be a tokenizer, it would make sure that the syntax of the config file works, types would be WORD, LEFT/RIGHTBRACKET and SEMICOLON (likely no more). Server and location need to be between brackets, and then each value must have a semicolon after them. Then the parser would create a vector of the necessary server objects and start assigning the required values (listed below), there is likely extensive error checking/other things for each value, but thats for future me.
+Unsure how the parser needs to manage location blocks, have to check if there has to be a vector of location blocks, and what happens if values override the server ones, should location be a different class with it's own variables, or is that too much?
+
+Server and location blocks must be placed between brackets (brackets can be in the same line and in a new line) and each field inside of them (excluding server and location), must end with a semicolon ;  Aside from that everything is standard, traditional whitespaces work as always (' ','\n',etc), separating values.
+
+Should likely only implement the errors that Maria/Mayra did, no point overcomplicating it.
+
+Multiple servers have to be accepted to be run simultaneously, this means there can be multiple server blocks in the config file passed as argument (each server has to use a different listen port number, but that's likely checked in socket segment).
+To the config parser this means that each server should likely be a class, each with its own values, and then have a vector of servers.
+
+Each server has several possible fields (unknown if these are all, if there must be an order, and which ones are/aren't mandatory), also consider classic invalid/empty/non-existent/no-permission/ect type of errors, this is the list:
+
+--- server_name name;  Name of the server, a simple string, likely optional. Only one can be accepted.
+--- listen 6969;  Port server uses to listen to connections, only int, likely mandatory. One of my config testfiles has listen 8080; and then listen 127.0.0.1:8080; Does this mean multiple can be accepted, and what's the difference between them?
+--- root ./www;  Tells the server which is the base directory to find files on the disk, a string, likely mandatory. Check path finding logic of minishell since this is likely similar. Only one can be accepted.
+--- error_page 404 /errors/404.html ;  Tells the server to redirect to the specific error page you made when receiving the specified error, first arg is the error number (an int), and the second arg is the location of the error page in the base directory we passed in root, in this case 404 is found in www/errors/404.html, this is a string. Field is likely optional. Multiple can be accepted, but not for the same error number.
+--- client_max_body_size 42069;   Limits the size of http request bodies (what is attempted to be sent to the server), if bigger, the error 413 is returned. A long likely, and likely optional. Only one should be accepted.
+
+Are methods (GET/POST/DELETE), index and autoindex also valid in the server block, or only in location blocks, so it should that be an error?
+
+Aside from this, we could have location blocks inside of each server (they must be inside of a server), this is the structure of a location block:
+location / 
+      {
+          methods GET;
+          index index.html;
+          autoindex off;
+      }
+
+The URL path defined by the location block goes after the word "location" and doesn't have a semicolon ';', after that, everything inside the location content goes between brackets. What location means is that inside the specified URL path, the settings indicated by the server can be overridden or expanded, I'm unsure if there are some that can be overriden (I assume listen port can't, but idk more). I'm also unsure what this means for parsing, don't know how to manage the values they override, should it be it's own class, should they be a vector, many questions. Anyway, aside from the server values, location blocks can have their own values (unless they're also valid in the server block, have to check), idk if there are any mandatory ones, these are:
+
+---- method GET POST DELETE;   This says which methods are valid for the specified path indicated by the location. GET can only receive info, POST can only send/upload info, and DELETE can only remove info. If a wrong method is used, error 405 is returned. Could be the only mandatory field for location blocks. Can likely just have 3 booleans, one for each.
+---- index index.html;   Tells the server which file will be shown if the requested path is a directory. This means in this case index.html would be shown. Although I'm still very confused by this one, is it needed? Where does it appear? What does it exactly mean? Is it an fd of the index file, and if not what?
+---- autoindex on/off;   If on, it lists the contents of directory specified by the location block. If off, it returns an error if no index file exists (which means something I'm not too sure about). Need to understand what off means. Likely optional, can be a simple boolean.
+
+Aside from these general location block variables, there are sort of preset types of locations block that each serve a purpose, for example: location /upload and location /cgi. I'm not sure if more are needed or how I have to treat it, but I think this is enough for now.
