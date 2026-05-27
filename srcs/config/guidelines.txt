@@ -1,5 +1,7 @@
 This is to help me figure out the config file parsing section, it contains both info on what can exist on the config files, and info on how they should be parsed.
 
+It could be a good idea to add a .hpp for exceptions, I've seen that in another proyect and it looked very cool, an option.
+
 At the start, checks if we have passed a config file as arg, if not we check the default.conf file and open that one (if no default.conf or invalid, return error). If we pass a conf file, we have to check it (exists, permissions, ends in .conf), then there should be a tokenizer, it would make sure that the syntax of the config file works, types would be WORD, LEFT/RIGHTBRACKET and SEMICOLON (likely no more). Server and location need to be between brackets, and then each value must have a semicolon after them. Then the parser would create a vector of the necessary server objects and start assigning the required values (listed below), there is likely extensive error checking/other things for each value, but thats for future me.
 Unsure how the parser needs to manage location blocks, have to check if there has to be a vector of location blocks, and what happens if values override the server ones, should location be a different class with it's own variables, or is that too much?
 

@@ -2,16 +2,41 @@
 
 //IT WOULD BE NICE TO MANAGE ERRORS WITH TRY CATCH, BUT THATS FOR ANOTHER DAY.
 
+std::string fileReading(std::ifstream &open_file)
+{
+  //CAN I USE STRINGSTREAM TO READ FROM THE FILE? IS THAT A VALID NORM THING?
+  //IF NOT, CHANGE IT TO USING USING GETLINE.
+  std::stringstream buffer;
+
+  buffer << open_file.rdbuf();
+  if (buffer.fail())
+  {
+    std::cerr << "Buffer read failed" << std::endl;
+    return (NULL);
+  }
+  return (buffer.str());
+}
+
 bool  parseFile(std::ifstream &open_file)
 {
   //THIS SAVES THE FILE INTO A STRING AND LATER TOKENIZES ITS CONTENTS.
-  //Parser  parser;
+  //THE TOKENS GO INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
+  //THEN WE WILL CREATE A VECTOR OF SERVERS AND LOCATIONS WITH SAID TOKENS,
+  //AND THE SERVER VECTOR WILL BE IN THE PARSE CLASS.
+  std::string saved_file;
 
-  if (!open_file)
+  saved_file = fileReading(open_file);
+  if (saved_file.empty())
   {
-    std::cerr << "No file received" << std::endl;
+    std::cerr << "Error reading the file, I cry now" << std::endl;
     return (false);
   }
+  Tokenizer tokenizer(saved_file);
+  //TO CHECK FILE SAVES PROPERLY.
+  //std::cout << saved_file << std::endl;
+  
+  //PROPERLY SAVE TOKENS INSIDE THE TOKENIZER, THEN PARSE THEM.
+  //std::vector<Token> tokens = tokenizer.tokenize();
   return (true);
 }
 
@@ -46,7 +71,7 @@ bool checkFile(const std::string &file)
 
 int main(int ac, char *av[])
 {
-  //SIMPLIFY THE CONDITIONAL LOGIC FOR THE FUTURE.
+  //SIMPLIFY THE MESS OF CONDITIONAL LOGIC FOR THE FUTURE.
   if (ac < 2)
   {
     if (checkFile("conf/default.conf") == false)

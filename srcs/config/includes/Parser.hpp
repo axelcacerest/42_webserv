@@ -1,15 +1,22 @@
 #ifndef PARSER_HPP
 #define PARSER_HPP
 
-#include <iostream>
+#include "Token.hpp"
+#include "Tokenizer.hpp"
+#include "Location.hpp"
+#include "Server.hpp"
+
 #include <vector>
+#include <iostream>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 
 class   Parser
 {
         private:
-                std::string   _open_file;
+                std::vector<Server> _servers;
+                int     _current;
                 //MORE STUFF GOES HERE, I GUESS
         public:
                 Parser();
