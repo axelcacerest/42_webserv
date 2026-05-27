@@ -7,7 +7,12 @@ INCLUDES_DIR = includes/
 INCLUDES = -I $(INCLUDES_DIR)
 
 SRCS_DIR = srcs/
-SRCS_FILES = main.cpp
+SRCS_FILES = main.cpp \
+	     Parser.cpp \
+	     Server.cpp \
+	     Location.cpp \
+	     Tokenizer.cpp \
+	     Token.cpp
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/
