@@ -23,7 +23,7 @@ class	Token
 	public:
 		//ADD CANON FORM, PUT VALS IN CONSTRUCTOR OR SETTER? AND ADD POS AND LINE.
 		Token();
-		Token(std::string value, Type type);
+		Token(std::string val, Type typ);
 		//Token(Token &copy);
 		//assignment operator goes here.
 		~Token();

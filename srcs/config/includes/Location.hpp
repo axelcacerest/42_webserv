@@ -16,6 +16,7 @@ class   Location
                 std::vector<std::string>        methods;
                 //ARE ERROR PAGES SAVED AS A VECTOR (THERE CAN BE MANY), OR IS THERE A VAR FOR EACH?
         public:
+                //ADD CANON FORM.
                 Location();
                 //Location(const Location &copy);
                 //Location &operator=(const Location &copy);

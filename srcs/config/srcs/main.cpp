@@ -1,97 +1,84 @@
-#include "../includes/Parser.hpp"
+#include "../includes/webserv.hpp"
 
-//IT WOULD BE NICE TO MANAGE ERRORS WITH TRY CATCH, BUT THATS FOR ANOTHER DAY.
+//AS A REMINDER, DESTRUCTORS CANT HAVE EXCEPTIONS, THEY HAVE TO BE CALLED OUTSIDE.
 
-std::string fileReading(std::ifstream &open_file)
+/*std::string fileReading(std::ifstream &open_file)
 {
-  //CAN I USE STRINGSTREAM TO READ FROM THE FILE? IS THAT A VALID NORM THING?
-  //IF NOT, CHANGE IT TO USING USING GETLINE.
+  //READS OPENED FILE AND SAVES IT
   std::stringstream buffer;
 
   buffer << open_file.rdbuf();
   if (buffer.fail())
-  {
-    std::cerr << "Buffer read failed" << std::endl;
-    return (NULL);
-  }
+    throw ConfigException("File read failed");
   return (buffer.str());
-}
+}*/
 
-bool  parseFile(std::ifstream &open_file)
+/*Tokenizer  tokenizeFile(std::ifstream &open_file)
 {
   //THIS SAVES THE FILE INTO A STRING AND LATER TOKENIZES ITS CONTENTS.
-  //THE TOKENS GO INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
-  //THEN WE WILL CREATE A VECTOR OF SERVERS AND LOCATIONS WITH SAID TOKENS,
-  //AND THE SERVER VECTOR WILL BE IN THE PARSE CLASS.
+  //A VECTOR OF TOKENS GOES INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
+  //THEN WE RETURN SAID TOKENIZER, WHICH WILL BE USED TO CREATE THE SERVERS LATER.
   std::string saved_file;
 
   saved_file = fileReading(open_file);
   if (saved_file.empty())
-  {
-    std::cerr << "Error reading the file, I cry now" << std::endl;
-    return (false);
-  }
+    throw ConfigException("Error reading file");
   Tokenizer tokenizer(saved_file);
-  //TO CHECK FILE SAVES PROPERLY.
-  //std::cout << saved_file << std::endl;
-  
-  //PROPERLY SAVE TOKENS INSIDE THE TOKENIZER, THEN PARSE THEM.
-  //std::vector<Token> tokens = tokenizer.tokenize();
-  return (true);
-}
+  tokenizer.tokenize();
+  //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
+  return (tokenizer);
+}*/
 
-bool checkFile(const std::string &file)
+void  checkFile(const std::string &file, std::ifstream &open_file)
 {
+  //CHECKS IF FILE IS VALID AND OPENS IT.
   int dot = 0;
 
   if (file.empty())
-  {
-    std::cerr << "File not found" << std::endl;
-    return (false);
-  }
+    throw ConfigException("File not found");
   dot = file.rfind('.');
   if ((unsigned long)dot == std::string::npos || file.substr(dot) != ".conf")
-  {
-    std::cerr << "File not valid" << std::endl;
-    return (false);
-  }
-  std::ifstream open_file(file.c_str());
+    throw ConfigException("File must end in .conf");
+  open_file.open(file.c_str());
   if (!open_file.is_open())
-  {
-    std::cerr << "Error opening file" << std::endl;
-    return (false);
-  }
-  if (parseFile(open_file) == false)
-  {
-    std::cerr << "Some error in parsing" << std::endl;
-    return (false);
-  }
-  return (true);
+    throw ConfigException("Error opening file");
+}
+
+void  runServer(int ac, char *av[])
+{
+  Parser    parser;
+  std::ifstream open_file;
+
+  if (ac < 2)
+    checkFile("conf/default.conf", open_file);
+  else if (ac == 2)
+    checkFile(av[1], open_file);
+  else
+    throw ConfigException("Invalid number of args passed, only 0 or 1");
+  parser._tokenizer = tokenizeFile(open_file);
+  //HERE TOKENIZER SHOULD HAVE THE NEEDED VECTOR OF TOKENS WITH INFO
+  //AND PARSING SHOULD START TO RETURN THE VECTOR OF SERVERS.
+  //servers = parseTokens(tokenizer);
+  //AFTER THIS THE VECTOR OF SERVERS WOULD BE DONE AND IT WOULD BE SOCKET MOMENT.
 }
 
 int main(int ac, char *av[])
 {
-  //SIMPLIFY THE MESS OF CONDITIONAL LOGIC FOR THE FUTURE.
-  if (ac < 2)
+  try
   {
-    if (checkFile("conf/default.conf") == false)
-    {
-      std::cerr << "Default config file has some problems" << std::endl;
-      return (-1);
-    }
+    runServer(ac, av);
   }
-  else if (ac == 2)
+  //KINDA CONFUSED WITH WHAT THE DIFFERENCE BETWEEN THESE 2 EXCEPTION CALLS
+  //MIGHT MEAN, NEED TO UNDERSTAND IT BETTER BEFORE MOVING ON.
+  /*catch (const configException &exc)
   {
-    if (checkFile(av[1]) == false)
-    {
-      std::cerr << "Config file has something wrong OwO" << std::endl;
-      return (-1);
-    }
-  }
-  else
+    std::cerr << exc.what() << std::endl;
+    return (1);
+  }*/
+  catch (const std::exception &exc)
   {
-    std::cerr << "Invalid number of args passed, only 1 or 0" << std::endl;
-    return (-1);
+    std::cerr << exc.what() << std::endl;
+    return (1);
   }
   std::cout << "File is functional" << std::endl;
 }

@@ -5,6 +5,12 @@ Token::Token()
   //IM ASSUMING EMPTY
 }
 
+Token::Token(std::string val, Type typ)
+{
+  _value = val;
+  _type = typ;
+}
+
 /*Token::Token(const Token &copy)
 {
   *this = copy;

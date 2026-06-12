@@ -1,5 +1,7 @@
 #include "../includes/Location.hpp"
 
+//STUFF COMING SOON, WAIT A BIT.
+
 Location::Location()
 {
   //IM ASSUMING EMPTY

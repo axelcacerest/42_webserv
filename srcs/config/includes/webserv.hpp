@@ -1,0 +1,19 @@
+#ifndef WEBSERV_HPP
+#define WEBSERV_HPP
+
+#include "Token.hpp"
+#include "Tokenizer.hpp"
+#include "Location.hpp"
+#include "Server.hpp"
+#include "ConfigException.hpp"
+#include "Parser.hpp"
+
+#include <vector>
+#include <iostream>
+#include <cstring>
+#include <fstream>
+#include <sstream>
+
+std::string fileReading(std::ifstream &open_file);
+
+#endif
