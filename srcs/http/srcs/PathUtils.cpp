@@ -17,9 +17,7 @@ std::string decodePercent(const std::string& encoded) {
     for (size_t i = 0; i < encoded.length(); i++) {
         if (encoded[i] != '%') {
             decoded += encoded[i];
-        }
-		
-		else {
+        } else {
             if (i + 2 >= encoded.length()) {
                 return "";
             }
