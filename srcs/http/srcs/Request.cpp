@@ -61,3 +61,30 @@ std::string Request::getHeader(const std::string& key) const {
 std::string Request::getBody() const {
     return _body;
 }
+
+void Request::feed(const std::string& chunk) {
+    _rawBuffer += chunk;
+    bool processing = true;
+
+    while (processing && _state != STATE_COMPLETE && _state != STATE_ERROR) {
+        switch (_state) {
+            case STATE_REQUEST_LINE:
+                parseRequestLine();
+                break ;
+            case STATE_HEADERS:
+                parseHeaders();
+                break ;
+            case STATE_BODY:
+                parseBody();
+                break ;
+            default:
+                processing = false;
+                break ;
+        }
+        if (_state != STATE_COMPLETE && _state != STATE_ERROR) {
+            if (_rawBuffer.find("\r\n") == std::string::npos && _state != STATE_BODY) {
+                processing = false;
+            }
+        }
+    }
+}
