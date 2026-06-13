@@ -1,5 +1,6 @@
 #include "../includes/http.hpp"
 
+// try to implement this helper with stringstream to compare performance.
 int hexCharToInt(char c) {
     if (std::isdigit(c)) {
         return c - '0';
@@ -41,41 +42,42 @@ std::string decodePercent(const std::string& encoded) {
 }
 
 std::string normalizePath(const std::string& path) {
-	std::vector<std::string> stack;
+    std::vector<std::string> stack;
     size_t start = 0;
     size_t end = 0;
 
-    // 1. going over the string looking for delimiter '/'
+    // 1. Iterate over the string looking for the '/' delimiter
     while ((end = path.find('/', start)) != std::string::npos) {
         std::string token = path.substr(start, end - start);
         start = end + 1;
-
         if (token.empty() || token == ".") {
-            continue; // ignoring "//" and dots "."
+            continue; // Ignore double slashes "//" and dots "."
         } else if (token == "..") {
             if (!stack.empty()) {
-                stack.pop_back();
+                stack.pop_back(); // Go up one valid level
+            } else {
+                // Stack is empty and ".." arrived. Attempt to escape root directory.
+                return ""; // Reject request: Directory Traversal attempt
             }
         } else {
-            return ""; // reject traversal above root,
+            // It is a valid directory or file name
+            stack.push_back(token); 
         }
-		stack.push_back(token);
     }
-    
-    // 3. process the last token after last slash
+    // 2. Process the last token after the final slash
     std::string lastToken = path.substr(start);
     if (!lastToken.empty() && lastToken != ".") {
         if (lastToken == "..") {
             if (!stack.empty()) {
                 stack.pop_back();
             } else {
-				return "";
-			}
+                return ""; // Reject request: Directory Traversal attempt
+            }
         } else {
             stack.push_back(lastToken);
         }
     }
-    // 4. rebuild the final route
+    // 3. Rebuild the final path
     if (stack.empty()) {
         return "/";
     }
@@ -83,10 +85,11 @@ std::string normalizePath(const std::string& path) {
     for (size_t i = 0; i < stack.size(); ++i) {
         normalized += "/" + stack[i];
     }
-	// we must diferenciate over a directory request and a file reques
-	// if it's a directory, we should add the '/' in the end of the path.
+    // 4. Differentiate between a directory request and a file request
+    // If it was a directory, we append the trailing slash.
     if (path.length() > 1 && path[path.length() - 1] == '/' && normalized != "/") {
         normalized += "/";
     }
-	return normalized;
+
+    return normalized;
 }
