@@ -97,14 +97,23 @@ void Request::feed(const std::string& chunk) {
             case STATE_BODY:
                 parseBody();
                 break ;
+            case STATE_CHUNKED_SIZE:
+                parseChunkedSize();
+                break ;
+            case STATE_CHUNKED_DATA:
+                parseChunkedData();
+                break ;
             default:
                 processing = false;
                 break ;
         }
+        
         if (_state != STATE_COMPLETE && _state != STATE_ERROR) {
             if (_state == STATE_BODY && _rawBuffer.empty()) {
                 processing = false;
-            } else if (_state != STATE_BODY && _rawBuffer.find("\r\n") == std::string::npos) {
+            } else if (_state == STATE_CHUNKED_DATA && _rawBuffer.length() < _chunkSize + 2) {
+                processing = false;
+            } else if ((_state == STATE_REQUEST_LINE || _state == STATE_HEADERS || _state == STATE_CHUNKED_SIZE) && _rawBuffer.find("\r\n") == std::string::npos) {
                 processing = false;
             }
         }
@@ -191,8 +200,7 @@ void Request::parseHeaders() {
             }
             
             else if (getHeader("Transfer-Encoding") == "chunked") {
-                // TODO: chunking logic 
-                _state = STATE_BODY;
+                _state = STATE_CHUNKED_SIZE;
             }
             
             else {
@@ -236,4 +244,67 @@ void Request::parseBody() {
     if (_bodyBytesRead >= _contentLength){
         _state = STATE_COMPLETE;
     }
+}
+
+void Request::parseChunkedSize() {
+    size_t pos = _rawBuffer.find("\r\n");
+    
+    if (pos == std::string::npos) {
+        if (_rawBuffer.length() > 1024) {
+            _statusCode = 400; // Bad Request
+            _state = STATE_ERROR;
+        }
+        return;
+    }
+
+    std::string hexStr = _rawBuffer.substr(0, pos);
+    _rawBuffer.erase(0, pos + 2);
+
+    size_t semiColonPos = hexStr.find(';');
+    if (semiColonPos != std::string::npos) {
+        hexStr = hexStr.substr(0, semiColonPos);
+    }
+
+    size_t lastValid = hexStr.find_last_not_of(" \t");
+    if (lastValid != std::string::npos) {
+        hexStr = hexStr.substr(0, lastValid + 1);
+    }
+
+    if (hexStr.empty()) {
+        _statusCode = 400;
+        _state = STATE_ERROR;
+        return;
+    }
+    for (size_t i = 0; i < hexStr.length(); ++i) {
+        if (!std::isxdigit(hexStr[i])) {
+            _statusCode = 400;
+            _state = STATE_ERROR;
+            return;
+        }
+    }
+
+    _chunkSize = std::strtol(hexStr.c_str(), NULL, 16);
+
+    if (_chunkSize == 0) {
+        _contentLength = _body.length();
+        _state = STATE_COMPLETE;
+    } else {
+        _state = STATE_CHUNKED_DATA;
+    }
+}
+
+void Request::parseChunkedData() {
+    if (_rawBuffer.length() < _chunkSize + 2) {
+        return;
+    }
+
+    if (_rawBuffer.substr(_chunkSize, 2) != "\r\n") {
+        _statusCode = 400; 
+        _state = STATE_ERROR;
+        return;
+    }
+
+    _body += _rawBuffer.substr(0, _chunkSize);
+    _rawBuffer.erase(0, _chunkSize + 2);
+    _state = STATE_CHUNKED_SIZE;
 }
