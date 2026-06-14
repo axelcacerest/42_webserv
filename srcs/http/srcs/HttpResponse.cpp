@@ -1,0 +1,101 @@
+#include "../includes/HttpResponse.hpp"
+#include "../includes/StatusCodes.hpp"
+#include "../includes/MimeTypes.hpp"
+#include <fstream>
+#include <ostream>
+#include <sstream>
+
+HttpResponse::HttpResponse() : _statusCode(200), _reasonPhrase("OK") {}
+
+HttpResponse::HttpResponse(const HttpResponse& src) {
+    *this = src;
+}
+
+HttpResponse& HttpResponse::operator=(const HttpResponse& rhs) {
+    if (this != &rhs) {
+        this->_statusCode = rhs._statusCode;
+        this->_reasonPhrase = rhs._reasonPhrase;
+        this->_headers = rhs._headers;
+        this->_body = rhs._body;
+        this->_serialized = rhs._serialized;
+    }
+    return *this;
+}
+
+HttpResponse::~HttpResponse() {}
+
+void HttpResponse::setStatus(int code) {
+    _serialized.clear();
+    _statusCode = code;
+    _reasonPhrase = StatusCodes::reason(code);
+}
+
+void HttpResponse::setHeader(const std::string& key, const std::string& value) {
+    _serialized.clear();
+    _headers[key] = value;
+}
+
+void HttpResponse::setBody(const std::string& body) {
+    _serialized.clear();
+    _body = body;
+}
+
+bool HttpResponse::setBodyFromFile(const std::string& path) {
+    std::ifstream file(path.c_str(), std::ios::in | std::ios::binary);
+    if (!file.is_open()) {
+        return false;
+    }
+    
+    std::stringstream ss;
+    ss << file.rdbuf();
+    _body = ss.str();
+    file.close();
+    HttpResponse::setHeader("Content-Type", MimeTypes::byExtension(path));
+    _serialized.clear();
+    return true;
+}
+
+const std::string& HttpResponse::serialize() {
+    if (!_serialized.empty()) {
+        return _serialized;
+    }
+
+    std::ostringstream cl;
+    cl << _body.length();
+    setHeader("Content-Length", cl.str());
+
+    if (_headers.find("Server") == _headers.end()) {
+        setHeader("Server", "webserv/1.0"); 
+    }
+
+    if (_headers.find("Connection") == _headers.end()) {
+        setHeader("Connection", "keep-alive");
+    }
+
+    if (_headers.find("Date") == _headers.end()) {
+        char dateBuffer[128];
+        time_t now = time(NULL);
+        struct tm* tm_info = gmtime(&now);
+        
+        strftime(dateBuffer, sizeof(dateBuffer), "%a, %d %b %Y %H:%M:%S GMT", tm_info);
+        setHeader("Date", dateBuffer);
+    }
+
+    std::ostringstream response;
+
+    response << "HTTP/1.1 " << _statusCode << " " << _reasonPhrase << "\r\n";
+
+    for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
+        response << it->first << ": " << it->second << "\r\n";
+    }
+
+    response << "\r\n";
+
+    _serialized = response.str() + _body;
+
+    return _serialized;
+}
+
+size_t HttpResponse::size() const {
+    return _serialized.size();
+}

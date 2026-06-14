@@ -7,7 +7,7 @@ INCLUDES_DIR = includes/
 INCLUDES     = -I $(INCLUDES_DIR)
 
 SRCS_DIR   = srcs/
-LIB_FILES  = PathUtils.cpp Request.cpp
+LIB_FILES  = PathUtils.cpp Request.cpp StatusCodes.cpp MimeTypes.cpp HttpResponse.cpp
 LIB_SRCS   = $(addprefix $(SRCS_DIR), $(LIB_FILES))
 SRCS_FILES = main.cpp $(LIB_FILES)
 SRCS       = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
@@ -22,9 +22,11 @@ TEST_BIN_DIR = .test_bins/
 
 TEST_REQUEST_SRC  = $(TEST_DIR)requestTest.cpp
 TEST_UTILS_SRC    = $(TEST_DIR)percentDecodeTest.cpp
+TEST_RESPONSE_SRC = $(TEST_DIR)responseTest.cpp
 
 TEST_REQUEST_BIN  = $(TEST_BIN_DIR)test_request
 TEST_UTILS_BIN    = $(TEST_BIN_DIR)test_utils
+TEST_RESPONSE_BIN = $(TEST_BIN_DIR)test_response
 
 $(OBJS_DIR)%.o: $(SRCS_DIR)%.cpp
 	mkdir -p $(OBJS_DIR)
@@ -63,8 +65,23 @@ test-utils: $(LIB_OBJS)
 		fi; \
 		exit $$EXIT
 
+# Build and run Response Serialization tests
+test-response: $(LIB_OBJS)
+	@mkdir -p $(TEST_BIN_DIR)
+	$(CXX) $(CXX_FLAGS) -g3 -fsanitize=address,undefined $(INCLUDES) \
+		$(LIB_SRCS) $(TEST_RESPONSE_SRC) -o $(TEST_RESPONSE_BIN)
+	@echo "\n\033[1;33m>>> Running: Response Serialization Tests (ASAN+UBSAN enabled) <<<\033[0m"
+	@$(TEST_RESPONSE_BIN); \
+		EXIT=$$?; \
+		if [ $$EXIT -eq 0 ]; then \
+			echo "\033[1;32m>>> test-response PASSED <<<\033[0m\n"; \
+		else \
+			echo "\033[1;31m>>> test-response FAILED (exit $$EXIT) <<<\033[0m\n"; \
+		fi; \
+		exit $$EXIT
+
 # Run ALL tests (both suites); fails if any suite fails
-test-all: test-request test-utils
+test-all: test-request test-utils test-response
 	@echo "\033[1;32m>>> All test suites passed! <<<\033[0m"
 
 # Alias: 'make tests' runs everything
@@ -93,4 +110,4 @@ asan: fclean
 asan: all
 
 .PHONY: all clean fclean re g asan \
-        test-request test-utils test-all tests
+        test-request test-utils test-response test-all tests
