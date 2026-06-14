@@ -37,6 +37,8 @@ private:
     void parseRequestLine();
     void parseHeaders();
     void parseBody();
+    void parseChunkedSize();
+    void parseChunkedData();
 
 public:
     Request();
