@@ -1,12 +1,14 @@
 #include "../includes/Request.hpp"
 #include <cstddef>
 #include <cstdlib>
+#include "../includes/http.hpp"
 
 Request::Request() 
     : _state(STATE_REQUEST_LINE), 
       _statusCode(200), 
       _contentLength(0), 
-      _bodyBytesRead(0) {
+      _bodyBytesRead(0),
+      _chunkSize(0) {
 }
 
 Request::Request(const Request& src) {
@@ -21,12 +23,15 @@ Request& Request::operator=(const Request& rhs) {
         
         this->_method = rhs._method;
         this->_uri = rhs._uri;
+        this->_path = rhs._path;
+        this->_queryString = rhs._queryString;
         this->_version = rhs._version;
         this->_headers = rhs._headers; 
         
         this->_body = rhs._body;
         this->_contentLength = rhs._contentLength;
         this->_bodyBytesRead = rhs._bodyBytesRead;
+        this->_chunkSize = rhs._chunkSize;
     }
     return *this;
 }
@@ -64,6 +69,14 @@ std::string Request::getBody() const {
     return _body;
 }
 
+std::string Request::getPath() const {
+    return _path;
+}
+
+std::string Request::getQueryString() const {
+    return _queryString;
+}
+
 void Request::feed(const std::string& chunk) {
     _rawBuffer += chunk;
     bool processing = true;
@@ -90,9 +103,9 @@ void Request::feed(const std::string& chunk) {
         }
         if (_state != STATE_COMPLETE && _state != STATE_ERROR) {
             if (_state == STATE_BODY && _rawBuffer.empty()) {
-                processing = false; // We consumed all body bytes in the buffer, wait for more
+                processing = false;
             } else if (_state != STATE_BODY && _rawBuffer.find("\r\n") == std::string::npos) {
-                processing = false; // We don't have a full line, wait for more
+                processing = false;
             }
         }
     }
@@ -124,6 +137,31 @@ void Request::parseRequestLine() {
     
     if (_uri.empty()) {
         _statusCode = 400;
+        _state = STATE_ERROR;
+        return;
+    }
+
+    size_t queryPos = _uri.find('?');
+    std::string rawPath;
+
+    if (queryPos != std::string::npos) {
+        rawPath = _uri.substr(0, queryPos);
+        _queryString = _uri.substr(queryPos + 1);
+    } else {
+        rawPath = _uri;
+        _queryString = "";
+    }
+
+    std::string decodedPath = decodePercent(rawPath);
+    if (decodedPath.empty()) { 
+        _statusCode = 400; 
+        _state = STATE_ERROR;
+        return;
+    }
+
+    _path = normalizePath(decodedPath);
+    if (_path.empty()) {
+        _statusCode = 403;
         _state = STATE_ERROR;
         return;
     }
@@ -166,16 +204,17 @@ void Request::parseHeaders() {
 
         std::string line = _rawBuffer.substr(0, pos);
         _rawBuffer.erase(0, pos + 2);
+        
         size_t colonPos = line.find(':');
-
         if (colonPos != std::string::npos) {
             std::string key = line.substr(0, colonPos);
             std::string value = line.substr(colonPos + 1);
-            size_t start = value.find_first_not_of(' ');
-
+            
+            size_t start = value.find_first_not_of(" \t");
             if (start != std::string::npos){
                 value = value.substr(start);
             }
+            
             _headers[key] = value;
         }
     }
