@@ -1,0 +1,33 @@
+#ifndef HTTP_RESPONSE_HPP
+#define HTTP_RESPONSE_HPP
+
+#include <string>
+#include <map>
+#include <cstddef>
+#include <cctype>
+#include <ctime>
+
+class HttpResponse {
+private:
+    int _statusCode;
+    std::string _reasonPhrase;
+    std::map<std::string, std::string> _headers;
+    std::string _body;
+    std::string _serialized;
+
+public:
+    HttpResponse();
+    HttpResponse(const HttpResponse& src);
+    HttpResponse& operator=(const HttpResponse& rhs);
+    ~HttpResponse();
+
+    void setStatus(int code);
+    void setHeader(const std::string& key, const std::string& value);
+    void setBody(const std::string& body);
+    bool setBodyFromFile(const std::string& path);
+
+    const std::string& serialize();
+    size_t size() const;
+};
+
+#endif
