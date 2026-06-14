@@ -57,7 +57,11 @@ std::string Request::getUri() const {
 }
 
 std::string Request::getHeader(const std::string& key) const {
-    std::map<std::string, std::string>::const_iterator it = _headers.find(key);
+    std::string lowerKey = key;
+    for (size_t i = 0; i < lowerKey.length(); ++i) {
+        lowerKey[i] = std::tolower(lowerKey[i]);
+    }
+    std::map<std::string, std::string>::const_iterator it = _headers.find(lowerKey);
     
     if (it != _headers.end()) {
         return it->second;
@@ -80,11 +84,6 @@ std::string Request::getQueryString() const {
 void Request::feed(const std::string& chunk) {
     _rawBuffer += chunk;
     bool processing = true;
-
-    if (_rawBuffer.length() > 16384) {
-        _statusCode = 431;
-        _state = STATE_ERROR;
-    }
    
     while (processing && _state != STATE_COMPLETE && _state != STATE_ERROR) {
         switch (_state) {
@@ -123,6 +122,11 @@ void Request::feed(const std::string& chunk) {
 void Request::parseRequestLine() {
     size_t pos = _rawBuffer.find("\r\n");
     
+    if (pos == 0) {
+        _rawBuffer.erase(0, 2);
+        return;
+    }
+
     if (pos == std::string::npos) {
         if (_rawBuffer.length() > 8192) {
             _statusCode = 414;
@@ -130,8 +134,16 @@ void Request::parseRequestLine() {
         }
         return ;
     }
+
+    if (pos > 8192) {
+        _statusCode = 414; 
+        _state = STATE_ERROR;
+        return ;
+    }
     
-    std::string line = _rawBuffer.substr(0, pos + 2);
+    std::string line = _rawBuffer.substr(0, pos);
+    _rawBuffer.erase(0, pos + 2);
+    
     size_t space1 = line.find(' ');
     size_t space2 = line.find(' ', space1 + 1);
 
@@ -161,52 +173,75 @@ void Request::parseRequestLine() {
         _queryString = "";
     }
 
-    std::string decodedPath = decodePercent(rawPath);
-    if (decodedPath.empty()) { 
-        _statusCode = 400; 
-        _state = STATE_ERROR;
-        return;
+    if (_method == "OPTIONS" && rawPath == "*") {
+        _path = "*";
+    } else {
+        std::string decodedPath = decodePercent(rawPath);
+        if (decodedPath.empty()) { 
+            _statusCode = 400; 
+            _state = STATE_ERROR;
+            return;
+        }
+
+        _path = normalizePath(decodedPath);
+        if (_path.empty()) {
+            _statusCode = 403;
+            _state = STATE_ERROR;
+            return ;
+        }
     }
 
-    _path = normalizePath(decodedPath);
-    if (_path.empty()) {
-        _statusCode = 403;
-        _state = STATE_ERROR;
-        return;
-    }
-
-    _version = line.substr(space2 + 1, pos - space2 - 1);
+    _version = line.substr(space2 + 1);
     if (_version != "HTTP/1.1") {
         _statusCode = 505;
         _state = STATE_ERROR;
-        return;
+        return ;
     }
 
-    _rawBuffer.erase(0, pos + 2);
     _state = STATE_HEADERS;
 }
 
 void Request::parseHeaders() {
-    size_t pos;
+    if (_rawBuffer.find("\r\n") == std::string::npos) {
+        if (_rawBuffer.length() > 8192) {
+            _statusCode = 431;
+            _state = STATE_ERROR;
+        }
+        return;
+    }
 
+    size_t pos;
     while ((pos = _rawBuffer.find("\r\n")) != std::string::npos) {
+        if (pos > 8192) {
+            _statusCode = 431;
+            _state = STATE_ERROR;
+            return;
+        }
+
         if (pos == 0) {
             _rawBuffer.erase(0, 2);
 
-            std::string lengthStr = getHeader("Content-Length");
-            if (!lengthStr.empty()) {
-                _contentLength = std::atoi(lengthStr.c_str());
-                _state = STATE_BODY;
+            std::string te = getHeader("Transfer-Encoding");
+            std::string cl = getHeader("Content-Length");
+
+            if (!te.empty() && !cl.empty()) {
+                _statusCode = 400; 
+                _state = STATE_ERROR;
+                return;
             }
-            
-            else if (getHeader("Transfer-Encoding") == "chunked") {
+
+            if (te == "chunked") {
                 _state = STATE_CHUNKED_SIZE;
-            }
-            
-            else {
+            } else if (!cl.empty()) {
+                _contentLength = std::strtoul(cl.c_str(), NULL, 10);
+                if (_contentLength == 0) {
+                    _state = STATE_COMPLETE;
+                } else {
+                    _state = STATE_BODY;
+                }
+            } else {
                 _state = STATE_COMPLETE;
             }
-            
             return ;
         }
 
@@ -214,15 +249,42 @@ void Request::parseHeaders() {
         _rawBuffer.erase(0, pos + 2);
         
         size_t colonPos = line.find(':');
-        if (colonPos != std::string::npos) {
-            std::string key = line.substr(0, colonPos);
-            std::string value = line.substr(colonPos + 1);
-            
-            size_t start = value.find_first_not_of(" \t");
-            if (start != std::string::npos){
-                value = value.substr(start);
+        if (colonPos == std::string::npos) {
+            _statusCode = 400;
+            _state = STATE_ERROR;
+            return;
+        }
+
+        std::string key = line.substr(0, colonPos);
+        
+        if (!key.empty() && (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
+            _statusCode = 400;
+            _state = STATE_ERROR;
+            return;
+        }
+
+        for (size_t i = 0; i < key.length(); ++i) {
+            key[i] = std::tolower(key[i]);
+        }
+
+        std::string value = line.substr(colonPos + 1);
+        
+        size_t start = value.find_first_not_of(" \t");
+        if (start != std::string::npos){
+            size_t end = value.find_last_not_of(" \t");
+            value = value.substr(start, end - start + 1);
+        } else {
+            value = "";
+        }
+        
+        if (_headers.find(key) != _headers.end()) {
+            if (key == "content-length" && _headers[key] != value) {
+                _statusCode = 400;
+                _state = STATE_ERROR;
+                return;
             }
-            
+            _headers[key] += ", " + value;
+        } else {
             _headers[key] = value;
         }
     }
@@ -251,9 +313,15 @@ void Request::parseChunkedSize() {
     
     if (pos == std::string::npos) {
         if (_rawBuffer.length() > 1024) {
-            _statusCode = 400; // Bad Request
+            _statusCode = 400; 
             _state = STATE_ERROR;
         }
+        return;
+    }
+
+    if (pos > 1024) {
+        _statusCode = 400;
+        _state = STATE_ERROR;
         return;
     }
 
