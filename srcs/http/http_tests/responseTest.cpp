@@ -161,6 +161,26 @@ static void test_set_body_from_file() {
     check("setBodyFromFile returns false on missing file", !failSuccess);
 }
 
+static void test_optional_headers() {
+    section("7. Optional/Default Headers Injection (Date & Connection)");
+    HttpResponse res;
+    res.setStatus(200);
+    res.setBody("Hello");
+    
+    std::string out = res.serialize();
+    
+    check("Default Connection: keep-alive header is present", contains(out, "Connection: keep-alive\r\n"));
+    check("Default Date header is present", contains(out, "Date: "));
+    
+    // Also check that it's correctly formatted if we want
+    size_t datePos = out.find("Date: ");
+    if (datePos != std::string::npos) {
+        check("Date ends with GMT", contains(out.substr(datePos, 40), "GMT\r\n"));
+    } else {
+        check("Date ends with GMT", false);
+    }
+}
+
 static void printSummary() {
     std::cout << "\n\033[1m--- SUMMARY ---\033[0m\n";
     std::cout << "  Total : " << g_total << "\n";
@@ -185,6 +205,7 @@ int main() {
     test_no_body_status_codes();
     test_idempotent_serialize();
     test_set_body_from_file();
+    test_optional_headers();
 
     printSummary();
     return (g_fail > 0) ? 1 : 0;
