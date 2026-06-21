@@ -18,6 +18,27 @@ bool Connection::handleRequest(void) {
     return (true);
 }
 
+bool Connection::handleResponse(void) {
+    std::string body = "<html><body><h1>Hello Webserv!</h1></body></html>";
+    std::string response = "HTTP/1.1 200 OK\r\n"
+                           "Content-Type: text/html\r\n"
+                           "Content-Length: "
+                           "49"
+                           "\r\n"
+                           "Connection: keep-alive\r\n"
+                           "Server: webserv/1.0\r\n"
+                           "\r\n" +
+                           body;
+
+    if (::send(_fd, response.c_str(), response.size(), 0) == -1) {
+        if (errno == EPIPE) {
+            std::cerr << "Client disconnected (EPIPE)." << std::endl;
+        }
+        std::cerr << "send error: " << ::strerror(errno) << std::endl;
+    }
+	return (true);
+}
+
 Connection::Connection(int fd) : _fd(fd) {}
 
 Connection::~Connection() {}

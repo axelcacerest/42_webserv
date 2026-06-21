@@ -20,7 +20,7 @@ int main(void) {
     ::signal(SIGINT, server_up_sighandler);
     ::signal(SIGTERM, server_up_sighandler);
     ::signal(SIGPIPE, SIG_IGN);
-
     event_loop.run();
+
     return (0);
 }
