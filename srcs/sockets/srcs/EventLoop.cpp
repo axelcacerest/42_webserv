@@ -56,7 +56,7 @@ void EventLoop::run() {
                 if (current_event.events & EPOLLIN) {
                     handleClientRead(*_connections[current_fd]);
                 } else if (current_event.events & EPOLLOUT) {
-                    handleClientWrite(current_fd);
+                    handleClientWrite(*_connections[current_fd]);
                 }
             }
         }
@@ -77,6 +77,7 @@ void EventLoop::handleNewConnection() {
         std::cout << "epoll_ctl client error: " << ::strerror(errno) << std::endl;
         delete new_connection;
         ::close(_client);
+		return;
     }
     _connections[_client] = new_connection;
 }
@@ -84,7 +85,7 @@ void EventLoop::handleNewConnection() {
 void EventLoop::handleClientRead(Connection &conn) {
     if (conn.handleRequest() == false) {
         connectionToClose(conn);
-        return;
+		return;
     }
 
     _ev.events = EPOLLOUT;
@@ -92,11 +93,14 @@ void EventLoop::handleClientRead(Connection &conn) {
     ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn.getFd(), &_ev);
 }
 
-void EventLoop::handleClientWrite(int fd) {
-    test_response(fd);
+void EventLoop::handleClientWrite(Connection &conn) {
+	if (conn.handleResponse() == false) {
+		connectionToClose(conn);
+		return;
+	}
     _ev.events = EPOLLIN;
-    _ev.data.fd = fd;
-    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &_ev);
+    _ev.data.fd = conn.getFd();
+    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn.getFd(), &_ev);
 }
 
 void EventLoop::connectionToClose(Connection &conn) {

@@ -16,7 +16,7 @@ class EventLoop {
     void handleNewServer();
     void handleNewConnection();
     void handleClientRead(Connection &conn);
-    void handleClientWrite(int fd);
+    void handleClientWrite(Connection &conn);
     void connectionToClose(Connection &conn);
     void closeConnection();
 
