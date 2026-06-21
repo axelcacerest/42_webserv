@@ -1,5 +1,26 @@
-#include "sockets.hpp"
+#include "Connection.hpp"
+#include "EventLoop.hpp"
+#include "Server.hpp"
+
+volatile sig_atomic_t g_running = 1;
+
+void server_up_sighandler(int signal) {
+    (void)signal;
+
+    g_running = 0;
+    std::cout << "server shutdown..." << std::endl;
+    usleep(500000);
+    std::cout << "ok" << std::endl;
+    exit(EXIT_SUCCESS);
+}
 
 int main(void) {
-  std::cout << "webserv sockets" << std::endl;
+    EventLoop event_loop;
+
+    ::signal(SIGINT, server_up_sighandler);
+    ::signal(SIGTERM, server_up_sighandler);
+    ::signal(SIGPIPE, SIG_IGN);
+
+    event_loop.run();
+    return (0);
 }
