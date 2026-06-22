@@ -29,6 +29,7 @@ class   Parser
                 //Parser(const Parser &copy);
                 //Parser &operator=(const Parser &copy);
                 ~Parser();
+                void    setTokenizer(std::ifstream &open_file);
 };
 
 #endif
