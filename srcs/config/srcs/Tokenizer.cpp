@@ -1,4 +1,4 @@
-#include "../includes/Tokenizer.hpp"
+#include "../includes/webserv.hpp"
 
 Tokenizer::Tokenizer()
 {
@@ -41,7 +41,7 @@ void  Tokenizer::tokenizeWords(int *pos)
     else
       (*pos)++;
   }
-  _tokens.push_back(Token(_saved_file.substr(start, *pos), Token::WORD));
+  _tokens.push_back(Token(_saved_file.substr(start, *pos - start), Token::WORD));
 }
 
 void  Tokenizer::tokenize(void)
@@ -91,6 +91,20 @@ Tokenizer  Tokenizer::tokenizeFile(std::ifstream &open_file)
     throw ConfigException("Error reading file");
   Tokenizer tokenizer(saved_file);
   tokenizer.tokenize();
+  tokenizer.printTokens();
   //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
   return (tokenizer);
+}
+
+void  Tokenizer::printTokens(void)
+{
+   for (std::vector<Token>::const_iterator it = _tokens.begin();
+         it != _tokens.end(); ++it)
+    {
+        std::cout << "Token: ["
+                  << it->getValue()
+                  << "] Type: "
+                  << it->getType()
+                  << std::endl;
+    }
 }

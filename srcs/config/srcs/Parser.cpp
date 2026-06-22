@@ -21,3 +21,8 @@ Parser::~Parser()
 {
   //LIKELY FREE THINGS OR SOMETHING.
 }
+
+void  Parser::setTokenizer(std::ifstream &open_file)
+{
+  _tokenizer = _tokenizer.tokenizeFile(open_file);
+}

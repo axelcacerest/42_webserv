@@ -7,7 +7,11 @@ INCLUDES_DIR = includes/
 INCLUDES = -I $(INCLUDES_DIR)
 
 SRCS_DIR = srcs/
-SRCS_FILES = main.cpp
+SRCS_FILES =	helper.cpp \
+		EventLoop.cpp \
+		Connection.cpp \
+		Server.cpp \
+		main.cpp
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/
