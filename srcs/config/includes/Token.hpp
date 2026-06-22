@@ -9,8 +9,8 @@ class	Token
 		enum	Type
 		{
 			WORD,
-			BRACKET_L,
 			BRACKET_R,
+			BRACKET_L,
 			SCOLON
 			//I COULD ADD AN END TOKEN IF IT WAS NEEDED, IT COULD
 			//BE USEFUL TO IDENTIFY THE END OF THE TOKENS STREAM.
@@ -27,6 +27,8 @@ class	Token
 		//Token(Token &copy);
 		//assignment operator goes here.
 		~Token();
+		std::string	getValue(void) const;
+		int	getType(void) const;
 };
 
 #endif
