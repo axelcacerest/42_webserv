@@ -27,3 +27,13 @@ Token::~Token()
 {
   //LIKELY FREE THINGS OR SOMETHING.
 }
+
+std::string  Token::getValue(void) const
+{
+  return (_value);
+}
+
+int Token::getType(void) const
+{
+  return (_type);
+}

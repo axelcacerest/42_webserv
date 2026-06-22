@@ -20,9 +20,10 @@ class	Tokenizer
 		//Tokenizer(Tokenizer &copy);
 		//assignment operator goes here.
 		~Tokenizer();
-		Tokenizer  tokenizeFile(std::ifstream &open_file);
+		Tokenizer	tokenizeFile(std::ifstream &open_file);
 		void	tokenize(void);
 		void	tokenizeWords(int *pos);
+		void	printTokens(void);
 };
 
 #endif
