@@ -24,11 +24,13 @@ TEST_REQUEST_SRC  = $(TEST_DIR)requestTest.cpp
 TEST_UTILS_SRC    = $(TEST_DIR)percentDecodeTest.cpp
 TEST_RESPONSE_SRC = $(TEST_DIR)responseTest.cpp
 TEST_FACTORY_SRC  = $(TEST_DIR)factoryTest.cpp
+TEST_MOCK_SRC     = $(TEST_DIR)mockConnectionTest.cpp
 
 TEST_REQUEST_BIN  = $(TEST_BIN_DIR)test_request
 TEST_UTILS_BIN    = $(TEST_BIN_DIR)test_utils
 TEST_RESPONSE_BIN = $(TEST_BIN_DIR)test_response
 TEST_FACTORY_BIN  = $(TEST_BIN_DIR)test_factory
+TEST_MOCK_BIN     = $(TEST_BIN_DIR)test_mock
 
 $(OBJS_DIR)%.o: $(SRCS_DIR)%.cpp
 	mkdir -p $(OBJS_DIR)
@@ -97,8 +99,23 @@ test-factory: $(LIB_OBJS)
 		fi; \
 		exit $$EXIT
 
+# Build and run Mock Connection tests
+test-mock: $(LIB_OBJS)
+	@mkdir -p $(TEST_BIN_DIR)
+	$(CXX) $(CXX_FLAGS) -g3 -fsanitize=address,undefined $(INCLUDES) \
+		$(LIB_SRCS) $(TEST_MOCK_SRC) -o $(TEST_MOCK_BIN)
+	@echo "\n\033[1;33m>>> Running: Mock Connection Tests (ASAN+UBSAN enabled) <<<\033[0m"
+	@$(TEST_MOCK_BIN); \
+		EXIT=$$?; \
+		if [ $$EXIT -eq 0 ]; then \
+			echo "\033[1;32m>>> test-mock PASSED <<<\033[0m\n"; \
+		else \
+			echo "\033[1;31m>>> test-mock FAILED (exit $$EXIT) <<<\033[0m\n"; \
+		fi; \
+		exit $$EXIT
+
 # Run ALL tests (both suites); fails if any suite fails
-test-all: test-request test-utils test-response test-factory
+test-all: test-request test-utils test-response test-factory test-mock
 	@echo "\033[1;32m>>> All test suites passed! <<<\033[0m"
 
 # Alias: 'make tests' runs everything
@@ -127,4 +144,4 @@ asan: fclean
 asan: all
 
 .PHONY: all clean fclean re g asan \
-        test-request test-utils test-response test-factory test-all tests
+        test-request test-utils test-response test-factory test-mock test-all tests
