@@ -55,7 +55,7 @@ void  runServer(int ac, char *av[])
     checkFile(av[1], open_file);
   else
     throw ConfigException("Invalid number of args passed, only 0 or 1");
-  parser._tokenizer = tokenizeFile(open_file);
+  parser.setTokenizer(open_file);
   //HERE TOKENIZER SHOULD HAVE THE NEEDED VECTOR OF TOKENS WITH INFO
   //AND PARSING SHOULD START TO RETURN THE VECTOR OF SERVERS.
   //servers = parseTokens(tokenizer);
