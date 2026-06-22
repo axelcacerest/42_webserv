@@ -1,5 +1,6 @@
 #include "../includes/ResponseFactory.hpp"
 #include <sstream>
+#include <dirent.h>
 
 HttpResponse ResponseFactory::buildErrorResponse(int code) {
     HttpResponse res;
@@ -12,34 +13,70 @@ HttpResponse ResponseFactory::buildErrorResponse(int code) {
     
     res.setBody(body.str());
     res.setHeader("Content-Type", "text/html");
+    res.setHeader("Connection", "close");
     
     return res;
 }
 
 HttpResponse ResponseFactory::buildRedirectResponse(int code, const std::string& url) {
     HttpResponse res;
-    // TODO: Set status (301 or 302)
-    // TODO: Set the "Location" header to the URL
-    // TODO: Set a small HTML body explaining the redirect
+
+    res.setStatus(code);
+    res.setHeader("Location", url);
+
+    std::ostringstream body;
+    body << "<html><body>\n"
+         << "<h1>" << code << " Moved</h1>\n"
+         << "<p>The document has moved <a href=\"" << url << "\">here</a>.</p>\n"
+         << "</body></html>";
+
+    res.setBody(body.str());
+    res.setHeader("Content-Type", "text/html");
+    
     return res;
 }
 
 HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
     HttpResponse res;
-    // TODO: Attempt to read the file using setBodyFromFile
-    // TODO: If it fails, maybe return a 404 or 403 error response using buildErrorResponse!
-    // TODO: If it succeeds, return the 200 OK response
+
+    if (!res.setBodyFromFile(filepath)){
+        return buildErrorResponse(404);
+    }
+
+    res.setStatus(200);
+    
     return res;
 }
 
 HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& path, const std::string& uri) {
     HttpResponse res;
-    res.setStatus(200);
-    res.setHeader("Content-Type", "text/html");
     
-    // TODO: Open the directory using opendir/readdir (from <dirent.h>)
-    // TODO: Iterate over the directory contents and build an HTML list of links.
-    // Hint: <a href="uri/filename">filename</a>
+    DIR* dir = opendir(path.c_str());
+    if (!dir) {
+        return buildErrorResponse(404);
+    }
+
+    dirent* entry;
+    std::ostringstream html;
+
+    html << "<html><head><title>Index of " << uri << "</title></head><body>\n"
+         << "<h1>Index of " << uri << "</h1><hr><pre>\n";
+
+    std::string baseUri = uri;
+    if (!baseUri.empty() && baseUri[baseUri.length() - 1] != '/') {
+        baseUri += "/";
+    }
+
+    std::string filename;
+    while ((entry = readdir(dir))) {
+        filename = entry->d_name;
+        html << "<a href=\"" << baseUri << filename << "\">" << filename << "</a>\n";
+    }
+    closedir(dir);
+
+    res.setStatus(200);
+    res.setBody(html.str());
+    res.setHeader("Content-Type", "text/html");
     
     return res;
 }
