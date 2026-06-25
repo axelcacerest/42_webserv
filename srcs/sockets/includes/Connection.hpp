@@ -3,6 +3,8 @@
 
 #include "headers.hpp"
 #include "macros.hpp"
+#include "Request.hpp"
+#include "HttpResponse.hpp"
 
 class Connection {
   public:
@@ -15,6 +17,7 @@ class Connection {
     size_t getWriteOffset() const;
     bool handleRequest(void);
     bool handleResponse(void);
+	bool isRequestCompleted() const;
 
   private:
     Connection();
@@ -24,6 +27,8 @@ class Connection {
     std::string _read_buff;
     std::string _write_buff;
     size_t _write_offset;
+	Request _req;
+	HttpResponse _res;
 };
 
 #endif

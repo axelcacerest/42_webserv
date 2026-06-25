@@ -7,7 +7,7 @@
 
 #define MAX_EVENTS 1024
 #define EPOLL_TIMEOUT_MS 1000
-#define RECV_CHUNK 1024
+#define RECV_CHUNK 5
 #define SEND_CHUNK 1024
 
 #endif
