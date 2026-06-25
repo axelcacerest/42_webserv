@@ -88,9 +88,11 @@ void EventLoop::handleClientRead(Connection &conn) {
 		return;
     }
 
-    _ev.events = EPOLLOUT;
-    _ev.data.fd = conn.getFd();
-    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn.getFd(), &_ev);
+	if (conn.isRequestCompleted() == true) {
+		_ev.events = EPOLLOUT;
+		_ev.data.fd = conn.getFd();
+		::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn.getFd(), &_ev);
+	}
 }
 
 void EventLoop::handleClientWrite(Connection &conn) {
