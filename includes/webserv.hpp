@@ -2,5 +2,11 @@
 #define WEBSERV_HPP
 
 #include <iostream>
+#include <sys/types.h>
+#include <csignal>
+#include "headers.hpp"
+#include "macros.hpp"
+
+extern volatile sig_atomic_t g_running;
 
 #endif
