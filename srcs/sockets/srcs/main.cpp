@@ -2,8 +2,6 @@
 #include "EventLoop.hpp"
 #include "Server.hpp"
 
-volatile sig_atomic_t g_running = 1;
-
 void server_up_sighandler(int signal) {
     (void)signal;
 

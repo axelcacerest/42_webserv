@@ -1,6 +1,8 @@
 #ifndef HEADERS_HPP
 #define HEADERS_HPP
 
+#include "webserv.hpp"
+
 #include <fcntl.h>
 #include <sys/time.h>
 
@@ -15,7 +17,6 @@
 #include <cstring>
 #include <sys/epoll.h>
 #include <sys/socket.h>
-#include <sys/types.h>
 
 #include <map>
 #include <set>
