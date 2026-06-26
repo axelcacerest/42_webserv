@@ -1,4 +1,5 @@
 #include "../includes/Router.hpp"
+#include <string>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
@@ -9,13 +10,30 @@
 std::string Router::resolvePath(const std::string& uri, const Location& loc, const ServerBlock& server) const {
     // TODO: Implement filesystem path resolution
     // 1. Determine root (location root, fallback to server root)
+    std::string root = loc._root;
+    if (root.empty()) {
+        root = server._root;
+    }
+    if (root.empty()) {
+        root = "./";
+    }
     // 2. Strip the matched location prefix from the URI
+    std::string locPath = loc._path;
+    std::string remainder = uri;
+
+    if (uri.find(locPath)) {
+        remainder = uri.substr(locPath.length());
+    }
     // 3. Concatenate root + remainder
+    std::string rawPath = root + "/" + remainder;
     // 4. Normalize the result and verify it doesn't escape the root (lexical check)
-    return ""; 
+    std::string finalPath = normalizePath(rawPath);
+    std::string normalizedRoot = normalizePath(root);
+
+    return finalPath; 
 }
 
-HandlerResult Router::route(const HttpRequest& request, const ServerBlock& config) const {
+HandlerResult Router::route(const Request& request, const ServerBlock& config) const {
     HandlerResult result;
     
     // Step 1: Match Location

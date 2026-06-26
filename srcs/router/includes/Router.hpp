@@ -3,6 +3,7 @@
 
 #include <string>
 #include "RouterMockDeps.hpp"
+#include "../../http/includes/Request.hpp"
 
 // Defines the decision outcome returned by the Router
 struct HandlerResult {
@@ -27,7 +28,7 @@ struct HandlerResult {
 class Router {
 public:
     // Core routing method. Takes a request and the server config, and returns the handler decision.
-    HandlerResult route(const HttpRequest& request, const ServerBlock& config) const;
+    HandlerResult route(const Request& request, const ServerBlock& config) const;
 
 private:
     // Helper: Resolve a URI to a local filesystem path based on location root/alias rules
