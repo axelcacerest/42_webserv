@@ -1,4 +1,5 @@
 #include "../includes/Router.hpp"
+#include <cstddef>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -37,37 +38,72 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
     HandlerResult result;
     
     // Step 1: Match Location
-    // const Location* loc = config.matchLocation(request.getPath());
-    // if (!loc) { ... return 404 }
+    const Location* loc = config.matchLocation(request.getPath());
+    if (!loc) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 404;
+        return result;
+    }
 
+    result.location = loc;
     // Step 2: Check method allowed
-    // if (!loc->isMethodAllowed(request.getMethod())) { ... return 405 }
+    if (!loc->isMethodAllowed(request.getMethod())) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 405;
+        return result;
+    }
 
     // Step 3: Check client_max_body_size
-    // if (request has body && exceeds loc->_client_max_body_size) { ... return 413 }
+    size_t maxBody = loc->_client_max_body_size > 0 ? loc->_client_max_body_size : config._client_max_body_size;
+    if (request.getBody().length() > maxBody) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 413;
+        return result;
+    }
 
     // Step 4: Check redirect
-    // if (loc->isRedirect()) { ... return REDIRECT }
+    if (loc->isRedirect()) {
+        result.type = HandlerResult::REDIRECT;
+        result.redirect_code = loc->_redirect_code;
+        result.redirect_url = loc->_redirect_url;
+        return result;
+    }
 
     // Step 5: Handle POST upload specifically
-    // if (request.getMethod() == "POST" && loc->hasUpload()) { ... return STATIC_FILE with upload_dir }
+    if (request.getMethod() == "POST" && loc->hasUpload()) {
+        result.type = HandlerResult::STATIC_FILE;
+        result.filesystem_path = loc->_upload_dir;
+        return result;
+    }
 
     // Step 6: Resolve filesystem path
-    // std::string fs_path = resolvePath(request.getPath(), *loc, config);
-    // if (fs_path.empty()) { ... return 400 (bad request/escapes root) }
+    std::string fs_path = resolvePath(request.getPath(), *loc, config);
+    if (fs_path.empty()) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 400;
+        return result;
+    }
 
     // Step 7: Check stat() and access()
-    // struct stat st;
-    // if (stat(fs_path.c_str(), &st) != 0) { ... return 404 }
-    // if (access(fs_path.c_str(), R_OK) != 0) { ... return 403 }
+    struct stat st;
+    if (stat(fs_path.c_str(), &st) != 0) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 404;
+        return result;
+    }
+    if (access(fs_path.c_str(), R_OK) != 0) {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 403;
+        return result;
+    }
 
     // Step 8: Handle Directories
-    // if (S_ISDIR(st.st_mode)) {
+    if (S_ISDIR(st.st_mode)) {
     //    a. Check trailing slash (redirect if missing)
     //    b. Check index file (if exists, return STATIC_FILE)
     //    c. Check autoindex (if on, return DIRECTORY_LISTING)
     //    d. Else return 403
-    // }
+    }
 
     // Step 9: Handle Regular Files
     // if (S_ISREG(st.st_mode)) {
