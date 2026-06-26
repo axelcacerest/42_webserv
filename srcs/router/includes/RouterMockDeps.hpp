@@ -65,16 +65,4 @@ public:
     }
 };
 
-// Mocking the HttpRequest (based on 03_HTTP_PARSING.md documentation)
-class HttpRequest {
-public:
-    std::string _method;
-    std::string _path;
-    std::string _body;
-
-    const std::string& getMethod() const { return _method; }
-    const std::string& getPath() const { return _path; }
-    const std::string& getBody() const { return _body; }
-};
-
 #endif
