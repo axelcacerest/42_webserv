@@ -18,14 +18,14 @@ class	Token
 	private:
 		std::string	_value;
 		Type		_type;
-		int		_pos;
-		int		_line;	//TO KNOW WHERE EVERY TOKEN IS LOCATED, MAYBE NOT NEEDED.
+		int		_pos;	//TO KNOW WHERE EVERY TOKEN IS LOCATED, MAYBE NOT NEEDED.
+		int		_line;	//ALSO TO KNOW WHERE EVERY TOKEN IS LOCATED, MAYBE NOT NEEDED.
 	public:
-		//ADD CANON FORM, PUT VALS IN CONSTRUCTOR OR SETTER? AND ADD POS AND LINE.
+		//ADD _POS AND _LINE IMPLEMENTATIONS TO CONSTRUCTORS IF I END UP ADDING THEM.
 		Token();
 		Token(std::string val, Type typ);
-		//Token(Token &copy);
-		//assignment operator goes here.
+		Token(const Token &copy);
+		Token	&operator=(const Token &copy);
 		~Token();
 		std::string	getValue(void) const;
 		int	getType(void) const;

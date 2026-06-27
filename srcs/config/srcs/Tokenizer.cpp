@@ -2,7 +2,6 @@
 
 Tokenizer::Tokenizer()
 {
-  //IM ASSUMING EMPTY
 }
 
 Tokenizer::Tokenizer(std::string saved_file)
@@ -11,17 +10,23 @@ Tokenizer::Tokenizer(std::string saved_file)
   _curr = 0;
 }
 
-/*Tokenizer::Tokenizer(const Tokenizer &copy)
+Tokenizer::Tokenizer(const Tokenizer &copy)
 {
   *this = copy;
-}*/
+}
 
-/*Tokenizer  &Tokenizer::operator=(const Tokenizer &copy)
+//MAKE SURE EVERYTHING WAS COPIED PROPERLY.
+
+Tokenizer  &Tokenizer::operator=(const Tokenizer &copy)
 {
   if (this != &copy)
-    this->_open_file = &copy._open_file;
+  {
+    this->_saved_file = copy._saved_file;
+    this->_tokens = copy._tokens;
+    this->_curr = copy._curr;
+  }
   return (*this);
-}*/
+}
 
 Tokenizer::~Tokenizer()
 {
@@ -91,10 +96,12 @@ Tokenizer  Tokenizer::tokenizeFile(std::ifstream &open_file)
     throw ConfigException("Error reading file");
   Tokenizer tokenizer(saved_file);
   tokenizer.tokenize();
-  tokenizer.printTokens();
+  //tokenizer.printTokens();
   //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
   return (tokenizer);
 }
+
+//LIKELY DELETE LATER, THIS FUNCTION JUST FOR TESTING.
 
 void  Tokenizer::printTokens(void)
 {
@@ -107,4 +114,84 @@ void  Tokenizer::printTokens(void)
                   << it->getType()
                   << std::endl;
     }
+}
+
+Token &Tokenizer::current(void)
+{
+  if (_curr >= _tokens.size())
+    throw ConfigException("Token index out of range");
+  return (_tokens[_curr]);
+}
+
+void  Tokenizer::expect(std::string str)
+{
+  if (current().getValue() != str)
+    throw ConfigException("Unexpected token found"); //LIKELY ADD THE VALUE OF THE TOKEN.
+  _curr++;
+}
+
+void  Tokenizer::parseMaxSize(Server &server)
+{
+  _curr++;
+  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
+  server.setMaxSize(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseName(Server &server)
+{
+  _curr++;
+  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
+  server.setName(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseListen(Server &server)
+{
+  _curr++;
+  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
+  server.setListen(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+std::vector<Server> Tokenizer::parseServers(void)
+{
+  //I GUESS IF THE FIRST THING IN THE FILE ISN'T SERVER FOLLOWED BY A '{', RETURN ERROR.
+  //THE FUNCTIONS THAT PARSE THE VALUES, ALSO CHECK THEIR VALIDITY, THIS MAKES IT SIMPLER.
+  //
+  //ONCE AN ENTIRE PROPER SERVER BLOCK HAS BEEN FOUND, USE SERVERS.PUSH_BACK AND ADD IT.
+  //ONCE A LOCATION BLOCK IS FOUND, CALL THE LOCATION PARSING FUNCTION, IT TRIES TO
+  //FIRST FIND A PATH /WHATEVER, AND THEN THE {, AFTER THAT IT CONTINUES THE SAME PROCESS
+  //AS THE SERVER BLOCK FUNCTION, MAKE SURE TO CLARIFY WHICH DIRECTIVES ARE VALID FOR EACH.
+  //THEN DO LOCATION.PUSH_BACK OF IT.
+  std::vector<Server> servers;
+
+  while (_curr < _tokens.size())
+  {
+    Server  server;
+    expect("server");
+    expect("{");
+    while (_curr < _tokens.size() && current().getValue() != "}")
+    {
+      //PROPERLY PARSE LOCATIONS, CALL ANOTHER SIMILAR FUNCTION, AND PARSE ALL OTHER VALS.
+      if (current().getValue() == "location")
+        std::cout << "Location parsing not implemented yet " << _curr++ << std::endl;
+      else if (current().getValue() == "listen")
+        parseListen(server);
+      else if (current().getValue() == "server_name")
+        parseName(server);
+      else if (current().getValue() == "client_max_body_size")
+        parseMaxSize(server);
+      else if (current().getValue() == "error_page")
+        std::cout << "Error page parsing not implemented yet " << _curr++ << std::endl;
+      else
+        throw ConfigException("Unexpected value in config"); //LIKELY ADD VALUE TO EXCEPTION.
+    }
+    expect("}");
+    servers.push_back(server);
+  }
+  return (servers);
 }

@@ -2,33 +2,6 @@
 
 //AS A REMINDER, DESTRUCTORS CANT HAVE EXCEPTIONS, THEY HAVE TO BE CALLED OUTSIDE.
 
-/*std::string fileReading(std::ifstream &open_file)
-{
-  //READS OPENED FILE AND SAVES IT
-  std::stringstream buffer;
-
-  buffer << open_file.rdbuf();
-  if (buffer.fail())
-    throw ConfigException("File read failed");
-  return (buffer.str());
-}*/
-
-/*Tokenizer  tokenizeFile(std::ifstream &open_file)
-{
-  //THIS SAVES THE FILE INTO A STRING AND LATER TOKENIZES ITS CONTENTS.
-  //A VECTOR OF TOKENS GOES INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
-  //THEN WE RETURN SAID TOKENIZER, WHICH WILL BE USED TO CREATE THE SERVERS LATER.
-  std::string saved_file;
-
-  saved_file = fileReading(open_file);
-  if (saved_file.empty())
-    throw ConfigException("Error reading file");
-  Tokenizer tokenizer(saved_file);
-  tokenizer.tokenize();
-  //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
-  return (tokenizer);
-}*/
-
 void  checkFile(const std::string &file, std::ifstream &open_file)
 {
   //CHECKS IF FILE IS VALID AND OPENS IT.
@@ -58,7 +31,7 @@ void  runServer(int ac, char *av[])
   parser.setTokenizer(open_file);
   //HERE TOKENIZER SHOULD HAVE THE NEEDED VECTOR OF TOKENS WITH INFO
   //AND PARSING SHOULD START TO RETURN THE VECTOR OF SERVERS.
-  //servers = parseTokens(tokenizer);
+  parser.createServers();
   //AFTER THIS THE VECTOR OF SERVERS WOULD BE DONE AND IT WOULD BE SOCKET MOMENT.
 }
 
