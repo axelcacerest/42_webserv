@@ -100,18 +100,49 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
     // Step 8: Handle Directories
     if (S_ISDIR(st.st_mode)) {
     //    a. Check trailing slash (redirect if missing)
+        const std::string& reqPath = request.getPath();
+        if (!reqPath.empty() && reqPath[reqPath.length() - 1] != '/') {
+            result.type = HandlerResult::REDIRECT;
+            result.redirect_code = 301;
+            result.redirect_url = reqPath + "/";
+            return result;
+        }
     //    b. Check index file (if exists, return STATIC_FILE)
+        if (loc->_index.empty()) {
+            std::string& indexPath = fs_path;
+            if (indexPath[indexPath.length() - 1] != '/') {
+                indexPath += "/";
+            }
+            indexPath += loc->_index;
+
+            struct stat index_st;
+            if (stat(indexPath.c_str(), &index_st) == 0 && S_ISREG(index_st.st_mode)) {
+                if (access(indexPath.c_str(), R_OK) == 0) {
+                    result.type = HandlerResult::STATIC_FILE;
+                    result.filesystem_path = indexPath;
+                    return result;
+                }
+            }
+        }
     //    c. Check autoindex (if on, return DIRECTORY_LISTING)
+        if (loc->_autoindex) {
+            result.type = HandlerResult::DIRECTORY_LISTING;
+            result.filesystem_path = fs_path;
+            return result;
+        }
     //    d. Else return 403
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 403;
+        return result;
     }
 
     // Step 9: Handle Regular Files
-    // if (S_ISREG(st.st_mode)) {
+    if (S_ISREG(st.st_mode)) {
     //    a. Check CGI extension match (return CGI_EXECUTE)
     //    b. Check DELETE method (return STATIC_FILE)
     //    c. Check POST method (return 405 - non-upload POSTs are invalid here)
     //    d. Else return STATIC_FILE (for GET)
-    // }
+    }
 
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = 500;
