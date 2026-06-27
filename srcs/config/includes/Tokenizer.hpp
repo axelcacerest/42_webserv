@@ -2,6 +2,7 @@
 #define TOKENIZER_HPP
 
 #include "Token.hpp"
+#include "Server.hpp"
 
 #include <vector>
 #include <string>
@@ -11,18 +12,23 @@ class	Tokenizer
 	private:
 		std::string		_saved_file;
 		std::vector<Token>	_tokens;
-		int			_curr;
-		//THE INT _CURR MIGHT BE USELESS, UNSURE IF MORE STUFF IS NEEDED, IDK.
+		size_t			_curr;
+		//UNSURE IF MORE STUFF IS NEEDED, IDK.
 	public:
-		//ADD GENERAL CANON FORM.
 		Tokenizer();
 		Tokenizer(std::string saved_file);
-		//Tokenizer(Tokenizer &copy);
-		//assignment operator goes here.
+		Tokenizer(const Tokenizer &copy);
+		Tokenizer	&operator=(const Tokenizer &copy);
 		~Tokenizer();
 		Tokenizer	tokenizeFile(std::ifstream &open_file);
-		void	tokenize(void);
+		Token	&current(void);
+		void	expect(std::string str);
 		void	tokenizeWords(int *pos);
+		void	tokenize(void);
+		void	parseMaxSize(Server &server);
+		void	parseName(Server &server);
+		void	parseListen(Server &server);
+		std::vector<Server>	parseServers(void);
 		void	printTokens(void);
 };
 

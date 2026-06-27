@@ -8,11 +8,10 @@ class	ConfigException: public std::exception
 	private:
 		std::string	_message;
 	public:
-		//ADD CANON FORM
 		ConfigException();
 		ConfigException(std::string message);
-		//ConfigException(ConfigException &copy);
-		//assignment operator goes here.
+		ConfigException(const ConfigException &copy);
+		ConfigException	&operator=(const ConfigException &copy);
 		virtual ~ConfigException() throw();
 		virtual const char*	what() const throw();
 };

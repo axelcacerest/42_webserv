@@ -11,6 +11,7 @@
 #include <vector>
 #include <iostream>
 #include <cstring>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
