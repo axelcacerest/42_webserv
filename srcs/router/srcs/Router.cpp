@@ -139,9 +139,30 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
     // Step 9: Handle Regular Files
     if (S_ISREG(st.st_mode)) {
     //    a. Check CGI extension match (return CGI_EXECUTE)
+        if (loc->isCgi()) {
+            size_t extPos = fs_path.rfind(loc->_cgi_ext);
+            if (extPos != std::string::npos && extPos == fs_path.length() - loc->_cgi_ext.length()) {
+                result.type = HandlerResult::CGI_EXECUTE;
+                result.filesystem_path = fs_path;
+                return result;
+            }
+        }
     //    b. Check DELETE method (return STATIC_FILE)
+        if (request.getMethod() == "DELETE") {
+            result.type = HandlerResult::STATIC_FILE;
+            result.filesystem_path = fs_path;
+            return result;
+        }
     //    c. Check POST method (return 405 - non-upload POSTs are invalid here)
+        if (request.getMethod() == "POST") {
+            result.type = HandlerResult::ERROR_PAGE;
+            result.error_code = 405;
+            return result;
+        }
     //    d. Else return STATIC_FILE (for GET)
+        result.type = HandlerResult::STATIC_FILE;
+        result.filesystem_path = fs_path;
+        return result;
     }
 
     result.type = HandlerResult::ERROR_PAGE;
