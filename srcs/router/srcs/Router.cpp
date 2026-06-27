@@ -9,7 +9,6 @@
 
 
 std::string Router::resolvePath(const std::string& uri, const Location& loc, const ServerBlock& server) const {
-    // TODO: Implement filesystem path resolution
     // 1. Determine root (location root, fallback to server root)
     std::string root = loc._root;
     if (root.empty()) {
@@ -31,7 +30,9 @@ std::string Router::resolvePath(const std::string& uri, const Location& loc, con
     std::string finalPath = normalizePath(rawPath);
     std::string normalizedRoot = normalizePath(root);
 
-    if ()
+    if (finalPath.find(normalizedRoot) != 0) {
+        return "";
+    }
 
     return finalPath; 
 }
