@@ -22,7 +22,7 @@ std::string Router::resolvePath(const std::string& uri, const Location& loc, con
     std::string locPath = loc._path;
     std::string remainder = uri;
 
-    if (uri.find(locPath)) {
+    if (uri.find(locPath) == 0) {
         remainder = uri.substr(locPath.length());
     }
     // 3. Concatenate root + remainder
@@ -30,6 +30,8 @@ std::string Router::resolvePath(const std::string& uri, const Location& loc, con
     // 4. Normalize the result and verify it doesn't escape the root (lexical check)
     std::string finalPath = normalizePath(rawPath);
     std::string normalizedRoot = normalizePath(root);
+
+    if ()
 
     return finalPath; 
 }
@@ -108,8 +110,8 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
             return result;
         }
     //    b. Check index file (if exists, return STATIC_FILE)
-        if (loc->_index.empty()) {
-            std::string& indexPath = fs_path;
+        if (!loc->_index.empty()) {
+            std::string indexPath = fs_path;
             if (indexPath[indexPath.length() - 1] != '/') {
                 indexPath += "/";
             }
