@@ -1,0 +1,290 @@
+#include "CgiHandler.hpp"
+
+void close_helper(int fd) {
+    if (fd == -1)
+        return;
+    ::close(fd);
+}
+
+CgiHandler::CgiHandler()
+    : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
+      _eof(false), _start(time(NULL)) {}
+
+CgiHandler::~CgiHandler() {}
+
+static void cgi_execve(std::string const &pathname,
+                       std::vector<std::string> const &argv,
+                       std::map<std::string, std::string> const &env) {
+
+    std::vector<std::string> env_strings;
+    std::map<std::string, std::string>::const_iterator it;
+    std::vector<char *> c_env;
+    std::vector<char *> c_argv;
+
+    for (it = env.begin(); it != env.end(); ++it) {
+        env_strings.push_back(it->first + "=" + it->second);
+    }
+
+    for (size_t i = 0; i < env_strings.size(); ++i) {
+        c_env.push_back(const_cast<char *>(env_strings[i].c_str()));
+    }
+    c_env.push_back(NULL);
+
+    for (size_t i = 0; i < argv.size(); ++i) {
+        c_argv.push_back(const_cast<char *>(argv[i].c_str()));
+    }
+    c_argv.push_back(NULL);
+
+    if (::execve(pathname.c_str(), &c_argv[0], &c_env[0]) == -1)
+        std::cerr << "execve err" << std::endl;
+}
+
+void close_pipe(int *pipe) {
+    if (pipe[0] != -1)
+        ::close(pipe[0]);
+    if (pipe[1] != -1)
+        ::close(pipe[1]);
+}
+
+CgiPipes CgiHandler::start(const std::string &scriptPath,
+                           const std::string &interp,
+                           std::map<std::string, std::string> &env) {
+    CgiPipes result = {-1, -1, -1};
+
+    int pipeIn[2];
+    int pipeOut[2];
+
+    if (::pipe(pipeIn) == -1) {
+        return (result);
+    }
+
+    if (::pipe(pipeOut) == -1) {
+        close_pipe(pipeIn);
+        return (result);
+    }
+
+    _pid = ::fork();
+
+    if (_pid == -1) {
+        close_pipe(pipeIn);
+        close_pipe(pipeOut);
+        return (result);
+    }
+
+    if (_pid == 0) {
+        std::vector<std::string> av;
+        av.push_back(interp);
+        av.push_back(scriptPath);
+
+        ::close(pipeIn[STDOUT_FILENO]);
+        ::close(pipeOut[STDIN_FILENO]);
+
+        ::dup2(pipeIn[STDIN_FILENO], STDIN_FILENO);
+        ::dup2(pipeOut[STDOUT_FILENO], STDOUT_FILENO);
+
+        ::close(pipeIn[STDIN_FILENO]);
+        ::close(pipeOut[STDOUT_FILENO]);
+
+        cgi_execve(interp, av, env);
+        ::_exit(1);
+    } else {
+        ::close(pipeIn[STDIN_FILENO]);
+        ::close(pipeOut[STDOUT_FILENO]);
+
+        _in_write = pipeIn[STDOUT_FILENO];
+        _out_read = pipeOut[STDIN_FILENO];
+
+        result.inWrite = _in_write;
+        result.outRead = _out_read;
+        result.pid = _pid;
+
+        if (::fcntl(result.inWrite, F_SETFL, O_NONBLOCK) == -1 ||
+            ::fcntl(result.outRead, F_SETFL, O_NONBLOCK) == -1) {
+            closeStdin();
+            closeStdout();
+            ::kill(_pid, SIGKILL);
+            ::waitpid(_pid, NULL, 0);
+            _pid = -1;
+            result.inWrite = -1;
+            result.outRead = -1;
+            result.pid = -1;
+        }
+    }
+    return (result);
+}
+
+void CgiHandler::onWritable(const std::string &body) {
+    if (_in_write == -1)
+        return;
+    if (_body_offset < body.length()) {
+        size_t remaining = body.length() - _body_offset;
+        size_t to_write =
+            remaining > CGI_CHUNK_SIZE ? CGI_CHUNK_SIZE : remaining;
+        int w = ::write(_in_write, &body[_body_offset], to_write);
+        if (w > 0) {
+            _body_offset += w;
+        } else if (w == -1) {
+            _body_offset = body.length();
+        }
+    }
+}
+
+void CgiHandler::onReadable() {
+    char buff[CGI_CHUNK_SIZE] = {0};
+
+    if (_out_read == -1)
+        return;
+
+    int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
+    if (r > 0) {
+        _output.append(buff, r);
+    } else if (r == 0 || r == -1) {
+        _eof = true;
+    }
+}
+
+void CgiHandler::closeStdin() {
+    if (_in_write != -1) {
+        ::close(_in_write);
+        _in_write = -1;
+    }
+}
+
+void CgiHandler::closeStdout() {
+    if (_out_read != -1) {
+        ::close(_out_read);
+        _out_read = -1;
+    }
+}
+
+bool CgiHandler::outputComplete() const { return _eof; }
+
+void CgiHandler::reap(bool killChild) {
+    if (_pid == -1)
+        return;
+
+    if (killChild == false) {
+        if (::waitpid(_pid, NULL, WNOHANG) == _pid) {
+            _pid = -1;
+        }
+    } else {
+        ::kill(_pid, SIGKILL);
+        _pid = -1;
+    }
+}
+
+std::string CgiHandler::getOutput() const { return _output; }
+
+HttpResponse CgiHandler::buildResponse() const {
+    HttpResponse response;
+    response.setStatus(200);
+
+    if (_output.empty()) {
+        response.setStatus(502);
+        return response;
+    }
+
+    size_t headerEnd = _output.find("\r\n\r\n");
+    size_t sepLen = 4;
+
+    if (headerEnd == std::string::npos) {
+        headerEnd = _output.find("\n\n");
+        sepLen = 2;
+    }
+
+    std::string headerPart = "";
+    std::string bodyPart = "";
+
+    if (headerEnd != std::string::npos) {
+        headerPart = _output.substr(0, headerEnd);
+        bodyPart = _output.substr(headerEnd + sepLen);
+    } else {
+        bodyPart = _output;
+    }
+
+    response.setBody(bodyPart);
+
+    size_t start = 0;
+    while (start < headerPart.length()) {
+        size_t end = headerPart.find('\n', start);
+        if (end == std::string::npos) {
+            end = headerPart.length();
+        }
+
+        std::string line = headerPart.substr(start, end - start);
+        if (!line.empty() && line[line.length() - 1] == '\r') {
+            line.erase(line.length() - 1);
+        }
+
+        size_t colon = line.find(':');
+        if (colon != std::string::npos) {
+            std::string key = line.substr(0, colon);
+            std::string value = line.substr(colon + 1);
+
+            size_t first = value.find_first_not_of(" \t");
+            if (first != std::string::npos) {
+                value = value.substr(first);
+            } else {
+                value = "";
+            }
+
+            if (key == "Status") {
+                response.setStatus(std::atoi(value.c_str()));
+            } else {
+                response.setHeader(key, value);
+            }
+        }
+
+        start = end + 1;
+    }
+
+    return response;
+}
+
+bool CgiHandler::isTimedOut(time_t now) const {
+    return (now - _start) > CGI_TIMEOUT_S;
+}
+
+bool CgiHandler::isWriteComplete(const std::string &body) const {
+    return _body_offset >= body.length();
+}
+
+std::map<std::string, std::string> CgiHandler::buildCgiEnv(
+    const std::string &method, const std::string &pathInfo,
+    const std::string &scriptPath, const std::string &queryString,
+    const std::map<std::string, std::string> &requestHeaders,
+    size_t contentLength) {
+    std::map<std::string, std::string> env;
+    std::map<std::string, std::string>::const_iterator it;
+
+    env["REQUEST_METHOD"] = method;
+    env["PATH_INFO"] = pathInfo;
+    env["SCRIPT_NAME"] = scriptPath;
+    env["SCRIPT_FILENAME"] = scriptPath;
+    env["QUERY_STRING"] = queryString;
+
+    std::stringstream ss;
+    ss << contentLength;
+    env["CONTENT_LENGTH"] = ss.str();
+
+    env["SERVER_PROTOCOL"] = "HTTP/1.1";
+    env["SERVER_SOFTWARE"] = "webserv/1.0";
+    env["GATEWAY_INTERFACE"] = "CGI/1.1";
+    env["REDIRECT_STATUS"] = "200";
+
+    for (it = requestHeaders.begin(); it != requestHeaders.end(); ++it) {
+        std::string key = it->first;
+        for (size_t i = 0; i < key.length(); ++i) {
+            if (key[i] == '-')
+                key[i] = '_';
+            else
+                key[i] = std::toupper(key[i]);
+        }
+        if (key != "CONTENT_LENGTH" && key != "CONTENT_TYPE")
+            env["HTTP_" + key] = it->second;
+        else if (key == "CONTENT_TYPE")
+            env["CONTENT_TYPE"] = it->second;
+    }
+
+    return env;
+}
