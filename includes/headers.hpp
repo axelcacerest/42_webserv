@@ -1,6 +1,8 @@
 #ifndef HEADERS_HPP
 #define HEADERS_HPP
 
+#include "webserv.hpp"
+
 #include <fcntl.h>
 #include <sys/time.h>
 
@@ -11,14 +13,16 @@
 #include <cstdlib>
 
 #include <csignal>
-#include <netdb.h>
 #include <cstring>
+#include <netdb.h>
 #include <sys/epoll.h>
 #include <sys/socket.h>
-#include <sys/types.h>
 
 #include <map>
 #include <set>
+#include <sstream>
+#include <sys/wait.h>
+#include <vector>
 
 // helpers
 

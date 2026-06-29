@@ -1,4 +1,4 @@
-NAME = program
+NAME = router_tester
 
 CXX = c++
 CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
@@ -7,11 +7,7 @@ INCLUDES_DIR = includes/
 INCLUDES = -I $(INCLUDES_DIR)
 
 SRCS_DIR = srcs/
-SRCS_FILES =	helper.cpp \
-		EventLoop.cpp \
-		Connection.cpp \
-		Server.cpp \
-		main.cpp
+SRCS_FILES =	main.cpp Router.cpp
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/
