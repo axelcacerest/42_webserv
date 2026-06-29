@@ -92,6 +92,10 @@ std::string Request::getHeader(const std::string& key) const {
     return (it != _headers.end()) ? it->second : "";
 }
 
+std::map<std::string, std::string> Request::getHeaders() const {
+    return _headers;
+}
+
 void Request::feed(const std::string& chunk) {
     _rawBuffer += chunk;
     bool processing = true;
