@@ -120,7 +120,7 @@ int Server::createClientSocket() const {
     }
 
     if (set_fcntl(client_socket) == false) {
-        std::cout << "client fcntl error: " << ::strerror(errno) << std::endl;
+        std::cerr << "client fcntl error: " << ::strerror(errno) << std::endl;
         ::close(client_socket);
         return (-1);
     }
