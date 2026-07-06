@@ -4,12 +4,13 @@
 #include "CgiHandler.hpp"
 #include "HttpResponse.hpp"
 #include "Request.hpp"
+#include "RouterMockDeps.hpp"
 #include "headers.hpp"
 #include "macros.hpp"
 
 class Connection {
   public:
-    Connection(int fd);
+    Connection(int fd, ServerBlock const *config);
     ~Connection();
 
     int getFd() const;
@@ -26,6 +27,12 @@ class Connection {
     int getCgiWriteFd() const;
     bool hasNewCgiFds() const;
     void clearNewCgiFds();
+    const std::vector<int> &getRegisteredFds() const;
+    pid_t getCgiPid() const;
+
+    bool isCgiActive() const;
+    bool isCgiTimedOut(time_t now) const;
+    void handleCgiTimedOut();
 
   private:
     Connection();
@@ -41,6 +48,8 @@ class Connection {
     CgiPipes _cgi_pipes;
     bool _cgi_active;
     bool _new_cgi_fds;
+    const ServerBlock *_config;
+    std::vector<int> _registered_fds;
 };
 
 #endif

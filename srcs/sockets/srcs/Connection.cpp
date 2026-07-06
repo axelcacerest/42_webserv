@@ -1,4 +1,5 @@
 #include "Connection.hpp"
+#include "ResponseFactory.hpp"
 #include "Router.hpp"
 
 bool Connection::handleRequest(void) {
@@ -6,30 +7,18 @@ bool Connection::handleRequest(void) {
     int bytes_read = ::recv(_fd, buffer, sizeof(buffer), 0);
 
     if (bytes_read == -1) {
-        std::cerr << "recv error: " << ::strerror(errno) << std::endl;
+        std::cerr << "recv error" << std::endl;
         return (false);
     } else if (bytes_read == 0) {
         std::cout << "Client " << _fd << " disconnected." << std::endl;
         return (false);
     }
 
-    _req.feed(std::string(buffer));
+    _req.feed(std::string(buffer, bytes_read));
 
     if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
-        // Hardcoded test for CGI
         Router router;
-        ServerBlock dummy_config;
-
-        Location loc;
-        loc._path = "/";
-        loc._root = "/srcs/cgi-bin/";
-        loc._methods.insert("GET");
-        loc._methods.insert("POST");
-        loc._cgi_ext = ".py";
-        dummy_config._locations.push_back(loc);
-
-        HandlerResult res = router.route(_req, dummy_config);
-        //
+        HandlerResult res = router.route(_req, *_config);
 
         if (res.type == HandlerResult::CGI_EXECUTE) {
             std::string scriptPath = res.filesystem_path;
@@ -38,10 +27,25 @@ bool Connection::handleRequest(void) {
                 _req.getQueryString(), _req.getHeaders(),
                 _req.getBody().length());
             _cgi_pipes = _cgi.start(scriptPath, CGI_PYTHON_PATH, env);
-            _cgi_active = true;
-            _new_cgi_fds = true;
+            if (_cgi_pipes.pid == -1) {
+                _res = ResponseFactory::buildErrorResponse(500);
+            } else {
+                _registered_fds.push_back(getCgiReadFd());
+                _registered_fds.push_back(getCgiWriteFd());
+                _cgi_active = true;
+                _new_cgi_fds = true;
+            }
+        } else if (res.type == HandlerResult::STATIC_FILE) {
+            _res = ResponseFactory::buildFileResponse(res.filesystem_path);
+        } else if (res.type == HandlerResult::DIRECTORY_LISTING) {
+            _res = ResponseFactory::buildDirectoryListingResponse(
+                res.filesystem_path, _req.getPath());
+        } else if (res.type == HandlerResult::REDIRECT) {
+            _res = ResponseFactory::buildRedirectResponse(res.redirect_code,
+                                                          res.redirect_url);
         } else {
-            _res.setStatus(res.error_code ? res.error_code : 500);
+            _res = ResponseFactory::buildErrorResponse(
+                res.error_code ? res.error_code : 500);
         }
     }
 
@@ -49,24 +53,32 @@ bool Connection::handleRequest(void) {
 }
 
 bool Connection::handleResponse(void) {
-    std::string result;
-
-    // receive the response from the router
-
-    result = _res.serialize();
-
-    if (::send(_fd, result.c_str(), result.size(), 0) == -1) {
-        if (errno == EPIPE) {
-            std::cerr << "on send: Client disconnected (EPIPE)." << std::endl;
-        }
-        std::cerr << "send error: " << ::strerror(errno) << std::endl;
+    if (_write_offset == 0 && _write_buff.empty()) {
+        _write_buff = _res.serialize();
     }
 
+    size_t remaining = _write_buff.size() - _write_offset;
+    size_t to_send = remaining < SEND_CHUNK ? remaining : SEND_CHUNK;
+
+    int bytes_sent =
+        ::send(_fd, _write_buff.c_str() + _write_offset, to_send, 0);
+
+    if (bytes_sent == -1) {
+        std::cerr << "send error" << std::endl;
+        return (false);
+    } else if (bytes_sent == 0) {
+        return (false);
+    }
+
+    _write_offset += bytes_sent;
     return (true);
 }
 
-Connection::Connection(int fd)
-    : _fd(fd), _cgi_active(false), _new_cgi_fds(false) {}
+Connection::Connection(int fd, ServerBlock const *config)
+    : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
+      _config(config) {
+    _registered_fds.push_back(_fd);
+}
 
 Connection::~Connection() {}
 
@@ -95,11 +107,12 @@ bool Connection::handleRead(int fd) {
         return handleRequest();
     } else if (_cgi_active && fd == _cgi_pipes.outRead) {
         _cgi.onReadable();
-        if (_cgi.outputComplete()) {
+        if (_cgi.outputComplete() == true) {
             _cgi.reap(false);
             _res = _cgi.buildResponse();
             _cgi.closeStdout();
             _cgi_pipes.outRead = -1;
+            _cgi_active = false;
         }
     }
     return true;
@@ -107,10 +120,15 @@ bool Connection::handleRead(int fd) {
 
 bool Connection::handleWrite(int fd) {
     if (fd == _fd) {
-        handleResponse();
-        return false;
+        if (handleResponse() == false) {
+            return false;
+        }
+        if (_write_offset >= _write_buff.size()) {
+            return false;
+        }
+        return true;
     } else if (_cgi_active && fd == _cgi_pipes.inWrite) {
-        std::string body = _req.getBody();
+        const std::string &body = _req.getBody();
         _cgi.onWritable(body);
         if (_cgi.isWriteComplete(body)) {
             _cgi.closeStdin();
@@ -127,3 +145,25 @@ int Connection::getCgiWriteFd() const { return _cgi_pipes.inWrite; }
 bool Connection::hasNewCgiFds() const { return _new_cgi_fds; }
 
 void Connection::clearNewCgiFds() { _new_cgi_fds = false; }
+
+const std::vector<int> &Connection::getRegisteredFds() const {
+    return (_registered_fds);
+}
+
+pid_t Connection::getCgiPid() const { return (_cgi.getPid()); }
+
+bool Connection::isCgiActive() const { return (_cgi_active); }
+
+bool Connection::isCgiTimedOut(time_t now) const {
+    return (_cgi.isTimedOut(now));
+}
+
+void Connection::handleCgiTimedOut() {
+    _cgi.reap(true);
+    _cgi.closeStdin();
+    _cgi.closeStdout();
+    _cgi_pipes.inWrite = -1;
+    _cgi_pipes.outRead = -1;
+    _cgi_active = false;
+    _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT);
+}

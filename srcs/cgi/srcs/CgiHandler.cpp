@@ -10,7 +10,10 @@ CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
       _eof(false), _start(time(NULL)) {}
 
-CgiHandler::~CgiHandler() {}
+CgiHandler::~CgiHandler() {
+	closeStdin();
+	closeStdout();
+}
 
 static void cgi_execve(std::string const &pathname,
                        std::vector<std::string> const &argv,
@@ -97,6 +100,7 @@ CgiPipes CgiHandler::start(const std::string &scriptPath,
         result.inWrite = _in_write;
         result.outRead = _out_read;
         result.pid = _pid;
+        _start = time(NULL);
 
         if (::fcntl(result.inWrite, F_SETFL, O_NONBLOCK) == -1 ||
             ::fcntl(result.outRead, F_SETFL, O_NONBLOCK) == -1) {
@@ -138,6 +142,9 @@ void CgiHandler::onReadable() {
     int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
     if (r > 0) {
         _output.append(buff, r);
+        if (_output.length() > CGI_MAX_OUTPUT) {
+            _eof = true;
+        }
     } else if (r == 0 || r == -1) {
         _eof = true;
     }
@@ -163,12 +170,11 @@ void CgiHandler::reap(bool killChild) {
     if (_pid == -1)
         return;
 
-    if (killChild == false) {
-        if (::waitpid(_pid, NULL, WNOHANG) == _pid) {
-            _pid = -1;
-        }
-    } else {
+    if (killChild) {
         ::kill(_pid, SIGKILL);
+    }
+    
+    if (::waitpid(_pid, NULL, WNOHANG) == _pid) {
         _pid = -1;
     }
 }
@@ -199,7 +205,8 @@ HttpResponse CgiHandler::buildResponse() const {
         headerPart = _output.substr(0, headerEnd);
         bodyPart = _output.substr(headerEnd + sepLen);
     } else {
-        bodyPart = _output;
+        response.setStatus(502);
+        return response;
     }
 
     response.setBody(bodyPart);
@@ -287,4 +294,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     }
 
     return env;
+}
+
+pid_t CgiHandler::getPid() const {
+	return (_pid);
 }
