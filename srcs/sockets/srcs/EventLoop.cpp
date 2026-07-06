@@ -3,6 +3,25 @@
 EventLoop::EventLoop() : _epoll_fd(-1), running(false) {}
 
 EventLoop::~EventLoop() {
+    std::map<int, Connection *>::iterator it = _connections.begin();
+    for (; it != _connections.end(); ++it) {
+        if (it->first == it->second->getFd()) {
+            int cgi_pid = it->second->getCgiPid();
+            if (cgi_pid != -1) {
+                ::kill(cgi_pid, SIGKILL);
+                ::waitpid(cgi_pid, NULL, 0);
+            }
+            delete it->second;
+        }
+    }
+    _connections.clear();
+
+    for (size_t i = 0; i < _zombie_pids.size(); i++) {
+        ::kill(_zombie_pids[i], SIGKILL);
+        ::waitpid(_zombie_pids[i], NULL, 0);
+    }
+    _zombie_pids.clear();
+
     ::close(_epoll_fd);
     ::close(_server_socket);
 }
@@ -18,6 +37,15 @@ void EventLoop::handleNewServer() {
 }
 
 void EventLoop::init() {
+    Location loc;
+    loc._path = "/";
+    loc._root = "/www/";
+    loc._methods.insert("GET");
+    loc._methods.insert("POST");
+    loc._autoindex = true;
+    loc._cgi_ext = ".py";
+    _server_config._locations.push_back(loc);
+
     _server.setup();
     _server_socket = _server.getServerSocket();
     _client = -1;
@@ -33,10 +61,50 @@ void EventLoop::init() {
 }
 
 void EventLoop::waitConnections() {
-    _nfds = ::epoll_wait(_epoll_fd, _events, MAX_EVENTS, -1);
+    _nfds = ::epoll_wait(_epoll_fd, _events, MAX_EVENTS, EPOLL_TIMEOUT_MS);
     if (_nfds == -1) {
         std::cout << "epoll wait error: " << ::strerror(errno) << std::endl;
     }
+}
+
+bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t events) {
+    if ((events & EPOLLIN) || (events & EPOLLHUP) || (events & EPOLLERR)) {
+        if (conn->handleRead(current_fd) == false) {
+            connectionToClose(*conn);
+            return false;
+        }
+    }
+    if (events & EPOLLOUT) {
+        if (conn->handleWrite(current_fd) == false) {
+            connectionToClose(*conn);
+            return false;
+        }
+    }
+    return true;
+}
+
+void EventLoop::registerCgiFds(Connection* conn) {
+    int read_fd = conn->getCgiReadFd();
+    int write_fd = conn->getCgiWriteFd();
+
+    _connections[read_fd] = conn;
+    _connections[write_fd] = conn;
+
+    _ev.events = EPOLLIN;
+    _ev.data.fd = read_fd;
+    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, read_fd, &_ev);
+
+    _ev.events = EPOLLOUT;
+    _ev.data.fd = write_fd;
+    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, write_fd, &_ev);
+
+    conn->clearNewCgiFds();
+}
+
+void EventLoop::registerResponseReady(Connection* conn) {
+    _ev.events = EPOLLOUT;
+    _ev.data.fd = conn->getFd();
+    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &_ev);
 }
 
 void EventLoop::run() {
@@ -50,48 +118,27 @@ void EventLoop::run() {
         for (int n = 0; n < _nfds; ++n) {
             current_event = _events[n];
             current_fd = current_event.data.fd;
+
+            if (_to_close.count(current_fd)) {
+                continue;
+            }
+
             if (current_fd == _server_socket) {
                 handleNewConnection();
             } else {
                 Connection *conn = _connections[current_fd];
-                if ((current_event.events & EPOLLIN) ||
-                    (current_event.events & EPOLLHUP)) {
-                    if (conn->handleRead(current_fd) == false) {
-                        connectionToClose(*conn);
-                        continue;
+                
+                if (processClientEvent(conn, current_fd, current_event.events)) {
+                    if (conn->hasNewCgiFds()) {
+                        registerCgiFds(conn);
                     }
-                } else if (current_event.events & EPOLLOUT) {
-                    if (conn->handleWrite(current_fd) == false) {
-                        connectionToClose(*conn);
-                        continue;
+                    if (conn->isResponseReady()) {
+                        registerResponseReady(conn);
                     }
-                }
-
-                if (conn->hasNewCgiFds()) {
-                    int read_fd = conn->getCgiReadFd();
-                    int write_fd = conn->getCgiWriteFd();
-
-                    _connections[read_fd] = conn;
-                    _connections[write_fd] = conn;
-
-                    _ev.events = EPOLLIN;
-                    _ev.data.fd = read_fd;
-                    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, read_fd, &_ev);
-
-                    _ev.events = EPOLLOUT;
-                    _ev.data.fd = write_fd;
-                    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, write_fd, &_ev);
-
-                    conn->clearNewCgiFds();
-                }
-
-                if (conn->isResponseReady()) {
-                    _ev.events = EPOLLOUT;
-                    _ev.data.fd = conn->getFd();
-                    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &_ev);
                 }
             }
         }
+		checkTimeOuts();
         closeConnection();
     }
 }
@@ -101,7 +148,7 @@ void EventLoop::handleNewConnection() {
     if (_client == -1)
         return;
 
-    Connection *new_connection = new Connection(_client);
+    Connection *new_connection = new Connection(_client, &_server_config);
 
     _ev.events = EPOLLIN;
     _ev.data.fd = _client;
@@ -125,12 +172,52 @@ void EventLoop::closeConnection() {
 
     for (; init != end; init++) {
         int fd = *init;
-        ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, fd, NULL);
-        ::close(fd);
-        delete _connections[fd];
+        Connection *current_conn = _connections[fd];
+        int cgi_pid = current_conn->getCgiPid();
 
-        _connections.erase(fd);
+        if (cgi_pid != -1) {
+            _zombie_pids.push_back(cgi_pid);
+            ::kill(cgi_pid, SIGKILL);
+        }
+
+        std::vector<int> const &registered = current_conn->getRegisteredFds();
+        for (size_t i = 0; i < registered.size(); i++) {
+            int target_fd = registered.at(i);
+
+            if (target_fd != -1 &&
+                _connections.find(target_fd) != _connections.end() &&
+                _connections[target_fd] == current_conn) {
+                ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, target_fd, NULL);
+                if (target_fd == fd)
+                    ::close(target_fd);
+                _connections.erase(target_fd);
+            }
+        }
+        delete current_conn;
     }
 
     _to_close.clear();
+
+    for (int i = _zombie_pids.size() - 1; i >= 0; i--) {
+        pid_t res = ::waitpid(_zombie_pids[i], NULL, WNOHANG);
+        if (res == _zombie_pids[i] || res == -1) {
+            _zombie_pids.erase(_zombie_pids.begin() + i);
+        }
+    }
+}
+
+void EventLoop::checkTimeOuts() {
+	time_t new_time = time(NULL);
+	std::map<int, Connection *>::iterator i = _connections.begin();
+
+	for (; i != _connections.end(); i++) {
+		if (_to_close.count(i->first))
+			continue;
+		if (i->first == i->second->getFd()) {
+			if (i->second->isCgiActive() && i->second->isCgiTimedOut(new_time)) {
+				i->second->handleCgiTimedOut();
+				registerResponseReady(i->second);
+			}
+		}
+	}
 }
