@@ -41,6 +41,7 @@ class CgiHandler {
     void closeStdout();
 
     std::string getOutput() const;
+	pid_t getPid() const;
 
   private:
     pid_t _pid;
