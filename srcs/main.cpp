@@ -7,10 +7,6 @@ void server_up_sighandler(int signal) {
   (void)signal;
 
   g_running = 0;
-  std::cout << "server shutdown..." << std::endl;
-  usleep(500000);
-  std::cout << "ok" << std::endl;
-  exit(EXIT_SUCCESS);
 }
 
 int main(void) {
@@ -22,6 +18,6 @@ int main(void) {
   ::signal(SIGPIPE, SIG_IGN);
   event_loop.run();
 
-  return (0);
+  std::cout << "\nServer shutdown..." << std::endl;
   return (0);
 }
