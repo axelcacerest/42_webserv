@@ -9,7 +9,7 @@ void server_up_sighandler(int signal) {
   g_running = 0;
 }
 
-int main(void) {
+int main(int argc, char **argv) {
   EventLoop event_loop;
   std::cout << "webserv..." << std::endl;
 
