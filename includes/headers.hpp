@@ -23,6 +23,7 @@
 #include <sstream>
 #include <sys/wait.h>
 #include <vector>
+#include <stdexcept>
 
 // helpers
 
