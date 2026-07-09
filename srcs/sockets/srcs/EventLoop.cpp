@@ -133,7 +133,7 @@ void EventLoop::run() {
             if (current_fd == _server_socket) {
                 handleNewConnection();
             } else {
-                std::map<int, Connection *>::iterator it _connections.find(current_fd);
+                std::map<int, Connection *>::iterator it = _connections.find(current_fd);
                
                 if (it == _connections.end()) {
                     ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, current_fd, NULL);

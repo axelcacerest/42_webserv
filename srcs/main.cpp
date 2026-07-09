@@ -10,13 +10,18 @@ void server_up_sighandler(int signal) {
 }
 
 int main(int argc, char **argv) {
-  EventLoop event_loop;
   std::cout << "webserv..." << std::endl;
 
   ::signal(SIGINT, server_up_sighandler);
   ::signal(SIGTERM, server_up_sighandler);
   ::signal(SIGPIPE, SIG_IGN);
-  event_loop.run();
+  try {
+    EventLoop event_loop;
+    event_loop.run();
+  } catch (const std::exception& e) {
+    std::cerr << "Fatal Error: " << e.what() << std::endl;
+    return 1;
+  }
 
   std::cout << "\nServer shutdown..." << std::endl;
   return (0);
