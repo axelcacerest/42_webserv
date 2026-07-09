@@ -1,6 +1,11 @@
 #include "EventLoop.hpp"
 
-EventLoop::EventLoop() : _epoll_fd(-1), running(false) {}
+EventLoop::EventLoop()
+    : _epoll_fd(-1),
+      _server_socket(-1),
+      _client(-1),
+      _nfds(0),
+      running(false) {}
 
 EventLoop::~EventLoop() {
     std::map<int, Connection *>::iterator it = _connections.begin();
@@ -21,9 +26,8 @@ EventLoop::~EventLoop() {
         ::waitpid(_zombie_pids[i], NULL, 0);
     }
     _zombie_pids.clear();
-
-    ::close(_epoll_fd);
-    ::close(_server_socket);
+    if (_epoll_fd != -1)
+        ::close(_epoll_fd);
 }
 
 void EventLoop::handleNewServer() {
@@ -133,7 +137,7 @@ void EventLoop::run() {
                     ::close(current_fd);
                     continue ;
                 }
-                
+
                 Connection *conn = it->second;
                 if (processClientEvent(conn, current_fd, current_event.events)) {
                     if (conn->hasNewCgiFds()) {
