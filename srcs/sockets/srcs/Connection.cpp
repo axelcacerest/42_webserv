@@ -76,7 +76,7 @@ bool Connection::handleResponse(void) {
 
 Connection::Connection(int fd, ServerBlock const *config)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config) {
+      _config(config), _last_activity(time(NULL)) {
     _registered_fds.push_back(_fd);
 }
 
@@ -103,6 +103,8 @@ bool Connection::isResponseReady() const {
 }
 
 bool Connection::handleRead(int fd) {
+    _last_activity = time(NULL);
+    
     if (fd == _fd) {
         return handleRequest();
     } else if (_cgi_active && fd == _cgi_pipes.outRead) {
@@ -119,6 +121,7 @@ bool Connection::handleRead(int fd) {
 }
 
 bool Connection::handleWrite(int fd) {
+    _last_activity = time(NULL);
     if (fd == _fd) {
         if (handleResponse() == false) {
             return false;
@@ -166,4 +169,14 @@ void Connection::handleCgiTimedOut() {
     _cgi_pipes.outRead = -1;
     _cgi_active = false;
     _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT);
+}
+
+bool Connection::isIdleTimedOut(time_t now) const {
+    return (now - _last_activity > 30);
+}
+
+void Connection::handleIdleTimedOut() {
+    if (!isRequestCompleted()) {
+        _res = ResponseFactory::buildErrorResponse(408);
+    }
 }

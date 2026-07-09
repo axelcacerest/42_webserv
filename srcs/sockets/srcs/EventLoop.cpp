@@ -231,7 +231,15 @@ void EventLoop::checkTimeOuts() {
 			if (i->second->isCgiActive() && i->second->isCgiTimedOut(new_time)) {
 				i->second->handleCgiTimedOut();
 				registerResponseReady(i->second);
-			}
+			} else if (i->second->isIdleTimedOut(new_time)) {
+                std::cout << "Client " << i->second->getFd() << " idle timeout." << std::endl;
+                // Opcional: Prepare a 408 Timeout and checks it to send
+                //i->second->handleIdleTimedOut();
+                //registerResponseReady(i->second);
+                
+                //Or just close the connection without advise:
+                connectionToClose(*(i->second));
+            }
 		}
 	}
 }
