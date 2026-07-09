@@ -1,4 +1,6 @@
 #include "EventLoop.hpp"
+#include <exception>
+#include <stdexcept>
 
 EventLoop::EventLoop()
     : _epoll_fd(-1),
@@ -35,8 +37,7 @@ void EventLoop::handleNewServer() {
     _ev.data.fd = _server_socket;
 
     if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, _server_socket, &_ev) < 0) {
-        std::cout << "epoll_ctl error: " << ::strerror(errno) << std::endl;
-        exit(EXIT_FAILURE);
+        throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
     }
 }
 
@@ -50,15 +51,17 @@ void EventLoop::init() {
     loc._cgi_ext = ".py";
     _server_config._locations.push_back(loc);
 
-    _server.setup();
+    if (!_server.setup()) {
+        throw std::runtime_error("Server setup failed");
+    }
+
     _server_socket = _server.getServerSocket();
     _client = -1;
 
     _epoll_fd = ::epoll_create(10);
 
     if (_epoll_fd < 0) {
-        std::cout << "epoll_create() error: " << ::strerror(errno) << std::endl;
-        exit(EXIT_FAILURE);
+        throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
 
     handleNewServer();
