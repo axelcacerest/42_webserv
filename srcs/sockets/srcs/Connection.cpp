@@ -17,7 +17,7 @@ bool Connection::handleRequest(void) {
     _req.feed(std::string(buffer, bytes_read));
 
     if (_req.getState() == STATE_ERROR) {
-        _req = ResponseFactory::buildErrorResponse(_req.getStatusCode());
+        _res = ResponseFactory::buildErrorResponse(_req.getStatusCode());
     }
 
     if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
