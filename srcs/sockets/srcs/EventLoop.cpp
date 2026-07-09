@@ -1,6 +1,7 @@
 #include "EventLoop.hpp"
 #include <exception>
 #include <stdexcept>
+#include <sys/epoll.h>
 
 EventLoop::EventLoop()
     : _epoll_fd(-1),
@@ -75,6 +76,14 @@ void EventLoop::waitConnections() {
 }
 
 bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t events) {
+    if ((events & EPOLLERR) || (events & EPOLLHUP)) {
+        if (current_fd == conn->getCgiWriteFd()) {
+            ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, current_fd, NULL);
+            connectionToClose(*conn);
+            return false;
+        }
+    }
+    
     if ((events & EPOLLIN) || (events & EPOLLHUP) || (events & EPOLLERR)) {
         if (conn->handleRead(current_fd) == false) {
             connectionToClose(*conn);
