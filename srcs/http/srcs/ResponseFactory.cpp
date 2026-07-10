@@ -105,7 +105,6 @@ static HttpResponse buildUploadResponse(const std::string& filepath, const std::
     return res;
 }
 
-
 static HttpResponse buildDeleteResponse(const std::string& filepath) {
     HttpResponse res;
 
