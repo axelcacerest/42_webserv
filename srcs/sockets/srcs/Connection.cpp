@@ -136,7 +136,12 @@ bool Connection::handleWrite(int fd) {
             return false;
         }
         if (_write_offset >= _write_buff.size()) {
-            return false;
+            if (_req.getHeader("Connection") == "close" ||
+                _res.getHeader("Connection") == "close") {
+                    return false;
+                }
+            reset();
+            return true;
         }
         return true;
     } else if (_cgi_active && fd == _cgi_pipes.inWrite) {
@@ -188,4 +193,12 @@ void Connection::handleIdleTimedOut() {
     if (!isRequestCompleted()) {
         _res = ResponseFactory::buildErrorResponse(408);
     }
+}
+
+void Connection::reset() {
+    _req.reset();
+    _res = HttpResponse();
+    _write_buff.clear();
+    _write_offset = 0;
+    _last_activity = time(NULL);
 }

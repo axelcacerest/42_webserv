@@ -35,7 +35,8 @@ class Connection {
     bool isCgiTimedOut(time_t now) const;
     void handleCgiTimedOut();
     bool Connection::isIdleTimedOut(time_t now) const;
-	void Connection::handleIdleTimedOut();
+	  void Connection::handleIdleTimedOut();
+    void reset();
 
   private:
     Connection();
