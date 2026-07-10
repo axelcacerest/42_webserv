@@ -380,3 +380,20 @@ void Request::parseChunkedData() {
     _rawBuffer.erase(0, _chunkSize + 2);
     _state = STATE_CHUNKED_SIZE;
 }
+
+void Request::reset() {
+    _state = STATE_REQUEST_LINE;
+    _statusCode = 200;
+    _contentLength = 0;
+    _bodyBytesRead = 0;
+    _chunkSize = 0;
+    
+    _rawBuffer.clear();
+    _method.clear();
+    _uri.clear();
+    _path.clear();
+    _queryString.clear();
+    _version.clear();
+    _headers.clear();
+    _body.clear();
+}

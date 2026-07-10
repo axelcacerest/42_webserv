@@ -60,6 +60,8 @@ public:
     size_t       getMaxBodySize() const;
 
     void         setMaxBodySize(size_t size);
+    
+    void reset();
 };
 
 #endif
