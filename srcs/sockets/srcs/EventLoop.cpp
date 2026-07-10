@@ -96,10 +96,11 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
             connectionToClose(*conn);
             return false;
         }
-    } else if (conn->getWriteOffset() == 0 && curret_fd == conn->getFd()) {
+    }
+    if (conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
         _ev.events = EPOLLIN;
         _ev.data.fd = current_fd;
-        ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, current_fd, NULL);
+        ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, current_fd, &_ev);
     }
     return true;
 }
