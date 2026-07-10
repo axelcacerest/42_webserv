@@ -47,6 +47,9 @@ bool Connection::handleRequest(void) {
         } else if (res.type == HandlerResult::REDIRECT) {
             _res = ResponseFactory::buildRedirectResponse(res.redirect_code,
                                                           res.redirect_url);
+        } else if (res.type == HandlerResult::FILE_UPLOAD) {
+            _res = ResponseFactory::buildUploadResponse(res.filesystem_path,
+                                                            _req.getBody());
         } else {
             _res = ResponseFactory::buildErrorResponse(
                 res.error_code ? res.error_code : 500);
