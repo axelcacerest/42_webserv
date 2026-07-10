@@ -251,9 +251,9 @@ void Request::parseHeaders() {
                 if (_contentLength > _maxBodySize) {
                     _statusCode = 413;
                     _state = STATE_ERROR;
+                } else {
+                    _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
                 }
-
-                _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
             } else {
                 _state = STATE_COMPLETE;
             }
