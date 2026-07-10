@@ -26,7 +26,7 @@ public:
     void setBody(const std::string& body);
     bool setBodyFromFile(const std::string& path);
 
-    std::string getHeader(const std::string& key);
+    std::string getHeader(const std::string& key) const;
 
     const std::string& serialize();
     size_t size() const;
