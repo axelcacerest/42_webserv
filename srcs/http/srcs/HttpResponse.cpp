@@ -1,7 +1,9 @@
 #include "../includes/HttpResponse.hpp"
 #include "../includes/StatusCodes.hpp"
 #include "../includes/MimeTypes.hpp"
+#include <cctype>
 #include <fstream>
+#include <map>
 #include <ostream>
 #include <sstream>
 
@@ -98,4 +100,17 @@ const std::string& HttpResponse::serialize() {
 
 size_t HttpResponse::size() const {
     return _serialized.size();
+}
+
+std::string HttpResponse::getHeader(const std::string& key) const {
+    std::string lowerKey = key;
+    for (size_t i = 0; i < lowerKey.length(); i++) {
+        lowerKey[i] = std::tolower(lowerKey[i]);
+    }
+
+    std::map<std::string, std::string>::const_iterator it = _headers.find(lowerKey);
+    if (it != _headers.end()) {
+        return it->second;
+    }
+    return "";
 }
