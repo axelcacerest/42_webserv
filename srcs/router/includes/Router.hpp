@@ -13,7 +13,8 @@ struct HandlerResult {
         CGI_EXECUTE,
         REDIRECT,
         ERROR_PAGE,
-        FILE_UPLOAD
+        FILE_UPLOAD,
+        FILE_DELETE
     };
     
     Type type;

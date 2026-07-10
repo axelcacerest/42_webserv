@@ -104,3 +104,19 @@ static HttpResponse buildUploadResponse(const std::string& filepath, const std::
 
     return res;
 }
+
+
+static HttpResponse buildDeleteResponse(const std::string& filepath) {
+    HttpResponse res;
+
+    int fd = open(filepath.c_str(), O_WRONLY | O_TRUNC);
+
+    if (fd == -1) {
+        return ResponseFactory::buildErrorResponse(404);
+    }
+    close(fd);
+
+    res.setStatus(204);
+    res.setBody("");
+    return res;
+}
