@@ -33,6 +33,7 @@ private:
     size_t _contentLength;
     size_t _bodyBytesRead;
     size_t _chunkSize;
+    size_t _maxBodySize;
 
     void parseRequestLine();
     void parseHeaders();
@@ -56,6 +57,9 @@ public:
     std::string  getHeader(const std::string& key) const;
     std::map<std::string, std::string> getHeaders() const;
     std::string  getBody() const;
+    size_t       getMaxBodySize() const;
+
+    void         setMaxBodySize(size_t size);
 };
 
 #endif
