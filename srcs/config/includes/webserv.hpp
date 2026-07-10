@@ -9,6 +9,7 @@
 #include "Parser.hpp"
 
 #include <vector>
+#include <map>
 #include <iostream>
 #include <cstring>
 #include <cstdlib>
@@ -16,5 +17,6 @@
 #include <sstream>
 
 std::string fileReading(std::ifstream &open_file);
+bool  isNumber(std::string &str);
 
 #endif

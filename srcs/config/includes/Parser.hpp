@@ -30,6 +30,7 @@ class   Parser
                 ~Parser();
                 void    setTokenizer(std::ifstream &open_file);
                 void    createServers(void);
+                void    printDebug(void);
 };
 
 #endif

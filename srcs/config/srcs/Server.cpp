@@ -1,8 +1,10 @@
-#include "../includes/Server.hpp"
+#include "../includes/webserv.hpp"
 
-Server::Server()
+Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(1024 * 1024),
+                  _index(""), _server_name("")
 {
-  //IM ASSUMING EMPTY
+  //MAKE SURE TO CHECK WHAT SHOULD BE THE DEFAULT VALUES FOR EACH,
+  //AND THEN INITIALIZE THE REST.
 }
 
 Server::Server(const Server &copy)
@@ -17,10 +19,13 @@ Server  &Server::operator=(const Server &copy)
   if (this != &copy)
   {
     this->_listen = copy._listen;
-    this->_server_name = copy._listen;
+    this->_host = copy._host;
+    this->_index = copy._index;
+    this->_server_name = copy._server_name;
     this->_max_size = copy._max_size;
     this->_root_dir = copy._root_dir;
     this->_locations = copy._locations;
+    this->_error_pages = copy._error_pages;
   }
   return (*this);
 }
@@ -30,18 +35,167 @@ Server::~Server()
   //LIKELY FREE THINGS OR SOMETHING.
 }
 
+void  Server::setErrorPages(std::string value, int error_code)
+{
+  //DO ANY MORE CHECKS NEED TO BE DONE FOR THE ERROR PATH?
+  if (_error_pages.find(error_code) != _error_pages.end())
+    throw ConfigException("Duplicate error code");
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _error_pages[error_code] = value;
+}
+
+std::map<int, std::string> Server::getErrorPages(void) const
+{
+  return (_error_pages);
+}
+
+std::string Server::getErrorPage(int error_code) const
+{
+  std::map<int, std::string>::const_iterator  it = _error_pages.find(error_code);
+
+  if (it == _error_pages.end())
+    return ("");
+  return (it->second);
+}
+
 void  Server::setMaxSize(std::string value)
 {
-  //IS THIS AN ATOI OR ATOL/ETC?
-  _max_size = std::atoi(value.c_str());
+  //ADD MORE ERROR MESSAGES?
+  char  last = value[value.size() - 1];
+  std::string number;
+
+  if (last == 'K' || last == 'M' || last == 'G')
+  {
+    number = value.substr(0, value.size() - 1);
+    if (!isNumber(number))
+      throw ConfigException("Invalid client max size");
+    _max_size = std::atol(number.c_str());
+    if (_max_size <= 0)
+      throw ConfigException("Invalid client max size");
+    if (last == 'K')
+      _max_size = _max_size * 1024;
+    else if (last == 'M')
+      _max_size = _max_size * 1024 * 1024;
+    else if (last == 'G')
+      _max_size = _max_size * 1024 * 1024 * 1024;
+    return ;
+  }
+  else if (std::isdigit(last))
+  {
+    if (!isNumber(value))
+      throw ConfigException("Invalid client max size");
+    _max_size = std::atol(value.c_str());
+    if (_max_size <= 0)
+      throw ConfigException("Invalid client max size");
+    return ;
+  }
+  else
+    throw ConfigException("Invalid client max size");
+}
+
+long  Server::getMaxSize(void) const
+{
+  return (_max_size);
 }
 
 void  Server::setName(std::string value)
 {
+  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
   _server_name = value;
+}
+
+std::string Server::getName(void) const
+{
+  return (_server_name);
+}
+
+void  Server::setIndex(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _index = value;
+}
+
+std::string Server::getIndex(void) const
+{
+  return (_index);
+}
+
+void  Server::setRootDir(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _root_dir = value;
+}
+
+std::string Server::getRootDir(void) const
+{
+  return (_root_dir);
 }
 
 void  Server::setListen(std::string value)
 {
-  _listen = std::atoi(value.c_str());
+  std::string listen;
+  int dots = 0;
+
+  dots = value.rfind(':');
+  if ((unsigned long)dots != std::string::npos)
+  {
+    _host = value.substr(0, dots);
+    listen = value.substr(dots + 1);
+    if (!isNumber(listen))
+      throw ConfigException("Invalid listen port");
+    _listen = std::atoi(listen.c_str());
+    return ;
+  }
+  else
+  {
+    if (!isNumber(value))
+      throw ConfigException("Invalid listen port");
+    _listen = std::atoi(value.c_str());
+  }
+}
+
+std::string Server::getHost(void) const
+{
+  return (_host);
+}
+
+int Server::getListen(void) const
+{
+  return (_listen);
+}
+
+void  Server::setLocation(Location &location)
+{
+  //CHECK THAT THEY'RE ADDED PROPERLY TO THE VECTOR.
+  _locations.push_back(location);
+}
+
+void  Server::printErrors(void)
+{
+  for (std::map<int, std::string>::const_iterator it = _error_pages.begin();
+        it != _error_pages.end(); ++it)
+  {
+    std::cout << "Error code: " << it->first << " path is: " << it->second << std::endl;
+  }
+}
+
+void  Server::print(void)
+{
+  std::cout << "Server name: " << _server_name << std::endl;
+  std::cout << "Host: " << _host << std::endl;
+  std::cout << "Listen: " << _listen << std::endl;
+  std::cout << "Max size: " << _max_size << std::endl;
+  std::cout << "Root dir: " << _root_dir << std::endl;
+  std::cout << "Index: " << _index << std::endl;
+  std::cout << "Printing error pages: " << std::endl;
+  printErrors();
+  for (size_t i = 0; i < _locations.size(); i++)
+    _locations[i].print();
 }
