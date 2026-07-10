@@ -50,6 +50,8 @@ bool Connection::handleRequest(void) {
         } else if (res.type == HandlerResult::FILE_UPLOAD) {
             _res = ResponseFactory::buildUploadResponse(res.filesystem_path,
                                                             _req.getBody());
+        } else if (res.type == HandlerResult::FILE_DELETE) {
+            _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
         } else {
             _res = ResponseFactory::buildErrorResponse(
                 res.error_code ? res.error_code : 500);
