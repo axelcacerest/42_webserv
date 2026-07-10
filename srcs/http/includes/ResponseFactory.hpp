@@ -10,6 +10,7 @@ public:
     static HttpResponse buildFileResponse(const std::string& filepath);
     static HttpResponse buildDirectoryListingResponse(const std::string& path, const std::string& uri);
     static HttpResponse buildUploadResponse(const std::string& filepath, const std::string& body);
+    static HttpResponse buildDeleteResponse(const std::string& filepath);
 };
 
 #endif

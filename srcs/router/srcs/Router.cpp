@@ -175,7 +175,7 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
         }
     //    b. Check DELETE method (return STATIC_FILE)
         if (request.getMethod() == "DELETE") {
-            result.type = HandlerResult::STATIC_FILE;
+            result.type = HandlerResult::FILE_DELETE;
             result.filesystem_path = fs_path;
             return result;
         }
