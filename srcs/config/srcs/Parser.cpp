@@ -1,8 +1,7 @@
 #include "../includes/Parser.hpp"
 
-Parser::Parser()
+Parser::Parser(): _curr(0)
 {
-  //IM ASSUMING EMPTY
 }
 
 Parser::Parser(const Parser &copy)
@@ -11,8 +10,7 @@ Parser::Parser(const Parser &copy)
 }
 
 //THIS COPY CONSTRUCTOR MIGHT HAVE A FEW ISSUES, MAKE SURE TOKENIZER
-//IS COPIED PROPERLY, SERVERS WILL BE AN ARRAY, MAKE SURE EVERY VALUE GETS COPIED,
-//AND CURRENT ISNT IMPLEMENTED YET AND MIGHT BE UNNECCESSARY.
+//IS COPIED PROPERLY, SERVERS WILL BE AN ARRAY, MAKE SURE EVERY VALUE GETS COPIED.
 
 Parser  &Parser::operator=(const Parser &copy)
 {
@@ -39,4 +37,10 @@ void  Parser::createServers(void)
 {
   //DOES THIS RETURN ONLY ONE SERVER OR ALL OF THEM?
   _servers = _tokenizer.parseServers();
+}
+
+void  Parser::printDebug(void)
+{
+  for (size_t i = 0; i < _servers.size(); i++)
+    _servers[i].print();
 }

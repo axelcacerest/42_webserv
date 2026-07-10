@@ -1,6 +1,6 @@
 #include "../includes/webserv.hpp"
 
-Tokenizer::Tokenizer()
+Tokenizer::Tokenizer(): _saved_file(""), _curr(0)
 {
 }
 
@@ -37,7 +37,7 @@ void  Tokenizer::tokenizeWords(int *pos)
 {
   //FOR WORD TOKENIZATION. TEST EXTENSIVELY.
   int start = *pos;
-  
+
   while (_saved_file[*pos])
   {
     if (std::isspace(_saved_file[*pos]) || _saved_file[*pos] == ';'
@@ -51,8 +51,6 @@ void  Tokenizer::tokenizeWords(int *pos)
 
 void  Tokenizer::tokenize(void)
 {
-  //TO TRAVERSE VECTOR LISTS, LIKELY USE ITERATORS, THEN TOKENS.SIZE()
-  //RETURNS SIZE OF VECTOR, 0 IF EMPTY. TOKENS.CLEAR() EMPTIES THE VECTOR.
   int pos = 0;
 
   //CODE CAN LIKELY BE SIMPLIFIED, LOOK CLEANER, CHECK/RECHECK/ETC.
@@ -65,7 +63,6 @@ void  Tokenizer::tokenize(void)
       break ;
     else if (_saved_file[pos] == '{')
     {
-      //NEED TO KNOW IM PASSING THIS PROPERLY.
       _tokens.push_back(Token("{", Token::BRACKET_R));
       pos++;
     }
@@ -86,9 +83,6 @@ void  Tokenizer::tokenize(void)
 
 Tokenizer  Tokenizer::tokenizeFile(std::ifstream &open_file)
 {
-  //THIS SAVES THE FILE INTO A STRING AND LATER TOKENIZES ITS CONTENTS.
-  //A VECTOR OF TOKENS GOES INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
-  //THEN WE RETURN SAID TOKENIZER, WHICH WILL BE USED TO CREATE THE SERVERS LATER.
   std::string saved_file;
 
   saved_file = fileReading(open_file);
@@ -96,24 +90,7 @@ Tokenizer  Tokenizer::tokenizeFile(std::ifstream &open_file)
     throw ConfigException("Error reading file");
   Tokenizer tokenizer(saved_file);
   tokenizer.tokenize();
-  //tokenizer.printTokens();
-  //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
   return (tokenizer);
-}
-
-//LIKELY DELETE LATER, THIS FUNCTION JUST FOR TESTING.
-
-void  Tokenizer::printTokens(void)
-{
-   for (std::vector<Token>::const_iterator it = _tokens.begin();
-         it != _tokens.end(); ++it)
-    {
-        std::cout << "Token: ["
-                  << it->getValue()
-                  << "] Type: "
-                  << it->getType()
-                  << std::endl;
-    }
 }
 
 Token &Tokenizer::current(void)
@@ -130,10 +107,27 @@ void  Tokenizer::expect(std::string str)
   _curr++;
 }
 
+void  Tokenizer::parseErrorPage(Server &server)
+{
+  std::string number;
+  int error_code = 0;
+
+  _curr++;
+  number = current().getValue();
+  if (!isNumber(number))
+    throw ConfigException("Invalid error code");
+  error_code = std::atoi(number.c_str());
+  if (error_code < 100 || error_code > 599)
+    throw ConfigException("Invalid error code");
+  _curr++;
+  server.setErrorPages(current().getValue(), error_code);
+  _curr++;
+  expect(";");
+}
+
 void  Tokenizer::parseMaxSize(Server &server)
 {
   _curr++;
-  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
   server.setMaxSize(current().getValue());
   _curr++;
   expect(";");
@@ -142,8 +136,23 @@ void  Tokenizer::parseMaxSize(Server &server)
 void  Tokenizer::parseName(Server &server)
 {
   _curr++;
-  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
   server.setName(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseIndex(Server &server)
+{
+  _curr++;
+  server.setIndex(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseRootDir(Server &server)
+{
+  _curr++;
+  server.setRootDir(current().getValue());
   _curr++;
   expect(";");
 }
@@ -151,44 +160,169 @@ void  Tokenizer::parseName(Server &server)
 void  Tokenizer::parseListen(Server &server)
 {
   _curr++;
-  //VALID VALUE CHECKS GO HERE OR INSIDE SETTER?
   server.setListen(current().getValue());
   _curr++;
   expect(";");
 }
 
+void  Tokenizer::parseCgi(Location &location)
+{
+  std::string extension;
+
+  _curr++;
+  if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}")
+    throw ConfigException("Unexpected token found");
+  extension = current().getValue();
+  _curr++;
+  location.setCgi(current().getValue(), extension);
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseReturn(Location &location)
+{
+  std::string number;
+  int ret_code = 0;
+
+  _curr++;
+  number = current().getValue();
+  if (!isNumber(number))
+    throw ConfigException("Invalid return code");
+  ret_code = std::atoi(number.c_str());
+  if (ret_code < 300 || ret_code > 400)
+    throw ConfigException("Invalid return code");
+  _curr++;
+  location.setReturn(current().getValue(), ret_code);
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseUpload(Location &location)
+{
+  _curr++;
+  location.setUpload(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseAutoindex(Location &location)
+{
+  _curr++;
+  location.setAutoindex(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseLocMaxSize(Location &location)
+{
+  _curr++;
+  location.setLocMaxSize(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseMethods(Location &location)
+{
+  _curr++;
+  if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}")
+    throw ConfigException("Unexpected token found");
+  while (_curr < _tokens.size() && current().getValue() != ";")
+  {
+    if (current().getValue() == "{" || current().getValue() == "}")
+      throw ConfigException("Unexpected token found");
+    location.setMethod(current().getValue());
+    _curr++;
+  }
+  expect(";");
+}
+
+void  Tokenizer::parseLocIndex(Location &location)
+{
+  _curr++;
+  location.setLocIndex(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseLocRootDir(Location &location)
+{
+  _curr++;
+  location.setLocRootDir(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseLocPath(Location &location)
+{
+  //MAKE SURE NOTHING IS SKIPPED OR BROKEN.
+  location.setLocPath(current().getValue());
+  _curr++;
+}
+
+Location  Tokenizer::parseLocations(void)
+{
+  Location  location;
+
+  expect("location");
+  parseLocPath(location);
+  expect("{");
+  while (_curr < _tokens.size() && current().getValue() != "}")
+  {
+    //HERE WE CHECK EACH VALUE OF THE LOCATION AND CALL THE SETTERS.
+    if (current().getValue() == "root")
+      parseLocRootDir(location);
+    else if (current().getValue() == "index")
+      parseLocIndex(location);
+    else if (current().getValue() == "methods")
+      parseMethods(location);
+    else if (current().getValue() == "client_max_body_size")
+      parseLocMaxSize(location);
+    else if (current().getValue() == "autoindex")
+      parseAutoindex(location);
+    else if (current().getValue() == "upload_dir")
+      parseUpload(location);
+    else if (current().getValue() == "return")
+      parseReturn(location);
+    else if (current().getValue() == "cgi_extension")
+      parseCgi(location);
+    else
+        throw ConfigException("Unexpected location value in config"); //LIKELY ADD VALUE TO EXCEPTION.
+  }
+  expect("}");
+  return (location);
+}
+
 std::vector<Server> Tokenizer::parseServers(void)
 {
-  //I GUESS IF THE FIRST THING IN THE FILE ISN'T SERVER FOLLOWED BY A '{', RETURN ERROR.
-  //THE FUNCTIONS THAT PARSE THE VALUES, ALSO CHECK THEIR VALIDITY, THIS MAKES IT SIMPLER.
-  //
-  //ONCE AN ENTIRE PROPER SERVER BLOCK HAS BEEN FOUND, USE SERVERS.PUSH_BACK AND ADD IT.
-  //ONCE A LOCATION BLOCK IS FOUND, CALL THE LOCATION PARSING FUNCTION, IT TRIES TO
-  //FIRST FIND A PATH /WHATEVER, AND THEN THE {, AFTER THAT IT CONTINUES THE SAME PROCESS
-  //AS THE SERVER BLOCK FUNCTION, MAKE SURE TO CLARIFY WHICH DIRECTIVES ARE VALID FOR EACH.
-  //THEN DO LOCATION.PUSH_BACK OF IT.
   std::vector<Server> servers;
 
   while (_curr < _tokens.size())
   {
     Server  server;
+
     expect("server");
     expect("{");
     while (_curr < _tokens.size() && current().getValue() != "}")
     {
-      //PROPERLY PARSE LOCATIONS, CALL ANOTHER SIMILAR FUNCTION, AND PARSE ALL OTHER VALS.
       if (current().getValue() == "location")
-        std::cout << "Location parsing not implemented yet " << _curr++ << std::endl;
+      {
+        Location  location = parseLocations();
+        server.setLocation(location);
+      }
       else if (current().getValue() == "listen")
         parseListen(server);
+      else if (current().getValue() == "root")
+        parseRootDir(server);
+      else if (current().getValue() == "index")
+        parseIndex(server);
       else if (current().getValue() == "server_name")
         parseName(server);
       else if (current().getValue() == "client_max_body_size")
         parseMaxSize(server);
       else if (current().getValue() == "error_page")
-        std::cout << "Error page parsing not implemented yet " << _curr++ << std::endl;
+        parseErrorPage(server);
       else
-        throw ConfigException("Unexpected value in config"); //LIKELY ADD VALUE TO EXCEPTION.
+        throw ConfigException("Unexpected server value in config"); //LIKELY ADD VALUE TO EXCEPTION.
     }
     expect("}");
     servers.push_back(server);

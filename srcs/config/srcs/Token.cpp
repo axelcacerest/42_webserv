@@ -1,6 +1,6 @@
 #include "../includes/Token.hpp"
 
-Token::Token()
+Token::Token(): _value("")
 {
 }
 

@@ -1,6 +1,6 @@
 #include "../includes/ConfigException.hpp"
 
-ConfigException::ConfigException()
+ConfigException::ConfigException(): _message("")
 {
 }
 
@@ -23,7 +23,6 @@ ConfigException  &ConfigException::operator=(const ConfigException &copy)
 
 ConfigException::~ConfigException() throw()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 const char* ConfigException::what() const throw()

@@ -13,7 +13,6 @@ class	Tokenizer
 		std::string		_saved_file;
 		std::vector<Token>	_tokens;
 		size_t			_curr;
-		//UNSURE IF MORE STUFF IS NEEDED, IDK.
 	public:
 		Tokenizer();
 		Tokenizer(std::string saved_file);
@@ -25,11 +24,23 @@ class	Tokenizer
 		void	expect(std::string str);
 		void	tokenizeWords(int *pos);
 		void	tokenize(void);
+		void	parseErrorPage(Server &server);
 		void	parseMaxSize(Server &server);
 		void	parseName(Server &server);
+		void	parseIndex(Server &server);
+		void	parseRootDir(Server &server);
 		void	parseListen(Server &server);
+		void	parseCgi(Location &location);
+		void	parseReturn(Location &location);
+		void	parseUpload(Location &location);
+		void	parseAutoindex(Location &location);
+		void	parseLocMaxSize(Location &location);
+		void	parseMethods(Location &location);
+		void	parseLocIndex(Location &location);
+		void	parseLocRootDir(Location &location);
+		void	parseLocPath(Location &location);
 		std::vector<Server>	parseServers(void);
-		void	printTokens(void);
+		Location	parseLocations(void);
 };
 
 #endif
