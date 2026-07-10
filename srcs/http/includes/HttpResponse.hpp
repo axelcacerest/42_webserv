@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <cctype>
 #include <ctime>
+#include <fcntl.h>
+#include <unistd.h>
 
 class HttpResponse {
 private:
