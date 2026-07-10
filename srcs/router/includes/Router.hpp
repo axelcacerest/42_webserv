@@ -12,7 +12,8 @@ struct HandlerResult {
         DIRECTORY_LISTING,
         CGI_EXECUTE,
         REDIRECT,
-        ERROR_PAGE
+        ERROR_PAGE,
+        FILE_UPLOAD
     };
     
     Type type;

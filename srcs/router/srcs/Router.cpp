@@ -74,8 +74,31 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
 
     // Step 5: Handle POST upload specifically
     if (request.getMethod() == "POST" && loc->hasUpload()) {
-        result.type = HandlerResult::STATIC_FILE;
-        result.filesystem_path = loc->_upload_dir;
+        std::string locPath = loc->_path;
+        std::string reminder = request.getPath();
+
+        if (reminder.find(locPath) == 0) {
+            reminder = reminder.substr(locPath.length());
+        }
+
+        while (!reminder.empty() && reminder[0] == '/') {
+            reminder.erase(0, 1);
+        }
+
+        // if the client sends POST to "/upload/", without an specific name
+        if (reminder.empty()) {
+            result.type = HandlerResult::ERROR_PAGE;
+            result.error_code = 400; // Bad request.
+            return result;
+        }
+
+        std::string uploadDir = loc->_upload_dir;
+        if (!uploadDir.empty() && uploadDir[uploadDir.length() -1] != '/') {
+            uploadDir += "/";
+        }
+
+        result.type = HandlerResult::FILE_UPLOAD;
+        result.filesystem_path = uploadDir + reminder;
         return result;
     }
 
