@@ -1,4 +1,5 @@
 #include "CgiHandler.hpp"
+#include <unistd.h>
 
 void close_helper(int fd) {
     if (fd == -1)
@@ -87,6 +88,19 @@ CgiPipes CgiHandler::start(const std::string &scriptPath,
 
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
+
+        size_t lastSlashPath = scriptPath.find_last_of('/');
+        if (lastSlashPath == std::string::npos) {
+            std::string rawScriptPath;
+            if (lastSlashPath == 0) {
+                rawScriptPath = "/";
+            } else {
+                rawScriptPath = scriptPath.substr(0, lastSlashPath);
+            }
+        }
+        if (chdir(rawScriptPath.c_str()) == -1) {
+            ::_exit(1);
+        }
 
         cgi_execve(interp, av, env);
         ::_exit(1);
