@@ -1,4 +1,5 @@
 #include "../includes/ResponseFactory.hpp"
+#include <fstream>
 #include <sstream>
 #include <dirent.h>
 
@@ -78,5 +79,28 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     res.setBody(html.str());
     res.setHeader("Content-Type", "text/html");
     
+    return res;
+}
+
+static HttpResponse buildUploadResponse(const std::string& filepath, const std::string& body) {
+    HttpResponse res;
+
+    std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
+    
+    if (!file.is_open()) {
+        return ResponseFactory::buildErrorResponse(500);
+    }
+
+    file.write(body.c_str(), body.length());
+    file.close();
+
+    res.setStatus(200);
+    res.setHeader("Content-Type", "text/html");
+
+    std::ostringstream html;
+
+    html << "<html><body><h1>201 Created</h1><p>File successfully uploaded.</p></body></html>";
+    res.setBody(html.str());
+
     return res;
 }

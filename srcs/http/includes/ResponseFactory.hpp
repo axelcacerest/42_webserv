@@ -9,6 +9,7 @@ public:
     static HttpResponse buildRedirectResponse(int code, const std::string& url);
     static HttpResponse buildFileResponse(const std::string& filepath);
     static HttpResponse buildDirectoryListingResponse(const std::string& path, const std::string& uri);
+    static HttpResponse buildUploadResponse(const std::string& filepath, const std::string& body);
 };
 
 #endif
