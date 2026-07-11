@@ -21,15 +21,16 @@ class   Parser
         private:
                 std::vector<Server> _servers;
                 Tokenizer       _tokenizer;
-                int     _current; //THIS CURRENT MIGHT NOT BE NEEDED.
+                size_t          _curr; //THIS ONE CAN BE USED TO ITERATE THROUGH SERVERS.
                 //MORE STUFF GOES HERE, I GUESS
         public:
-                //ADD CANON FORM
                 Parser();
-                //Parser(const Parser &copy);
-                //Parser &operator=(const Parser &copy);
+                Parser(const Parser &copy);
+                Parser &operator=(const Parser &copy);
                 ~Parser();
                 void    setTokenizer(std::ifstream &open_file);
+                void    createServers(void);
+                void    printDebug(void);
 };
 
 #endif

@@ -4,25 +4,45 @@
 #include "Location.hpp"
 
 #include <vector>
+#include <map>
 #include <cstring>
+#include <cstdlib>
 
 class   Server
 {
         private:
                 //HERE WE HAVE ALL OF THE NEEDED VALUES OF A SERVER BLOCK.
-                //UNSURE IF I CAN PUT VALUES OF LOCATION BLOCK INSIDE OF THE SERVERS.
-                std::string     server_name;
-                int             listen;
-                std::string     root_dir;
-                int             max_size;
-                //ARE ERROR PAGES SAVED AS A VECTOR (THERE CAN BE MANY), OR IS THERE A VAR FOR EACH?
-                std::vector<Location> locations;
+                //UNSURE IF THE VALUES OF A LOCATION BLOCK CAN BE SHARED WITH THE SERVERS.
+                int             _listen;
+                std::string     _host;
+                std::string     _root_dir;
+                long            _max_size;
+                std::vector<Location> _locations;
+                std::string     _index;
+                std::map<int, std::string>      _error_pages;
+                std::string     _server_name;
         public:
-                //ADD CANON FORM
                 Server();
-                //Server(const Server &copy);
-                //Server &operator=(const Server &copy);
+                Server(const Server &copy);
+                Server &operator=(const Server &copy);
                 ~Server();
+                void    setErrorPages(std::string value, int error_code);
+                std::map<int, std::string>      getErrorPages(void) const;
+                std::string     getErrorPage(int error_code) const;
+                void    setMaxSize(std::string value);
+                long    getMaxSize(void) const;
+                void    setName(std::string value);
+                std::string    getName(void) const;
+                void    setIndex(std::string value);
+                std::string    getIndex(void) const;
+                void    setRootDir(std::string value);
+                std::string    getRootDir(void) const;
+                void    setListen(std::string value);
+                int     getListen(void) const;
+                std::string    getHost(void) const;
+                void    setLocation(Location &location);
+                void    printErrors(void);
+                void    print(void);
 };
 
 #endif

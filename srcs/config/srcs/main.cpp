@@ -2,36 +2,19 @@
 
 //AS A REMINDER, DESTRUCTORS CANT HAVE EXCEPTIONS, THEY HAVE TO BE CALLED OUTSIDE.
 
-/*std::string fileReading(std::ifstream &open_file)
-{
-  //READS OPENED FILE AND SAVES IT
-  std::stringstream buffer;
+//MAKE SURE NO EMPTY VALUES ARE ACCEPTED ANYWHERE IN THE FILE.
 
-  buffer << open_file.rdbuf();
-  if (buffer.fail())
-    throw ConfigException("File read failed");
-  return (buffer.str());
-}*/
+//I LIMITED RETURN CODES TO ABOVE 300 AND BELOW 400, BUT IDK IF THAT MIGHT BE RIGHT.
 
-/*Tokenizer  tokenizeFile(std::ifstream &open_file)
-{
-  //THIS SAVES THE FILE INTO A STRING AND LATER TOKENIZES ITS CONTENTS.
-  //A VECTOR OF TOKENS GOES INSIDE OF THE TOKENIZER OBJECT, EACH TOKEN BEING AN OBJECT.
-  //THEN WE RETURN SAID TOKENIZER, WHICH WILL BE USED TO CREATE THE SERVERS LATER.
-  std::string saved_file;
+//ADD CHECKS TO LIMIT DUPLICATED DIRECTIVES IN THE CODE, EXCEPT LOCATION BLOCKS.
 
-  saved_file = fileReading(open_file);
-  if (saved_file.empty())
-    throw ConfigException("Error reading file");
-  Tokenizer tokenizer(saved_file);
-  tokenizer.tokenize();
-  //DO I HAVE TO DO SOMETHING ELSE HERE, OR JUST RETURN AFTER TOKENIZATION?
-  return (tokenizer);
-}*/
+//CLEAN CODE, REMOVE TOKENIZER ENUMS AND ADD LINE/POS TO EACH TOKEN IF POSSIBLE.
+
+//WHICH VALUES HAVE TO BE SET TO SOMETHING DEFAULT IN THE SERVER/LOCATION
+//CONSTRUCTORS, AND WHICH ONES HAVE TO BE SIMPLY INITIALIZED?
 
 void  checkFile(const std::string &file, std::ifstream &open_file)
 {
-  //CHECKS IF FILE IS VALID AND OPENS IT.
   int dot = 0;
 
   if (file.empty())
@@ -56,9 +39,8 @@ void  runServer(int ac, char *av[])
   else
     throw ConfigException("Invalid number of args passed, only 0 or 1");
   parser.setTokenizer(open_file);
-  //HERE TOKENIZER SHOULD HAVE THE NEEDED VECTOR OF TOKENS WITH INFO
-  //AND PARSING SHOULD START TO RETURN THE VECTOR OF SERVERS.
-  //servers = parseTokens(tokenizer);
+  parser.createServers();
+  parser.printDebug();
   //AFTER THIS THE VECTOR OF SERVERS WOULD BE DONE AND IT WOULD BE SOCKET MOMENT.
 }
 

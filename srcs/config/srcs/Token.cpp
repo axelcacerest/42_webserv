@@ -1,27 +1,32 @@
 #include "../includes/Token.hpp"
 
-Token::Token()
+Token::Token(): _value("")
 {
-  //IM ASSUMING EMPTY
 }
 
 Token::Token(std::string val, Type typ)
 {
+  //ADD _POS AND _LINE IMPLEMENTATION IF I END UP ADDING THEM.
   _value = val;
   _type = typ;
 }
 
-/*Token::Token(const Token &copy)
+Token::Token(const Token &copy)
 {
   *this = copy;
-}*/
+}
 
-/*Token  &Token::operator=(const Token &copy)
+//MAKE SURE THE COPY CONSTRUCTOR IS FULLY FUNCTIONAL.
+
+Token  &Token::operator=(const Token &copy)
 {
   if (this != &copy)
-    this->_open_file = &copy._open_file;
+  {
+    this->_value = copy._value;
+    this->_type = copy._type;
+  }
   return (*this);
-}*/
+}
 
 Token::~Token()
 {
