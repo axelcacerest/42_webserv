@@ -1,25 +1,228 @@
-#include "../includes/Location.hpp"
+#include "../includes/webserv.hpp"
 
-//STUFF COMING SOON, WAIT A BIT.
-
-Location::Location()
+Location::Location(): _path(""), _root_dir(""), _max_size(1024 * 1024), _index(""),
+                      _autoindex(false), _upload_dir(""), _ret_code(0), _ret_target(""),
+                      _cgi_ext(""), _cgi_path("")
 {
-  //IM ASSUMING EMPTY
+  //MAKE SURE TO CHECK WHAT SHOULD BE THE DEFAULT VALUES FOR EACH,
+  //AND THEN INITIALIZE THE REST.
 }
 
-/*Location::Location(const Location &copy)
+Location::Location(const Location &copy)
 {
   *this = copy;
-}*/
+}
 
-/*Location  &Location::operator=(const Location &copy)
+//REMEMBER TO MAKE SURE EVERY VARIABLE IS COPIED PROPERLY.
+
+Location  &Location::operator=(const Location &copy)
 {
   if (this != &copy)
-    this->_open_file = &copy._open_file;
+  {
+    this->_path = copy._path;
+    this->_root_dir = copy._root_dir;
+    this->_index = copy._index;
+    this->_autoindex = copy._autoindex;
+    this->_max_size = copy._max_size;
+    this->_upload_dir = copy._upload_dir;
+    this->_ret_code = copy._ret_code;
+    this->_ret_target = copy._ret_target;
+    this->_cgi_ext = copy._cgi_ext;
+    this->_cgi_path = copy._cgi_path;
+    //METHODS IS AN ARRAY OF STRINGS, LIKELY HAVE TO ITERATE TO DEEP COPY.
+    this->_methods = copy._methods;
+  }
   return (*this);
-}*/
+}
 
 Location::~Location()
 {
   //LIKELY FREE THINGS OR SOMETHING.
+}
+
+void  Location::setCgi(std::string path, std::string extension)
+{
+  if (path == ";" || path == "{" || path == "}")
+    throw ConfigException("Unexpected token found");
+  _cgi_path = path;
+  _cgi_ext = extension;
+}
+
+std::string Location::getCgiExt(void) const
+{
+  return (_cgi_ext);
+}
+
+std::string Location::getCgiPath(void) const
+{
+  return (_cgi_path);
+}
+
+void  Location::setReturn(std::string value, int ret_code)
+{
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _ret_code = ret_code;
+  _ret_target = value;
+}
+
+int Location::getReturnCode(void) const
+{
+  return (_ret_code);
+}
+
+std::string Location::getReturnTarget(void) const
+{
+  return (_ret_target);
+}
+
+void  Location::setUpload(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _upload_dir = value;
+}
+
+std::string  Location::getUpload(void) const
+{
+  return (_upload_dir);
+}
+
+void  Location::setAutoindex(std::string value)
+{
+  if (value == "off")
+  {
+    _autoindex = false;
+    return ;
+  }
+  else if (value == "on")
+  {
+    _autoindex = true;
+    return ;
+  }
+  else
+    throw ConfigException("Invalid autoindex value");
+}
+
+bool  Location::getAutoindex(void) const
+{
+  return (_autoindex);
+}
+
+void  Location::setMethod(std::string str)
+{
+  if (str != "GET" && str != "POST" && str != "DELETE")
+    throw ConfigException("Invalid method");
+  for (std::vector<std::string>::iterator it = _methods.begin(); it != _methods.end(); ++it)
+  {
+    if (*it == str)
+      throw ConfigException("Error, duplicated method");
+  }
+  _methods.push_back(str);
+}
+
+std::vector<std::string>  Location::getMethods(void) const
+{
+    return (_methods);
+}
+
+void  Location::setLocMaxSize(std::string value)
+{
+  char  last = value[value.size() -1];
+  std::string number;
+
+  if (last == 'K' || last == 'M' || last == 'G')
+  {
+    number = value.substr(0, value.size() - 1);
+    if (!isNumber(number))
+      throw ConfigException("Invalid client max size");
+    _max_size = std::atol(number.c_str());
+    if (_max_size <= 0)
+      throw ConfigException("Invalid client max size");
+    if (last == 'K')
+      _max_size = _max_size * 1024;
+    else if (last == 'M')
+      _max_size = _max_size * 1024 * 1024;
+    else if (last == 'G')
+      _max_size = _max_size * 1024 * 1024 * 1024;
+    return ;
+  }
+  else if (std::isdigit(last))
+  {
+    if (!isNumber(value))
+      throw ConfigException("Invalid client max size");
+    _max_size = std::atol(value.c_str());
+    if (_max_size <= 0)
+      throw ConfigException("Invalid client max size");
+    return ;
+  }
+  else
+    throw ConfigException("Invalid client max size");
+}
+
+long  Location::getLocMaxSize(void) const
+{
+  return (_max_size);
+}
+
+void  Location::setLocIndex(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _index = value;
+}
+
+std::string Location::getLocIndex(void) const
+{
+  return (_index);
+}
+
+void  Location::setLocRootDir(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _root_dir = value;
+}
+
+std::string Location::getLocRootDir(void) const
+{
+  return (_root_dir);
+}
+
+void  Location::setLocPath(std::string value)
+{
+  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _path = value;
+}
+
+std::string Location::getLocPath(void) const
+{
+  return (_path);
+}
+
+void  Location::printMethods(void) const
+{
+  for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it)
+    std::cout << *it << std::endl;
+}
+
+void  Location::print(void)
+{
+  std::cout << "Location path: " << _path << std::endl;
+  std::cout << "Max size: " << _max_size << std::endl;
+  std::cout << "Root dir: " << _root_dir << std::endl;
+  std::cout << "Index: " << _index << std::endl;
+  std::cout << "Autoindex: " << _autoindex << std::endl;
+  std::cout << "Upload dir: " << _upload_dir << std::endl;
+  std::cout << "Return code: " << _ret_code << std::endl;
+  std::cout << "Return target: " << _ret_target << std::endl;
+  std::cout << "CGI extension: " << _cgi_ext << std::endl;
+  std::cout << "CGI path: " << _cgi_path << std::endl;
+  std::cout << "Methods: " << std::endl;
+  printMethods();
 }

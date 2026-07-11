@@ -2,6 +2,7 @@
 #define TOKENIZER_HPP
 
 #include "Token.hpp"
+#include "Server.hpp"
 
 #include <vector>
 #include <string>
@@ -11,19 +12,35 @@ class	Tokenizer
 	private:
 		std::string		_saved_file;
 		std::vector<Token>	_tokens;
-		int			_curr;
-		//THE INT _CURR MIGHT BE USELESS, UNSURE IF MORE STUFF IS NEEDED, IDK.
+		size_t			_curr;
 	public:
-		//ADD GENERAL CANON FORM.
 		Tokenizer();
 		Tokenizer(std::string saved_file);
-		//Tokenizer(Tokenizer &copy);
-		//assignment operator goes here.
+		Tokenizer(const Tokenizer &copy);
+		Tokenizer	&operator=(const Tokenizer &copy);
 		~Tokenizer();
 		Tokenizer	tokenizeFile(std::ifstream &open_file);
-		void	tokenize(void);
+		Token	&current(void);
+		void	expect(std::string str);
 		void	tokenizeWords(int *pos);
-		void	printTokens(void);
+		void	tokenize(void);
+		void	parseErrorPage(Server &server);
+		void	parseMaxSize(Server &server);
+		void	parseName(Server &server);
+		void	parseIndex(Server &server);
+		void	parseRootDir(Server &server);
+		void	parseListen(Server &server);
+		void	parseCgi(Location &location);
+		void	parseReturn(Location &location);
+		void	parseUpload(Location &location);
+		void	parseAutoindex(Location &location);
+		void	parseLocMaxSize(Location &location);
+		void	parseMethods(Location &location);
+		void	parseLocIndex(Location &location);
+		void	parseLocRootDir(Location &location);
+		void	parseLocPath(Location &location);
+		std::vector<Server>	parseServers(void);
+		Location	parseLocations(void);
 };
 
 #endif
