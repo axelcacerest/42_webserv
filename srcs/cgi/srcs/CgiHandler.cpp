@@ -90,7 +90,7 @@ CgiPipes CgiHandler::start(const std::string &scriptPath,
         ::close(pipeOut[STDOUT_FILENO]);
 
         size_t lastSlashPath = scriptPath.find_last_of('/');
-        if (lastSlashPath == std::string::npos) {
+        if (lastSlashPath != std::string::npos) {
             std::string rawScriptPath;
             if (lastSlashPath == 0) {
                 rawScriptPath = "/";
