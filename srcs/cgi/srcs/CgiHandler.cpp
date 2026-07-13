@@ -142,7 +142,7 @@ void CgiHandler::onWritable(const std::string &body) {
         int w = ::write(_in_write, &body[_body_offset], to_write);
         if (w > 0) {
             _body_offset += w;
-        } else if (w == -1) {
+        } else if (w <= 0) {
             _body_offset = body.length();
         }
     }
@@ -158,6 +158,10 @@ void CgiHandler::onReadable() {
     if (r > 0) {
         _output.append(buff, r);
         if (_output.length() > CGI_MAX_OUTPUT) {
+            _output.clear();
+            if (_pid != -1) {
+                kill(_pid, SIGKILL);
+            }
             _eof = true;
         }
     } else if (r == 0 || r == -1) {
