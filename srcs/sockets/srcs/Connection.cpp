@@ -58,6 +58,9 @@ bool Connection::handleRequest(void) {
             _res = ResponseFactory::buildErrorResponse(
                 res.error_code ? res.error_code : 500);
         }
+        if (_req.getHeader("Connection") == "close") {
+            _res.setHeader("Connection", "close");
+        }
     }
 
     return (true);
