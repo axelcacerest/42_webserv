@@ -22,8 +22,7 @@ class CgiHandler {
 
     bool isTimedOut(time_t now) const;
 
-    static std::map<std::string, std::string>
-    std::map<std::string, std::string> CgiHandler::buildCgiEnv(
+    static std::map<std::string, std::string> buildCgiEnv(
     const std::string &method, const std::string &pathInfo,
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,

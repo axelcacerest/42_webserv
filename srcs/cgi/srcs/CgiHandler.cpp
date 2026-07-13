@@ -98,9 +98,9 @@ CgiPipes CgiHandler::start(const std::string &scriptPath,
             } else {
                 rawScriptPath = scriptPath.substr(0, lastSlashPath);
             }
-        }
-        if (chdir(rawScriptPath.c_str()) == -1) {
-            ::_exit(1);
+            if (chdir(rawScriptPath.c_str()) == -1) {
+                ::_exit(1);
+            }
         }
 
         cgi_execve(interp, av, env);
@@ -303,9 +303,9 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     env["REMOTE_ADDR"] = clientIp;
     env["PATH_TRANSLATED"] = pathTranslated;
 
-    std::stringstream ss;
-    ss << serverPort;
-    env["SERVER_PORT"] = ss.str();
+    std::stringstream ss_port;
+    ss_port << serverPort;
+    env["SERVER_PORT"] = ss_port.str();
 
     for (it = requestHeaders.begin(); it != requestHeaders.end(); ++it) {
         std::string key = it->first;

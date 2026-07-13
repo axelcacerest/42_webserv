@@ -82,7 +82,7 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     return res;
 }
 
-static HttpResponse buildUploadResponse(const std::string& filepath, const std::string& body) {
+HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body) {
     HttpResponse res;
 
     std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
@@ -105,7 +105,7 @@ static HttpResponse buildUploadResponse(const std::string& filepath, const std::
     return res;
 }
 
-static HttpResponse buildDeleteResponse(const std::string& filepath) {
+HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
     HttpResponse res;
 
     int fd = open(filepath.c_str(), O_WRONLY | O_TRUNC);
