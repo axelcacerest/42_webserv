@@ -169,6 +169,7 @@ void EventLoop::run() {
         }
 		checkTimeOuts();
         closeConnection();
+        sweepZombies();
     }
 }
 
@@ -224,15 +225,7 @@ void EventLoop::closeConnection() {
         }
         delete current_conn;
     }
-
     _to_close.clear();
-
-    for (int i = _zombie_pids.size() - 1; i >= 0; i--) {
-        pid_t res = ::waitpid(_zombie_pids[i], NULL, WNOHANG);
-        if (res == _zombie_pids[i] || res == -1) {
-            _zombie_pids.erase(_zombie_pids.begin() + i);
-        }
-    }
 }
 
 void EventLoop::checkTimeOuts() {
@@ -257,4 +250,14 @@ void EventLoop::checkTimeOuts() {
             }
 		}
 	}
+}
+
+
+void EventLoop::sweepZombies() {
+    for (int i = _zombie_pids.size() - 1; i >= 0; i--) {
+        pid_t res = ::waitpid(_zombie_pids[i], NULL, WNOHANG);
+        if (res == _zombie_pids[i] || res == -1) {
+            _zombie_pids.erase(_zombie_pids.begin() + i);
+        }
+    }
 }
