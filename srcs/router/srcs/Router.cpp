@@ -74,8 +74,31 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
 
     // Step 5: Handle POST upload specifically
     if (request.getMethod() == "POST" && loc->hasUpload()) {
-        result.type = HandlerResult::STATIC_FILE;
-        result.filesystem_path = loc->_upload_dir;
+        std::string locPath = loc->_path;
+        std::string reminder = request.getPath();
+
+        if (reminder.find(locPath) == 0) {
+            reminder = reminder.substr(locPath.length());
+        }
+
+        while (!reminder.empty() && reminder[0] == '/') {
+            reminder.erase(0, 1);
+        }
+
+        // if the client sends POST to "/upload/", without an specific name
+        if (reminder.empty()) {
+            result.type = HandlerResult::ERROR_PAGE;
+            result.error_code = 400; // Bad request.
+            return result;
+        }
+
+        std::string uploadDir = loc->_upload_dir;
+        if (!uploadDir.empty() && uploadDir[uploadDir.length() -1] != '/') {
+            uploadDir += "/";
+        }
+
+        result.type = HandlerResult::FILE_UPLOAD;
+        result.filesystem_path = uploadDir + reminder;
         return result;
     }
 
@@ -94,6 +117,14 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
         result.error_code = 404;
         return result;
     }
+    // this is an optional step to patch the case when a file is empty
+    // just like after receive a DELETE request over a file.
+    if (st.st_size == 0 && request.getMethod() == "GET") {
+        result.type = HandlerResult::ERROR_PAGE;
+        result.error_code = 404;
+        return result;
+    }
+
     if (access(fs_path.c_str(), R_OK) != 0) {
         result.type = HandlerResult::ERROR_PAGE;
         result.error_code = 403;
@@ -152,7 +183,7 @@ HandlerResult Router::route(const Request& request, const ServerBlock& config) c
         }
     //    b. Check DELETE method (return STATIC_FILE)
         if (request.getMethod() == "DELETE") {
-            result.type = HandlerResult::STATIC_FILE;
+            result.type = HandlerResult::FILE_DELETE;
             result.filesystem_path = fs_path;
             return result;
         }

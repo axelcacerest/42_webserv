@@ -1,4 +1,6 @@
 #include "CgiHandler.hpp"
+#include <sstream>
+#include <unistd.h>
 
 void close_helper(int fd) {
     if (fd == -1)
@@ -8,7 +10,7 @@ void close_helper(int fd) {
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _start(time(NULL)) {}
+      _eof(false), _error(false), _start(time(NULL)) {}
 
 CgiHandler::~CgiHandler() {
 	closeStdin();
@@ -20,7 +22,7 @@ static void cgi_execve(std::string const &pathname,
                        std::map<std::string, std::string> const &env) {
 
     std::vector<std::string> env_strings;
-    std::map<std::string, std::string>::const_iterator it;
+    static std::map<std::string, std::string>::const_iterator it;
     std::vector<char *> c_env;
     std::vector<char *> c_argv;
 
@@ -88,6 +90,19 @@ CgiPipes CgiHandler::start(const std::string &scriptPath,
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
 
+        size_t lastSlashPath = scriptPath.find_last_of('/');
+        if (lastSlashPath != std::string::npos) {
+            std::string rawScriptPath;
+            if (lastSlashPath == 0) {
+                rawScriptPath = "/";
+            } else {
+                rawScriptPath = scriptPath.substr(0, lastSlashPath);
+            }
+            if (chdir(rawScriptPath.c_str()) == -1) {
+                ::_exit(1);
+            }
+        }
+
         cgi_execve(interp, av, env);
         ::_exit(1);
     } else {
@@ -127,7 +142,7 @@ void CgiHandler::onWritable(const std::string &body) {
         int w = ::write(_in_write, &body[_body_offset], to_write);
         if (w > 0) {
             _body_offset += w;
-        } else if (w == -1) {
+        } else if (w <= 0) {
             _body_offset = body.length();
         }
     }
@@ -143,7 +158,11 @@ void CgiHandler::onReadable() {
     if (r > 0) {
         _output.append(buff, r);
         if (_output.length() > CGI_MAX_OUTPUT) {
-            _eof = true;
+            _output.clear();
+            if (_pid != -1) {
+                kill(_pid, SIGKILL);
+            }
+            _error = true;
         }
     } else if (r == 0 || r == -1) {
         _eof = true;
@@ -260,7 +279,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &method, const std::string &pathInfo,
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
-    size_t contentLength) {
+    size_t contentLength, const std::string& serverName, int serverPort,
+    const std::string& clientIp, const std::string& pathTranslated) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
@@ -278,6 +298,14 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     env["SERVER_SOFTWARE"] = "webserv/1.0";
     env["GATEWAY_INTERFACE"] = "CGI/1.1";
     env["REDIRECT_STATUS"] = "200";
+
+    env["SERVER_NAME"] = serverName;
+    env["REMOTE_ADDR"] = clientIp;
+    env["PATH_TRANSLATED"] = pathTranslated;
+
+    std::stringstream ss_port;
+    ss_port << serverPort;
+    env["SERVER_PORT"] = ss_port.str();
 
     for (it = requestHeaders.begin(); it != requestHeaders.end(); ++it) {
         std::string key = it->first;
@@ -298,4 +326,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
 
 pid_t CgiHandler::getPid() const {
 	return (_pid);
+}
+
+bool CgiHandler::getHasError() const {
+    return _error;
 }

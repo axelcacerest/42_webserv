@@ -1,4 +1,4 @@
-NAME = program
+NAME = webserv
 
 CXX = c++
 CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
