@@ -4,10 +4,10 @@
 #include <sys/epoll.h>
 
 EventLoop::EventLoop()
-    : _epoll_fd(-1),
-      _server_socket(-1),
+    : _server_socket(-1),
       _client(-1),
       _nfds(0),
+      _epoll_fd(-1),
       running(false) {}
 
 EventLoop::~EventLoop() {
