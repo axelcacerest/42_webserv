@@ -1,4 +1,5 @@
 #include "CgiHandler.hpp"
+#include <sstream>
 #include <unistd.h>
 
 void close_helper(int fd) {
@@ -274,7 +275,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &method, const std::string &pathInfo,
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
-    size_t contentLength) {
+    size_t contentLength, const std::string& serverName, int serverPort,
+    const std::string& clientIp, const std::string& pathTranslated) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
@@ -292,6 +294,14 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     env["SERVER_SOFTWARE"] = "webserv/1.0";
     env["GATEWAY_INTERFACE"] = "CGI/1.1";
     env["REDIRECT_STATUS"] = "200";
+
+    env["SERVER_NAME"] = serverName;
+    env["REMOTE_ADDR"] = clientIp;
+    env["PATH_TRANSLATED"] = pathTranslated;
+
+    std::stringstream ss;
+    ss << serverPort;
+    env["SERVER_PORT"] = ss.str();
 
     for (it = requestHeaders.begin(); it != requestHeaders.end(); ++it) {
         std::string key = it->first;
