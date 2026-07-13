@@ -7,6 +7,7 @@
 #include "RouterMockDeps.hpp"
 #include "headers.hpp"
 #include "macros.hpp"
+#include <ctime>
 
 class Connection {
   public:
@@ -33,6 +34,9 @@ class Connection {
     bool isCgiActive() const;
     bool isCgiTimedOut(time_t now) const;
     void handleCgiTimedOut();
+    bool isIdleTimedOut(time_t now) const;
+	  void handleIdleTimedOut();
+    void reset();
 
   private:
     Connection();
@@ -50,6 +54,7 @@ class Connection {
     bool _new_cgi_fds;
     const ServerBlock *_config;
     std::vector<int> _registered_fds;
+    time_t _last_activity;
 };
 
 #endif

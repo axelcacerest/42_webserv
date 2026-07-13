@@ -22,11 +22,12 @@ class CgiHandler {
 
     bool isTimedOut(time_t now) const;
 
-    static std::map<std::string, std::string>
-    buildCgiEnv(const std::string &method, const std::string &pathInfo,
-                const std::string &scriptPath, const std::string &queryString,
-                const std::map<std::string, std::string> &requestHeaders,
-                size_t contentLength);
+    static std::map<std::string, std::string> buildCgiEnv(
+    const std::string &method, const std::string &pathInfo,
+    const std::string &scriptPath, const std::string &queryString,
+    const std::map<std::string, std::string> &requestHeaders,
+    size_t contentLength, const std::string& serverName, int serverPort,
+    const std::string& clientIp, const std::string& pathTranslated);
 
     void onWritable(const std::string &body);
     void onReadable();
@@ -41,7 +42,8 @@ class CgiHandler {
     void closeStdout();
 
     std::string getOutput() const;
-	pid_t getPid() const;
+  	pid_t getPid() const;
+    bool getHasError() const;
 
   private:
     pid_t _pid;
@@ -50,6 +52,7 @@ class CgiHandler {
     std::string _output;
     size_t _body_offset;
     bool _eof;
+    bool _error;
     time_t _start;
 };
 

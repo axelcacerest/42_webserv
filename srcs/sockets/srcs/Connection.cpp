@@ -16,6 +16,10 @@ bool Connection::handleRequest(void) {
 
     _req.feed(std::string(buffer, bytes_read));
 
+    if (_req.getState() == STATE_ERROR) {
+        _res = ResponseFactory::buildErrorResponse(_req.getStatusCode());
+    }
+
     if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
         Router router;
         HandlerResult res = router.route(_req, *_config);
@@ -25,7 +29,9 @@ bool Connection::handleRequest(void) {
             std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
                 _req.getMethod(), _req.getPath(), scriptPath,
                 _req.getQueryString(), _req.getHeaders(),
-                _req.getBody().length());
+                _req.getBody().length(), _config->_server_name,
+                _config->_port, "127.0.0.1", scriptPath);
+                // TODO: change 127.0.0.1 to actual client ip.
             _cgi_pipes = _cgi.start(scriptPath, CGI_PYTHON_PATH, env);
             if (_cgi_pipes.pid == -1) {
                 _res = ResponseFactory::buildErrorResponse(500);
@@ -43,9 +49,17 @@ bool Connection::handleRequest(void) {
         } else if (res.type == HandlerResult::REDIRECT) {
             _res = ResponseFactory::buildRedirectResponse(res.redirect_code,
                                                           res.redirect_url);
+        } else if (res.type == HandlerResult::FILE_UPLOAD) {
+            _res = ResponseFactory::buildUploadResponse(res.filesystem_path,
+                                                            _req.getBody());
+        } else if (res.type == HandlerResult::FILE_DELETE) {
+            _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
         } else {
             _res = ResponseFactory::buildErrorResponse(
                 res.error_code ? res.error_code : 500);
+        }
+        if (_req.getHeader("Connection") == "close") {
+            _res.setHeader("Connection", "close");
         }
     }
 
@@ -76,7 +90,7 @@ bool Connection::handleResponse(void) {
 
 Connection::Connection(int fd, ServerBlock const *config)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config) {
+      _config(config), _last_activity(time(NULL)) {
     _registered_fds.push_back(_fd);
 }
 
@@ -103,10 +117,20 @@ bool Connection::isResponseReady() const {
 }
 
 bool Connection::handleRead(int fd) {
+    _last_activity = time(NULL);
+    
     if (fd == _fd) {
         return handleRequest();
     } else if (_cgi_active && fd == _cgi_pipes.outRead) {
         _cgi.onReadable();
+        if (_cgi.getHasError()) {
+            _cgi.reap(false);
+            _cgi.closeStdout();
+            _cgi_pipes.outRead = -1;
+            _cgi_active = false;
+            _res = ResponseFactory::buildErrorResponse(502);
+            return true;
+        }
         if (_cgi.outputComplete() == true) {
             _cgi.reap(false);
             _res = _cgi.buildResponse();
@@ -119,12 +143,18 @@ bool Connection::handleRead(int fd) {
 }
 
 bool Connection::handleWrite(int fd) {
+    _last_activity = time(NULL);
     if (fd == _fd) {
         if (handleResponse() == false) {
             return false;
         }
         if (_write_offset >= _write_buff.size()) {
-            return false;
+            if (_req.getHeader("Connection") == "close" ||
+                _res.getHeader("Connection") == "close") {
+                    return false;
+                }
+            reset();
+            return true;
         }
         return true;
     } else if (_cgi_active && fd == _cgi_pipes.inWrite) {
@@ -166,4 +196,22 @@ void Connection::handleCgiTimedOut() {
     _cgi_pipes.outRead = -1;
     _cgi_active = false;
     _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT);
+}
+
+bool Connection::isIdleTimedOut(time_t now) const {
+    return (now - _last_activity > 30);
+}
+
+void Connection::handleIdleTimedOut() {
+    if (!isRequestCompleted()) {
+        _res = ResponseFactory::buildErrorResponse(408);
+    }
+}
+
+void Connection::reset() {
+    _req.reset();
+    _res = HttpResponse();
+    _write_buff.clear();
+    _write_offset = 0;
+    _last_activity = time(NULL);
 }

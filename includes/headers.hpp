@@ -23,10 +23,10 @@
 #include <sstream>
 #include <sys/wait.h>
 #include <vector>
+#include <stdexcept>
 
 // helpers
 
-void test_response(int cp);
 void print_addrinfo(const struct addrinfo *ai);
 bool set_fcntl(int fd);
 //
