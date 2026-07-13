@@ -10,7 +10,7 @@ void close_helper(int fd) {
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _start(time(NULL)) {}
+      _eof(false), _error(false), _start(time(NULL)) {}
 
 CgiHandler::~CgiHandler() {
 	closeStdin();
@@ -22,7 +22,7 @@ static void cgi_execve(std::string const &pathname,
                        std::map<std::string, std::string> const &env) {
 
     std::vector<std::string> env_strings;
-    std::map<std::string, std::string>::const_iterator it;
+    static std::map<std::string, std::string>::const_iterator it;
     std::vector<char *> c_env;
     std::vector<char *> c_argv;
 
@@ -162,7 +162,7 @@ void CgiHandler::onReadable() {
             if (_pid != -1) {
                 kill(_pid, SIGKILL);
             }
-            _eof = true;
+            _error = true;
         }
     } else if (r == 0 || r == -1) {
         _eof = true;
@@ -326,4 +326,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
 
 pid_t CgiHandler::getPid() const {
 	return (_pid);
+}
+
+bool CgiHandler::getHasError() const {
+    return _error;
 }
