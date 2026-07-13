@@ -3,3 +3,6 @@
 .idea/
 **/compile_commands.json
 **/**/.objs/
+webserv
+.objs/
+*.o
