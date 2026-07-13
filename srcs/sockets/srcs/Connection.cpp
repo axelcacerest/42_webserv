@@ -120,6 +120,9 @@ bool Connection::handleRead(int fd) {
         return handleRequest();
     } else if (_cgi_active && fd == _cgi_pipes.outRead) {
         _cgi.onReadable();
+        if (_cgi.getHasError()) {
+            res = _cgi.buildErrorResponse(502)
+        }
         if (_cgi.outputComplete() == true) {
             _cgi.reap(false);
             _res = _cgi.buildResponse();
