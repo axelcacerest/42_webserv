@@ -29,7 +29,9 @@ bool Connection::handleRequest(void) {
             std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
                 _req.getMethod(), _req.getPath(), scriptPath,
                 _req.getQueryString(), _req.getHeaders(),
-                _req.getBody().length());
+                _req.getBody().length(), _config->serverName,
+                _config->_port, "127.0.0.1", scriptPath);
+                // TODO: change 127.0.0.1 to actual client ip.
             _cgi_pipes = _cgi.start(scriptPath, CGI_PYTHON_PATH, env);
             if (_cgi_pipes.pid == -1) {
                 _res = ResponseFactory::buildErrorResponse(500);
