@@ -10,6 +10,8 @@ void server_up_sighandler(int signal) {
 }
 
 int main(int argc, char **argv) {
+  (void)argc;
+  (void)
   std::cout << "webserv..." << std::endl;
 
   ::signal(SIGINT, server_up_sighandler);
