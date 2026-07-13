@@ -27,6 +27,7 @@ class EventLoop {
     bool processClientEvent(Connection* conn, int current_fd, uint32_t events);
     void registerCgiFds(Connection* conn);
     void registerResponseReady(Connection* conn);
+    void sweepZombies();
     // TODO: pendig to change/refactor
     Server _server;
     int _server_socket;
