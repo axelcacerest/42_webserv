@@ -33,8 +33,12 @@ void HttpResponse::setStatus(int code) {
 }
 
 void HttpResponse::setHeader(const std::string& key, const std::string& value) {
+    std::string lowerKey = key;
+    for (size_t i = 0; i < lowerKey.length(); i++) {
+        lowerKey[i] = std::tolower(lowerKey[i]);
+    }
     _serialized.clear();
-    _headers[key] = value;
+    _headers[lowerKey] = value;
 }
 
 void HttpResponse::setBody(const std::string& body) {
@@ -66,15 +70,15 @@ const std::string& HttpResponse::serialize() {
     cl << _body.length();
     setHeader("Content-Length", cl.str());
 
-    if (_headers.find("Server") == _headers.end()) {
+    if (_headers.find("server") == _headers.end()) {
         setHeader("Server", "webserv/1.0"); 
     }
 
-    if (_headers.find("Connection") == _headers.end()) {
+    if (_headers.find("connection") == _headers.end()) {
         setHeader("Connection", "keep-alive");
     }
 
-    if (_headers.find("Date") == _headers.end()) {
+    if (_headers.find("date") == _headers.end()) {
         char dateBuffer[128];
         time_t now = time(NULL);
         struct tm* tm_info = gmtime(&now);
