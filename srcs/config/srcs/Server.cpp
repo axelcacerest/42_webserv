@@ -199,3 +199,22 @@ void  Server::print(void)
   for (size_t i = 0; i < _locations.size(); i++)
     _locations[i].print();
 }
+
+const std::vector<Location>& Server::getLocations() const {
+	return _locations;
+}
+
+const Location* Server::matchLocation(const std::string& uri) const {
+    const Location* best_match = NULL;
+    size_t max_len = 0;
+    
+    for (size_t i = 0; i < _locations.size(); ++i) {
+        if (uri.find(_locations[i].getLocPath()) == 0) {
+            if (_locations[i].getLocPath().length() > max_len) {
+                max_len = _locations[i].getLocPath().length();
+                best_match = &_locations[i];
+            }
+        }
+    }
+    return best_match;
+}
