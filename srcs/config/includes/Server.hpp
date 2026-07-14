@@ -43,6 +43,8 @@ class   Server
                 void    setLocation(Location &location);
                 void    printErrors(void);
                 void    print(void);
+				const std::vector<Location>& getLocations(void) const;
+				const Location* matchLocation(const std::string& uri) const;
 };
 
 #endif
