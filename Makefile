@@ -36,14 +36,21 @@ ROUTER_SRCS_DIR = $(ROUTER_DIR)srcs/
 ROUTER_FILES = Router.cpp
 ROUTER_SRCS = $(addprefix $(ROUTER_SRCS_DIR), $(ROUTER_FILES))
 
+CONFIG_DIR = config/
+CONFIG_INCLUDES = -I $(SRCS_DIR)$(CONFIG_DIR)includes/
+CONFIG_SRCS_DIR = $(CONFIG_DIR)srcs/
+CONFIG_FILES = Config.cpp Location.cpp Server.cpp utils.cpp
+CONFIG_SRCS = $(addprefix $(CONFIG_SRCS_DIR), $(CONFIG_FILES))
+
 INCLUDES_DIR = includes/
-INCLUDES = -I $(INCLUDES_DIR) $(HTTP_INCLUDES) $(SOCKETS_INCLUDES) $(CGI_INCLUDES) $(ROUTER_INCLUDES)
+INCLUDES = -I $(INCLUDES_DIR) $(HTTP_INCLUDES) $(SOCKETS_INCLUDES) $(CGI_INCLUDES) $(ROUTER_INCLUDES) $(CONFIG_INCLUDES)
 
 SRCS_FILES = main.cpp \
              $(HTTP_SRCS) \
              $(SOCKETS_SRCS) \
              $(CGI_SRCS) \
-             $(ROUTER_SRCS)
+             $(ROUTER_SRCS) \
+             $(CONFIG_SRCS)
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/
