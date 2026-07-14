@@ -229,7 +229,7 @@ void  Location::print(void)
 
 bool Location::isMethodAllowed(const std::string& method) const {
 	for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it) {
-		if (it->find(method)) {
+		if (*it == method) {
 			return true;
 		}
 	}
