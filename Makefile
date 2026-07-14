@@ -1,7 +1,7 @@
 NAME = webserv
 
 CXX = c++
-CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
+CXX_FLAGS = -Wall -Wextra -Werror -I./includes -std=c++98
 
 SRCS_DIR = srcs/
 
