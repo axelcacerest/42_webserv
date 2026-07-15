@@ -1,7 +1,7 @@
-#include "../includes/Request.hpp"
+#include "Request.hpp"
 #include <cstddef>
 #include <cstdlib>
-#include "../includes/http.hpp"
+#include "http.hpp"
 
 static void toLowerStr(std::string& str) {
     for (size_t i = 0; i < str.length(); ++i) {
