@@ -2,14 +2,14 @@
 #include <exception>
 #include <stdexcept>
 #include <sys/epoll.h>
+#include <sstream>
 
 EventLoop::EventLoop(std::vector<Server*> servers)
-    : _server_socket(-1),
+    : _servers(servers),
       _client(-1),
       _nfds(0),
       _epoll_fd(-1),
-      running(false),
-	  _servers(servers) {}
+      running(false) {}
 
 EventLoop::~EventLoop() {
     std::map<int, Connection *>::iterator it = _connections.begin();
@@ -30,37 +30,45 @@ EventLoop::~EventLoop() {
         ::waitpid(_zombie_pids[i], NULL, 0);
     }
     _zombie_pids.clear();
+    
     if (_epoll_fd != -1)
         ::close(_epoll_fd);
-}
-
-void EventLoop::handleNewServer(int fd) {
-	Server* newServer = _server_sockets[fd];
-	createClientSocket(newServer);
-
-    if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, _server_socket, &_ev) < 0) {
-        throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
+        
+    for (size_t i = 0; i < _listeners.size(); i++) {
+        delete _listeners[i];
     }
+    _listeners.clear();
 }
 
 void EventLoop::init() {
     _epoll_fd = ::epoll_create(10);
-	Server::Server* server;
 
-	if (_epoll_fd < 0) {
+    if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
 
-	for (size_t i = 0; i < _servers.end(); i++) {
-		if (!Server::setup()) {
-			throw std::runtime_error(std::string ("setup failed"));
-		}
-		server = getServerSocket();
-		_server_sockets[server._listen_fd] = server;
-		handleNewServer(server._listen_fd);
-	}
-
-    handleNewServer();
+    for (size_t i = 0; i < _servers.size(); i++) {
+        Server* config = _servers[i];
+        
+        std::stringstream ss;
+        ss << config->getListen();
+        
+        ListenSocket* listener = new ListenSocket(config->getHost(), ss.str());
+        
+        if (listener->setup()) {
+            int fd = listener->getServerSocket();
+            _listeners.push_back(listener);
+            _server_sockets[fd] = config;
+            
+            _ev.events = EPOLLIN;
+            _ev.data.fd = fd;
+            if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &_ev) < 0) {
+                throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
+            }
+        } else {
+            delete listener;
+        }
+    }
 }
 
 void EventLoop::waitConnections() {
@@ -128,6 +136,7 @@ void EventLoop::run() {
     int current_fd;
     struct epoll_event current_event;
     _nfds = -1;
+    g_running = true;
 
     init();
     while (g_running) {
@@ -169,12 +178,22 @@ void EventLoop::run() {
 }
 
 void EventLoop::handleNewConnection(int server_fd) {
-	Server* current_server = _server_sockets[server_fd];
-	_client = current_server->createClientSocket();
+    ListenSocket* listener = NULL;
+    for (size_t i = 0; i < _listeners.size(); ++i) {
+        if (_listeners[i]->getServerSocket() == server_fd) {
+            listener = _listeners[i];
+            break;
+        }
+    }
+    
+    if (!listener) return;
+    
+    _client = listener->createClientSocket();
     if (_client == -1)
         return;
 
-    Connection *new_connection = new Connection(_client, &current_server);
+    Server* current_server = _server_sockets[server_fd];
+    Connection *new_connection = new Connection(_client, current_server);
 
     _ev.events = EPOLLIN;
     _ev.data.fd = _client;
@@ -237,11 +256,6 @@ void EventLoop::checkTimeOuts() {
 				registerResponseReady(i->second);
 			} else if (i->second->isIdleTimedOut(new_time)) {
                 std::cout << "Client " << i->second->getFd() << " idle timeout." << std::endl;
-                // Opcional: Prepare a 408 Timeout and checks it to send
-                //i->second->handleIdleTimedOut();
-                //registerResponseReady(i->second);
-                
-                //Or just close the connection without advise:
                 connectionToClose(*(i->second));
             }
 		}
