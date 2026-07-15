@@ -121,13 +121,6 @@ HandlerResult Router::route(const Request &request,
     result.error_code = 404;
     return result;
   }
-  // this is an optional step to patch the case when a file is empty
-  // just like after receive a DELETE request over a file.
-  if (st.st_size == 0 && request.getMethod() == "GET") {
-    result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 404;
-    return result;
-  }
 
   if (access(fs_path.c_str(), R_OK) != 0) {
     result.type = HandlerResult::ERROR_PAGE;
