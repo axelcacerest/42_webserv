@@ -41,6 +41,7 @@ class   Server
                 int     getListen(void) const;
                 std::string    getHost(void) const;
                 void    setLocation(Location &location);
+                void    setDefaultSize(void);
                 void    printErrors(void);
                 void    print(void);
 };

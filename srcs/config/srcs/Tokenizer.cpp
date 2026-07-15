@@ -109,6 +109,7 @@ void  Tokenizer::expect(std::string str)
 
 void  Tokenizer::parseErrorPage(Server &server)
 {
+  //DUPLICATED ERROR CODES SHOULD BE REJECTED.
   std::string number;
   int error_code = 0;
 
@@ -163,6 +164,11 @@ void  Tokenizer::parseListen(Server &server)
   server.setListen(current().getValue());
   _curr++;
   expect(";");
+}
+
+void  Tokenizer::setServerDefaults(Server &server)
+{
+  server.setDefaultSize();
 }
 
 void  Tokenizer::parseCgi(Location &location)
@@ -254,9 +260,15 @@ void  Tokenizer::parseLocRootDir(Location &location)
 
 void  Tokenizer::parseLocPath(Location &location)
 {
+  //NO LOCATION SHOULD HAVE A REPEATED LOCATION PATH.
   //MAKE SURE NOTHING IS SKIPPED OR BROKEN.
   location.setLocPath(current().getValue());
   _curr++;
+}
+
+void  Tokenizer::setLocationDefaults(Location &location)
+{
+  location.setDefaultSize();
 }
 
 Location  Tokenizer::parseLocations(void)
@@ -289,6 +301,7 @@ Location  Tokenizer::parseLocations(void)
         throw ConfigException("Unexpected location value in config"); //LIKELY ADD VALUE TO EXCEPTION.
   }
   expect("}");
+  setLocationDefaults(location);
   return (location);
 }
 
@@ -325,6 +338,7 @@ std::vector<Server> Tokenizer::parseServers(void)
         throw ConfigException("Unexpected server value in config"); //LIKELY ADD VALUE TO EXCEPTION.
     }
     expect("}");
+    setServerDefaults(server);
     servers.push_back(server);
   }
   return (servers);

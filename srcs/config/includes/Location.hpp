@@ -46,6 +46,7 @@ class   Location
                 std::string     getLocRootDir(void) const;
                 void    setLocPath(std::string value);
                 std::string     getLocPath(void) const;
+                void    setDefaultSize(void);
                 void    printMethods(void) const;
                 void    print(void);
 };

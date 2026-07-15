@@ -1,6 +1,6 @@
 #include "../includes/webserv.hpp"
 
-Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(1024 * 1024),
+Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(0),
                   _index(""), _server_name("")
 {
   //MAKE SURE TO CHECK WHAT SHOULD BE THE DEFAULT VALUES FOR EACH,
@@ -39,7 +39,7 @@ void  Server::setErrorPages(std::string value, int error_code)
 {
   //DO ANY MORE CHECKS NEED TO BE DONE FOR THE ERROR PATH?
   if (_error_pages.find(error_code) != _error_pages.end())
-    throw ConfigException("Duplicate error code");
+    throw ConfigException("Duplicated error code");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _error_pages[error_code] = value;
@@ -62,6 +62,8 @@ std::string Server::getErrorPage(int error_code) const
 void  Server::setMaxSize(std::string value)
 {
   //ADD MORE ERROR MESSAGES?
+  if (_max_size != 0)
+    throw ConfigException("Duplicated client_max_size directive");
   char  last = value[value.size() - 1];
   std::string number;
 
@@ -101,7 +103,8 @@ long  Server::getMaxSize(void) const
 
 void  Server::setName(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  if (_server_name != "")
+    throw ConfigException("Duplicated server_name directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _server_name = value;
@@ -114,7 +117,8 @@ std::string Server::getName(void) const
 
 void  Server::setIndex(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (_index != "")
+    throw ConfigException("Duplicated index directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _index = value;
@@ -127,7 +131,8 @@ std::string Server::getIndex(void) const
 
 void  Server::setRootDir(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (_root_dir != "")
+    throw ConfigException("Duplicated root directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _root_dir = value;
@@ -146,6 +151,10 @@ void  Server::setListen(std::string value)
   dots = value.rfind(':');
   if ((unsigned long)dots != std::string::npos)
   {
+    if (_host != "0.0.0.0")
+      throw ConfigException("Duplicated host directive");
+    if (_listen != 0)
+      throw ConfigException("Duplicated listen directive");
     _host = value.substr(0, dots);
     listen = value.substr(dots + 1);
     if (!isNumber(listen))
@@ -155,6 +164,8 @@ void  Server::setListen(std::string value)
   }
   else
   {
+    if (_listen != 0)
+      throw ConfigException("Duplicated listen directive");
     if (!isNumber(value))
       throw ConfigException("Invalid listen port");
     _listen = std::atoi(value.c_str());
@@ -175,6 +186,12 @@ void  Server::setLocation(Location &location)
 {
   //CHECK THAT THEY'RE ADDED PROPERLY TO THE VECTOR.
   _locations.push_back(location);
+}
+
+void  Server::setDefaultSize(void)
+{
+  if (_max_size == 0)
+    _max_size = (1024 * 1024);
 }
 
 void  Server::printErrors(void)
