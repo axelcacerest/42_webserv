@@ -234,6 +234,12 @@ void Request::parseHeaders() {
         if (pos == 0) {
             _rawBuffer.erase(0, 2);
 
+			if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
+				_statusCode = 400;
+				_state = STATE_ERROR;
+				return ;
+			}
+
             std::string te = getHeader("Transfer-Encoding");
             std::string cl = getHeader("Content-Length");
 

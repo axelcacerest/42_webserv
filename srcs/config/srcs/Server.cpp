@@ -207,7 +207,7 @@ const std::vector<Location>& Server::getLocations() const {
 const Location* Server::matchLocation(const std::string& uri) const {
     const Location* best_match = NULL;
     size_t max_len = 0;
-       for (size_t i = 0; i < _locations.size(); ++i) {
+    for (size_t i = 0; i < _locations.size(); ++i) {
         std::string locPath = _locations[i].getLocPath();
         
         if (uri.find(locPath) == 0) {
