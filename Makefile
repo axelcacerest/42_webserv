@@ -39,7 +39,8 @@ ROUTER_SRCS = $(addprefix $(ROUTER_SRCS_DIR), $(ROUTER_FILES))
 CONFIG_DIR = config/
 CONFIG_INCLUDES = -I $(SRCS_DIR)$(CONFIG_DIR)includes/
 CONFIG_SRCS_DIR = $(CONFIG_DIR)srcs/
-CONFIG_FILES = Config.cpp Location.cpp Server.cpp utils.cpp
+CONFIG_FILES = config_utils.cpp ConfigException.cpp Location.cpp \
+				Parser.cpp Server.cpp Token.cpp Tokenizer.cpp
 CONFIG_SRCS = $(addprefix $(CONFIG_SRCS_DIR), $(CONFIG_FILES))
 
 INCLUDES_DIR = includes/
