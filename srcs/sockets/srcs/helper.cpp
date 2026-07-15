@@ -1,4 +1,4 @@
-#include "Server.hpp"
+#include "ListenSocket.hpp"
 
 void print_addrinfo(const struct addrinfo *ai) {
     if (!ai)
@@ -24,26 +24,6 @@ void print_addrinfo(const struct addrinfo *ai) {
     }
     std::cout << "---" << std::endl;
     ;
-}
-
-void test_response(int cp) {
-    std::string body = "<html><body><h1>Hello Webserv!</h1></body></html>";
-    std::string response = "HTTP/1.1 200 OK\r\n"
-                           "Content-Type: text/html\r\n"
-                           "Content-Length: "
-                           "49"
-                           "\r\n"
-                           "Connection: keep-alive\r\n"
-                           "Server: webserv/1.0\r\n"
-                           "\r\n" +
-                           body;
-
-    if (::send(cp, response.c_str(), response.size(), 0) == -1) {
-        if (errno == EPIPE) {
-            std::cerr << "Client disconnected (EPIPE)." << std::endl;
-        }
-        std::cerr << "send error: " << ::strerror(errno) << std::endl;
-    }
 }
 
 void print_addrinfo_list(const struct addrinfo *head) {

@@ -216,3 +216,29 @@ void  Server::print(void)
   for (size_t i = 0; i < _locations.size(); i++)
     _locations[i].print();
 }
+
+const std::vector<Location>& Server::getLocations() const {
+	return _locations;
+}
+
+const Location* Server::matchLocation(const std::string& uri) const {
+    const Location* best_match = NULL;
+    size_t max_len = 0;
+    for (size_t i = 0; i < _locations.size(); ++i) {
+        std::string locPath = _locations[i].getLocPath();
+        
+        if (uri.find(locPath) == 0) {
+            bool exactMatch = (uri.length() == locPath.length());
+            bool trailingSlash = (locPath.length() > 0 && locPath[locPath.length() - 1] == '/');
+            bool nextCharSlash = (uri.length() > locPath.length() && uri[locPath.length()] == '/');
+            
+            if (exactMatch || trailingSlash || nextCharSlash) {
+                if (locPath.length() > max_len) {
+                    max_len = locPath.length();
+                    best_match = &_locations[i];
+                }
+            }
+        }
+    }
+    return best_match;
+}

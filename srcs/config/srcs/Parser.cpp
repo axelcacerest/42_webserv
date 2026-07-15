@@ -44,3 +44,7 @@ void  Parser::printDebug(void)
   for (size_t i = 0; i < _servers.size(); i++)
     _servers[i].print();
 }
+
+std::vector<Server>& Parser::getServers() {
+	return _servers;
+}
