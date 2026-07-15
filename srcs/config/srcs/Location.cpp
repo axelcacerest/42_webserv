@@ -1,11 +1,9 @@
 #include "../includes/webserv.hpp"
 
-Location::Location(): _path(""), _root_dir(""), _max_size(1024 * 1024), _index(""),
+Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _upload_dir(""), _ret_code(0), _ret_target(""),
                       _cgi_ext(""), _cgi_path("")
 {
-  //MAKE SURE TO CHECK WHAT SHOULD BE THE DEFAULT VALUES FOR EACH,
-  //AND THEN INITIALIZE THE REST.
 }
 
 Location::Location(const Location &copy)
@@ -42,6 +40,8 @@ Location::~Location()
 
 void  Location::setCgi(std::string path, std::string extension)
 {
+  if (_cgi_path != "" || _cgi_ext != "")
+    throw ConfigException("Duplicated cgi directive");
   if (path == ";" || path == "{" || path == "}")
     throw ConfigException("Unexpected token found");
   _cgi_path = path;
@@ -60,6 +60,8 @@ std::string Location::getCgiPath(void) const
 
 void  Location::setReturn(std::string value, int ret_code)
 {
+  if (ret_code != 0)
+    throw ConfigException("Duplicated return directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _ret_code = ret_code;
@@ -78,7 +80,8 @@ std::string Location::getReturnTarget(void) const
 
 void  Location::setUpload(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  if (_upload_dir != "")
+    throw ConfigException("Duplicated upload directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _upload_dir = value;
@@ -91,6 +94,7 @@ std::string  Location::getUpload(void) const
 
 void  Location::setAutoindex(std::string value)
 {
+  //HAVE TO MAKE SURE DUPLICATED AUTOINDEX ARENT ACCEPTED.
   if (value == "off")
   {
     _autoindex = false;
@@ -112,6 +116,8 @@ bool  Location::getAutoindex(void) const
 
 void  Location::setMethod(std::string str)
 {
+  if (!_methods.empty())
+    throw ConfigException("Duplicated methods directive");
   if (str != "GET" && str != "POST" && str != "DELETE")
     throw ConfigException("Invalid method");
   for (std::vector<std::string>::iterator it = _methods.begin(); it != _methods.end(); ++it)
@@ -129,6 +135,8 @@ std::vector<std::string>  Location::getMethods(void) const
 
 void  Location::setLocMaxSize(std::string value)
 {
+  if (_max_size != 0)
+    throw ConfigException("Duplicated client_max_size directive");
   char  last = value[value.size() -1];
   std::string number;
 
@@ -168,7 +176,8 @@ long  Location::getLocMaxSize(void) const
 
 void  Location::setLocIndex(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (_index != "")
+    throw ConfigException("Duplicated index directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _index = value;
@@ -181,7 +190,8 @@ std::string Location::getLocIndex(void) const
 
 void  Location::setLocRootDir(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE, OR JUST SET THE VALUE?
+  if (_root_dir != "")
+    throw ConfigException("Duplicated root directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _root_dir = value;
@@ -194,7 +204,7 @@ std::string Location::getLocRootDir(void) const
 
 void  Location::setLocPath(std::string value)
 {
-  //DO ANY CHECKS NEED TO BE DONE IN THE NAME?
+  //ADD DUPLICATE PATH CHECKS
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _path = value;
@@ -203,6 +213,12 @@ void  Location::setLocPath(std::string value)
 std::string Location::getLocPath(void) const
 {
   return (_path);
+}
+
+void  Location::setDefaultSize(void)
+{
+  if (_max_size == 0)
+    _max_size = (1024 * 1024);
 }
 
 void  Location::printMethods(void) const
