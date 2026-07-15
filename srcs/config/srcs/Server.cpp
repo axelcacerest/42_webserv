@@ -207,12 +207,19 @@ const std::vector<Location>& Server::getLocations() const {
 const Location* Server::matchLocation(const std::string& uri) const {
     const Location* best_match = NULL;
     size_t max_len = 0;
-    
-    for (size_t i = 0; i < _locations.size(); ++i) {
-        if (uri.find(_locations[i].getLocPath()) == 0) {
-            if (_locations[i].getLocPath().length() > max_len) {
-                max_len = _locations[i].getLocPath().length();
-                best_match = &_locations[i];
+       for (size_t i = 0; i < _locations.size(); ++i) {
+        std::string locPath = _locations[i].getLocPath();
+        
+        if (uri.find(locPath) == 0) {
+            bool exactMatch = (uri.length() == locPath.length());
+            bool trailingSlash = (locPath.length() > 0 && locPath[locPath.length() - 1] == '/');
+            bool nextCharSlash = (uri.length() > locPath.length() && uri[locPath.length()] == '/');
+            
+            if (exactMatch || trailingSlash || nextCharSlash) {
+                if (locPath.length() > max_len) {
+                    max_len = locPath.length();
+                    best_match = &_locations[i];
+                }
             }
         }
     }
