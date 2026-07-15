@@ -1,7 +1,7 @@
 NAME = webserv
 
 CXX = c++
-CXX_FLAGS = -Wall -Wextra -Werror -I./includes -std=c++98
+CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
 
 SRCS_DIR = srcs/
 
@@ -20,7 +20,7 @@ SOCKETS_INCLUDES = -I $(SRCS_DIR)$(SOCKETS_DIR)/includes/
 SOCKETS_SRCS_DIR = $(SOCKETS_DIR)srcs/
 SOCKETS_FILES = Connection.cpp \
                 EventLoop.cpp \
-                Server.cpp \
+                ListenSocket.cpp \
                 helper.cpp
 SOCKETS_SRCS = $(addprefix $(SOCKETS_SRCS_DIR), $(SOCKETS_FILES))
 
