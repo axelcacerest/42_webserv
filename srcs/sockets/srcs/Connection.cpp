@@ -211,4 +211,7 @@ void Connection::reset() {
   _write_buff.clear();
   _write_offset = 0;
   _last_activity = time(NULL);
+  _cgi_active = false;
+  _new_cgi_fds = false;
+  _cgi = CgiHandler();
 }
