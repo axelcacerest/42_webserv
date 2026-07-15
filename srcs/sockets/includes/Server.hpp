@@ -1,14 +1,14 @@
-#ifndef SERVER_HPP
-#define SERVER_HPP
+#ifndef LISTEN_SOCKET_HPP
+#define LISTEN_SOCKET_HPP
 
 #include "headers.hpp"
 #include "macros.hpp"
 
-class Server {
+class ListenSocket {
   public:
-    Server();
-    Server(std::string const &host, std::string const &port);
-    ~Server();
+    ListenSocket();
+    ListenSocket(std::string const &host, std::string const &port);
+    ~ListenSocket();
 
     int getServerSocket() const;
     int createClientSocket() const;
@@ -16,8 +16,8 @@ class Server {
     bool setup(void);
 
   private:
-    Server(Server const &obj);
-    Server &operator=(Server const &obj);
+    ListenSocket(ListenSocket const &obj);
+    ListenSocket &operator=(ListenSocket const &obj);
 
     void _getaddrinfo(void);
     void _socket(void);
