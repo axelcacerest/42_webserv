@@ -3,12 +3,13 @@
 #include <stdexcept>
 #include <sys/epoll.h>
 
-EventLoop::EventLoop()
+EventLoop::EventLoop(std::vector<Server*> servers)
     : _server_socket(-1),
       _client(-1),
       _nfds(0),
       _epoll_fd(-1),
-      running(false) {}
+      running(false),
+	  _servers(servers) {}
 
 EventLoop::~EventLoop() {
     std::map<int, Connection *>::iterator it = _connections.begin();
@@ -33,9 +34,9 @@ EventLoop::~EventLoop() {
         ::close(_epoll_fd);
 }
 
-void EventLoop::handleNewServer() {
-    _ev.events = EPOLLIN;
-    _ev.data.fd = _server_socket;
+void EventLoop::handleNewServer(int fd) {
+	Server* newServer = _server_sockets[fd];
+	createClientSocket(newServer);
 
     if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, _server_socket, &_ev) < 0) {
         throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
@@ -43,27 +44,21 @@ void EventLoop::handleNewServer() {
 }
 
 void EventLoop::init() {
-    Location loc;
-    loc._path = "/";
-    loc._root = "/www/";
-    loc._methods.insert("GET");
-    loc._methods.insert("POST");
-    loc._autoindex = true;
-    loc._cgi_ext = ".py";
-    _server_config._locations.push_back(loc);
-
-    if (!_server.setup()) {
-        throw std::runtime_error("Server setup failed");
-    }
-
-    _server_socket = _server.getServerSocket();
-    _client = -1;
-
     _epoll_fd = ::epoll_create(10);
+	Server::Server* server;
 
-    if (_epoll_fd < 0) {
+	if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
+
+	for (size_t i = 0; i < _servers.end(); i++) {
+		if (!Server::setup()) {
+			throw std::runtime_error(std::string ("setup failed"));
+		}
+		server = getServerSocket();
+		_server_sockets[server._listen_fd] = server;
+		handleNewServer(server._listen_fd);
+	}
 
     handleNewServer();
 }
@@ -145,8 +140,8 @@ void EventLoop::run() {
                 continue;
             }
 
-            if (current_fd == _server_socket) {
-                handleNewConnection();
+            if (_server_sockets.count(current_fd)) {
+                handleNewConnection(current_fd);
             } else {
                 std::map<int, Connection *>::iterator it = _connections.find(current_fd);
                
@@ -173,12 +168,13 @@ void EventLoop::run() {
     }
 }
 
-void EventLoop::handleNewConnection() {
-    _client = _server.createClientSocket();
+void EventLoop::handleNewConnection(int server_fd) {
+	Server* current_server = _server_sockets[server_fd];
+	_client = current_server->createClientSocket();
     if (_client == -1)
         return;
 
-    Connection *new_connection = new Connection(_client, &_server_config);
+    Connection *new_connection = new Connection(_client, &current_server);
 
     _ev.events = EPOLLIN;
     _ev.data.fd = _client;

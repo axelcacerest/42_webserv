@@ -8,13 +8,13 @@
 
 class EventLoop {
 public:
-  EventLoop();
+  EventLoop(std::vector<Server*> servers);
   ~EventLoop();
   void init();
   void run();
   void waitConnections();
-  void handleNewServer();
-  void handleNewConnection();
+  void handleNewServer(int fd);
+  void handleNewConnection(int server_fd);
   void connectionToClose(Connection &conn);
   void closeConnection();
   void checkTimeOuts();
@@ -27,20 +27,17 @@ private:
   void registerCgiFds(Connection *conn);
   void registerResponseReady(Connection *conn);
   void sweepZombies();
-  // TODO: pendig to change/refactor
-  Server _server;
-  int _server_socket;
   int _client;
   struct epoll_event _ev;
   struct epoll_event _events[MAX_EVENTS];
   int _nfds;
-  ///
   int _epoll_fd;
   std::map<int, Connection *> _connections;
   std::set<int> _to_close;
   bool running;
   std::vector<pid_t> _zombie_pids;
-  Server _server_config;
+  std::vector<Server*> _servers;
+  std::map<int, Server*>_server_sockets;
 };
 
 #endif
