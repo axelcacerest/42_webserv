@@ -1,4 +1,6 @@
 #include "../includes/ResponseFactory.hpp"
+#include <csignal>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
@@ -107,15 +109,28 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
 
 HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
     HttpResponse res;
+	if (::access(filepath.c_str(), W_OK) != 0) {
+		return ResponseFactory::buildErrorResponse(403);
+	}
 
-    int fd = open(filepath.c_str(), O_WRONLY | O_TRUNC);
-
-    if (fd == -1) {
-        return ResponseFactory::buildErrorResponse(404);
-    }
-    close(fd);
-
-    res.setStatus(204);
-    res.setBody("");
-    return res;
+	pid_t pid = fork();
+	if (pid < 0) {
+		return ResponseFactory::buildErrorResponse(500);
+	} else if (pid == 0) {
+		char* args[] = {
+			(char*)"/bin/rm", (char*) "-f", (char*)filepath.c_str(), NULL
+		};
+		::execve("/bin/rm", args, NULL);
+		exit(1);
+	} else {
+		int status;
+		waitpid(pid, &status, 0);
+		if (WIFEXITED(status) && WEXITSTATUS(status) == 0){
+			res.setStatus(204);
+			res.setBody("");
+			return res;
+		} else {
+			return ResponseFactory::buildErrorResponse(500);
+		}
+	}
 }
