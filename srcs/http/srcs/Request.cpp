@@ -357,6 +357,7 @@ void Request::parseChunkedSize() {
     if (_body.length() + _chunkSize > _maxBodySize) {
         _statusCode = 413;
         _state = STATE_ERROR;
+		return ;
     }
 
     if (_chunkSize == 0) {
