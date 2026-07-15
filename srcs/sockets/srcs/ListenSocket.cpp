@@ -1,6 +1,6 @@
-#include "Server.hpp"
+#include "ListenSocket.hpp"
 
-bool Server::setup(void) {
+bool ListenSocket::setup(void) {
     _getaddrinfo();
     for (_current_rp = _address_info; _current_rp != NULL;
          _current_rp = _current_rp->ai_next) {
@@ -32,7 +32,7 @@ bool Server::setup(void) {
     return true;
 }
 
-void Server::_getaddrinfo(void) {
+void ListenSocket::_getaddrinfo(void) {
     struct addrinfo hints;
     int s;
 
@@ -51,12 +51,12 @@ void Server::_getaddrinfo(void) {
     }
 }
 
-void Server::_socket(void) {
+void ListenSocket::_socket(void) {
     _listen_fd = ::socket(_current_rp->ai_family, _current_rp->ai_socktype,
                           _current_rp->ai_protocol);
 }
 
-void Server::_setsockopt(void) {
+void ListenSocket::_setsockopt(void) {
     int optval = 1;
     if (::setsockopt(_listen_fd, SOL_SOCKET, SO_REUSEADDR, &optval,
                      sizeof(int)) < 0) {
@@ -66,7 +66,7 @@ void Server::_setsockopt(void) {
     }
 }
 
-void Server::_setNonBlocking(void) {
+void ListenSocket::_setNonBlocking(void) {
     if (_listen_fd == -1)
         return;
     if (set_fcntl(_listen_fd) == false) {
@@ -76,7 +76,7 @@ void Server::_setNonBlocking(void) {
     }
 }
 
-void Server::_bind(void) {
+void ListenSocket::_bind(void) {
     if (_listen_fd == -1)
         return;
     if (::bind(_listen_fd, _current_rp->ai_addr, _current_rp->ai_addrlen) < 0) {
@@ -86,7 +86,7 @@ void Server::_bind(void) {
     }
 }
 
-void Server::_listen(void) {
+void ListenSocket::_listen(void) {
     if (_listen_fd == -1)
         return;
     if (::listen(_listen_fd, BACKLOG) < 0) {
@@ -96,23 +96,23 @@ void Server::_listen(void) {
     }
 }
 
-Server::Server()
+ListenSocket::ListenSocket()
     : _host(SERVER_ADDRESS), _port(SERVER_PORT), _address_info(NULL),
       _current_rp(NULL), _listen_fd(-1) {}
 
-Server::Server(std::string const &host, std::string const &port)
+ListenSocket::ListenSocket(std::string const &host, std::string const &port)
     : _host(host), _port(port), _address_info(NULL), _current_rp(NULL),
       _listen_fd(-1) {}
 
-Server::~Server() {
+ListenSocket::~ListenSocket() {
     if (_listen_fd != -1) {
         ::close(_listen_fd);
     }
 }
 
-int Server::getServerSocket(void) const { return (_listen_fd); }
+int ListenSocket::getServerSocket(void) const { return (_listen_fd); }
 
-int Server::createClientSocket() const {
+int ListenSocket::createClientSocket() const {
     int client_socket = ::accept(_listen_fd, NULL, NULL);
 
     if (client_socket == -1) {

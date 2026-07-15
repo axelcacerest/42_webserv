@@ -1,7 +1,7 @@
-#include "../includes/Request.hpp"
+#include "Request.hpp"
 #include <cstddef>
 #include <cstdlib>
-#include "../includes/http.hpp"
+#include "http.hpp"
 
 static void toLowerStr(std::string& str) {
     for (size_t i = 0; i < str.length(); ++i) {
@@ -24,7 +24,8 @@ Request::Request()
       _statusCode(200), 
       _contentLength(0), 
       _bodyBytesRead(0),
-      _chunkSize(0) {
+      _chunkSize(0),
+      _maxBodySize(1048576) {
 }
 
 Request::Request(const Request& src) {
@@ -48,6 +49,7 @@ Request& Request::operator=(const Request& rhs) {
         this->_contentLength = rhs._contentLength;
         this->_bodyBytesRead = rhs._bodyBytesRead;
         this->_chunkSize = rhs._chunkSize;
+        this->_maxBodySize = rhs._maxBodySize;
     }
     return *this;
 }
@@ -94,6 +96,14 @@ std::string Request::getHeader(const std::string& key) const {
 
 std::map<std::string, std::string> Request::getHeaders() const {
     return _headers;
+}
+
+size_t Request::getMaxBodySize() const {
+    return _maxBodySize;
+}
+
+void Request::setMaxBodySize(size_t size) {
+    _maxBodySize = size;
 }
 
 void Request::feed(const std::string& chunk) {
@@ -224,6 +234,12 @@ void Request::parseHeaders() {
         if (pos == 0) {
             _rawBuffer.erase(0, 2);
 
+			if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
+				_statusCode = 400;
+				_state = STATE_ERROR;
+				return ;
+			}
+
             std::string te = getHeader("Transfer-Encoding");
             std::string cl = getHeader("Content-Length");
 
@@ -237,7 +253,13 @@ void Request::parseHeaders() {
                 _state = STATE_CHUNKED_SIZE;
             } else if (!cl.empty()) {
                 _contentLength = std::strtoul(cl.c_str(), NULL, 10);
-                _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
+
+                if (_contentLength > _maxBodySize) {
+                    _statusCode = 413;
+                    _state = STATE_ERROR;
+                } else {
+                    _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
+                }
             } else {
                 _state = STATE_COMPLETE;
             }
@@ -338,6 +360,12 @@ void Request::parseChunkedSize() {
 
     _chunkSize = std::strtol(hexStr.c_str(), NULL, 16);
 
+    if (_body.length() + _chunkSize > _maxBodySize) {
+        _statusCode = 413;
+        _state = STATE_ERROR;
+		return ;
+    }
+
     if (_chunkSize == 0) {
         _contentLength = _body.length();
         _state = STATE_COMPLETE;
@@ -358,4 +386,21 @@ void Request::parseChunkedData() {
     _body += _rawBuffer.substr(0, _chunkSize);
     _rawBuffer.erase(0, _chunkSize + 2);
     _state = STATE_CHUNKED_SIZE;
+}
+
+void Request::reset() {
+    _state = STATE_REQUEST_LINE;
+    _statusCode = 200;
+    _contentLength = 0;
+    _bodyBytesRead = 0;
+    _chunkSize = 0;
+    
+    _rawBuffer.clear();
+    _method.clear();
+    _uri.clear();
+    _path.clear();
+    _queryString.clear();
+    _version.clear();
+    _headers.clear();
+    _body.clear();
 }

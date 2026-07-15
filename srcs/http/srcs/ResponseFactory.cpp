@@ -1,4 +1,7 @@
 #include "../includes/ResponseFactory.hpp"
+#include <csignal>
+#include <cstdlib>
+#include <fstream>
 #include <sstream>
 #include <dirent.h>
 
@@ -79,4 +82,55 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     res.setHeader("Content-Type", "text/html");
     
     return res;
+}
+
+HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body) {
+    HttpResponse res;
+
+    std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
+    
+    if (!file.is_open()) {
+        return ResponseFactory::buildErrorResponse(500);
+    }
+
+    file.write(body.c_str(), body.length());
+    file.close();
+
+    res.setStatus(200);
+    res.setHeader("Content-Type", "text/html");
+
+    std::ostringstream html;
+
+    html << "<html><body><h1>201 Created</h1><p>File successfully uploaded.</p></body></html>";
+    res.setBody(html.str());
+
+    return res;
+}
+
+HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
+    HttpResponse res;
+	if (::access(filepath.c_str(), W_OK) != 0) {
+		return ResponseFactory::buildErrorResponse(403);
+	}
+
+	pid_t pid = fork();
+	if (pid < 0) {
+		return ResponseFactory::buildErrorResponse(500);
+	} else if (pid == 0) {
+		char* args[] = {
+			(char*)"/bin/rm", (char*) "-f", (char*)filepath.c_str(), NULL
+		};
+		::execve("/bin/rm", args, NULL);
+		exit(1);
+	} else {
+		int status;
+		waitpid(pid, &status, 0);
+		if (WIFEXITED(status) && WEXITSTATUS(status) == 0){
+			res.setStatus(204);
+			res.setBody("");
+			return res;
+		} else {
+			return ResponseFactory::buildErrorResponse(500);
+		}
+	}
 }

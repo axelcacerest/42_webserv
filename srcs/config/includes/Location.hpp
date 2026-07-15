@@ -49,6 +49,10 @@ class   Location
                 void    setDefaultSize(void);
                 void    printMethods(void) const;
                 void    print(void);
+                bool    isMethodAllowed(const std::string& method) const;
+                bool    isRedirect() const;
+                bool    isCgi() const;
+                bool    hasUpload() const;
 };
 
 #endif

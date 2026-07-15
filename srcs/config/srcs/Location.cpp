@@ -242,3 +242,27 @@ void  Location::print(void)
   std::cout << "Methods: " << std::endl;
   printMethods();
 }
+
+bool Location::isMethodAllowed(const std::string& method) const {
+	for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it) {
+		if (*it == method) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Location::isRedirect() const {
+	if (!_ret_target.empty() && _ret_code != 0) {
+		return true;
+	}
+	return false;
+}
+
+bool Location::isCgi() const {
+	return !_cgi_ext.empty();
+}
+
+bool Location::hasUpload() const {
+	return !_upload_dir.empty();
+}
