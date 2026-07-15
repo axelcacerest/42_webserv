@@ -2,6 +2,7 @@
 #define RESPONSE_FACTORY_HPP
 
 #include "HttpResponse.hpp"
+#include <sys/wait.h>
 
 class ResponseFactory {
 public:
