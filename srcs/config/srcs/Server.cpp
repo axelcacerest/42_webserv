@@ -3,8 +3,6 @@
 Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(0),
                   _index(""), _server_name("")
 {
-  //MAKE SURE TO CHECK WHAT SHOULD BE THE DEFAULT VALUES FOR EACH,
-  //AND THEN INITIALIZE THE REST.
 }
 
 Server::Server(const Server &copy)
@@ -32,12 +30,10 @@ Server  &Server::operator=(const Server &copy)
 
 Server::~Server()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 void  Server::setErrorPages(std::string value, int error_code)
 {
-  //DO ANY MORE CHECKS NEED TO BE DONE FOR THE ERROR PATH?
   if (_error_pages.find(error_code) != _error_pages.end())
     throw ConfigException("Duplicated error code");
   if (value == ";" || value == "{" || value == "}")
@@ -61,7 +57,6 @@ std::string Server::getErrorPage(int error_code) const
 
 void  Server::setMaxSize(std::string value)
 {
-  //ADD MORE ERROR MESSAGES?
   if (_max_size != 0)
     throw ConfigException("Duplicated client_max_size directive");
   char  last = value[value.size() - 1];
@@ -81,6 +76,8 @@ void  Server::setMaxSize(std::string value)
       _max_size = _max_size * 1024 * 1024;
     else if (last == 'G')
       _max_size = _max_size * 1024 * 1024 * 1024;
+    if (_max_size <= 0)
+      throw ConfigException("Invalid client max size");
     return ;
   }
   else if (std::isdigit(last))
@@ -184,7 +181,11 @@ int Server::getListen(void) const
 
 void  Server::setLocation(Location &location)
 {
-  //CHECK THAT THEY'RE ADDED PROPERLY TO THE VECTOR.
+  for (size_t i = 0; i < _locations.size(); i++)
+  {
+    if (_locations[i].getLocPath() == location.getLocPath())
+      throw ConfigException("Duplicated location paths");
+  }
   _locations.push_back(location);
 }
 
