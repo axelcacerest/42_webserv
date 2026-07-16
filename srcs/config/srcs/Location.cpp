@@ -1,8 +1,8 @@
 #include "../includes/webserv.hpp"
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
-                      _autoindex(false), _upload_dir(""), _ret_code(0), _ret_target(""),
-                      _cgi_ext(""), _cgi_path("")
+                      _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
+		      _ret_target(""), _cgi_ext(""), _cgi_path("")
 {
 }
 
@@ -21,13 +21,13 @@ Location  &Location::operator=(const Location &copy)
     this->_root_dir = copy._root_dir;
     this->_index = copy._index;
     this->_autoindex = copy._autoindex;
+    this->_has_autoindex = copy._has_autoindex;
     this->_max_size = copy._max_size;
     this->_upload_dir = copy._upload_dir;
     this->_ret_code = copy._ret_code;
     this->_ret_target = copy._ret_target;
     this->_cgi_ext = copy._cgi_ext;
     this->_cgi_path = copy._cgi_path;
-    //METHODS IS AN ARRAY OF STRINGS, LIKELY HAVE TO ITERATE TO DEEP COPY.
     this->_methods = copy._methods;
   }
   return (*this);
@@ -35,7 +35,6 @@ Location  &Location::operator=(const Location &copy)
 
 Location::~Location()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 void  Location::setCgi(std::string path, std::string extension)
@@ -60,8 +59,6 @@ std::string Location::getCgiPath(void) const
 
 void  Location::setReturn(std::string value, int ret_code)
 {
-  if (ret_code != 0)
-    throw ConfigException("Duplicated return directive");
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _ret_code = ret_code;
@@ -94,15 +91,18 @@ std::string  Location::getUpload(void) const
 
 void  Location::setAutoindex(std::string value)
 {
-  //HAVE TO MAKE SURE DUPLICATED AUTOINDEX ARENT ACCEPTED.
+  if (_has_autoindex == true)
+    throw ConfigException("Duplicated autoindex directive");
   if (value == "off")
   {
     _autoindex = false;
+    _has_autoindex = true;
     return ;
   }
   else if (value == "on")
   {
     _autoindex = true;
+    _has_autoindex = true;
     return ;
   }
   else
@@ -116,8 +116,6 @@ bool  Location::getAutoindex(void) const
 
 void  Location::setMethod(std::string str)
 {
-  if (!_methods.empty())
-    throw ConfigException("Duplicated methods directive");
   if (str != "GET" && str != "POST" && str != "DELETE")
     throw ConfigException("Invalid method");
   for (std::vector<std::string>::iterator it = _methods.begin(); it != _methods.end(); ++it)
@@ -204,7 +202,6 @@ std::string Location::getLocRootDir(void) const
 
 void  Location::setLocPath(std::string value)
 {
-  //ADD DUPLICATE PATH CHECKS
   if (value == ";" || value == "{" || value == "}")
     throw ConfigException("Unexpected token found");
   _path = value;

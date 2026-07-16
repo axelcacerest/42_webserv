@@ -25,7 +25,6 @@ Parser  &Parser::operator=(const Parser &copy)
 
 Parser::~Parser()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 void  Parser::setTokenizer(std::ifstream &open_file)
@@ -35,7 +34,6 @@ void  Parser::setTokenizer(std::ifstream &open_file)
 
 void  Parser::createServers(void)
 {
-  //DOES THIS RETURN ONLY ONE SERVER OR ALL OF THEM?
   _servers = _tokenizer.parseServers();
 }
 
