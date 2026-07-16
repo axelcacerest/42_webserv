@@ -1,6 +1,7 @@
 #include "Router.hpp"
 #include "http.hpp"
 #include <cstddef>
+#include <fcntl.h>
 #include <sstream>
 #include <string>
 #include <sys/stat.h>
@@ -89,7 +90,7 @@ HandlerResult Router::route(const Request &request,
       reminder.erase(0, 1);
     }
 
-    // if the client sends POST to "/upload/", without an specific name
+    // if the client sends POST to "/upload/", without a specific name
     if (reminder.empty()) {
       result.type = HandlerResult::ERROR_PAGE;
       result.error_code = 400; // Bad request.
@@ -113,6 +114,30 @@ HandlerResult Router::route(const Request &request,
     result.error_code = 400;
     return result;
   }
+  
+  // this validation is to prevent client to accessing shadow file
+  if (fs_path.length() >= 8 && fd_path.substr(fs_path.length() - 8) == ".deleted") {
+	result_type = HandlerResult::ERROR_PAGE;
+	result.error_code = 403;
+	return result;
+  }
+
+  // check shadow file
+  struct stat shadow_st;
+  std::string shadow_path = fs_path + ".deleted";
+	if (stat(shadow_path.c_str(), &shadow_st) == 0 && S_ISREG(shadow_st.st_mode) && shadow_st.st_size > 0) {
+		char status = '0';
+		int fd = open(shadow_path.c_str(), O_RDONLY);
+		if (fd != -1) {
+			read(fd, &status, 1);
+			close(fd);
+			if (status == '1') {
+				result.type = HandlerResult::ERROR_PAGE;
+				result.error_code = 404;
+				return result;
+			}
+		}
+	}
 
   // Step 7: Check stat() and access()
   struct stat st;
