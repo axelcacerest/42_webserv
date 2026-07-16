@@ -96,15 +96,15 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
 
     file.write(body.c_str(), body.length());
     file.close();
+	
 	//this block is to restart the status of a file taht was deleted 
 	std::string shadow_path = filepath + ".deleted";
 	if (::access(shadow_path.c_str(), F_OK) == 0) {
 		std::ofstream shadow(shadow_path.c_str(), std::ios::out | std::ios::trunc);
-	}
-	std::ofstream shadow(shadow_path.c_str(), std::ios::out | std::ios::trunc);
-	if (shadow.is_open()) {
-		shadow << "0";
-		shadow.close();
+		if (shadow.is_open()) {
+			shadow << "0";
+			shadow.close();
+		}
 	}
 
     res.setStatus(200);
