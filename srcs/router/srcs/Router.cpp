@@ -43,6 +43,13 @@ HandlerResult Router::route(const Request &request,
                             const Server &config) const {
   HandlerResult result;
 
+  const std::string& reqPath = request.getPath();
+  if (reqPath.length() >= 8 && reqPath.substr(reqPath.length() - 8) == ".deleted") {
+      result.type = HandlerResult::ERROR_PAGE;
+      result.error_code = 403;
+      return result;
+  }
+
   // Step 1: Match Location
   const Location *loc = config.matchLocation(request.getPath());
   if (!loc) {
