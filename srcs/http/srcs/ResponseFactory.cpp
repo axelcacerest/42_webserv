@@ -2,6 +2,7 @@
 #include <csignal>
 #include <cstdlib>
 #include <fstream>
+#include <ostream>
 #include <sstream>
 #include <dirent.h>
 
@@ -95,6 +96,13 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
 
     file.write(body.c_str(), body.length());
     file.close();
+	//this block is to restart the status of a file taht was deleted 
+	std::string shadow_path = filepath + ".deleted";
+	std::ofstream shadow(shadow_path.c_str(), std::ios::out | std::ios::trunc);
+	if (shadow.is_open()) {
+		shadow << "0";
+		shadow.close();
+	}
 
     res.setStatus(200);
     res.setHeader("Content-Type", "text/html");
@@ -112,25 +120,20 @@ HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
 	if (::access(filepath.c_str(), W_OK) != 0) {
 		return ResponseFactory::buildErrorResponse(403);
 	}
-
-	pid_t pid = fork();
-	if (pid < 0) {
-		return ResponseFactory::buildErrorResponse(500);
-	} else if (pid == 0) {
-		char* args[] = {
-			(char*)"/bin/rm", (char*) "-f", (char*)filepath.c_str(), NULL
-		};
-		::execve("/bin/rm", args, NULL);
-		exit(1);
-	} else {
-		int status;
-		waitpid(pid, &status, 0);
-		if (WIFEXITED(status) && WEXITSTATUS(status) == 0){
-			res.setStatus(204);
-			res.setBody("");
-			return res;
-		} else {
-			return ResponseFactory::buildErrorResponse(500);
-		}
+	// truncate the original file;
+	int fd = open(filepath.c_str(), O_WRONLY | O_TRUNC);
+	if (fd != -1) {
+		close(fd);
 	}
+	// write "1" (deleted status) into shadow file;
+	std::string shadow_path = filepath + ".deleted";
+	std::ofstream shadow(shadow_path.c_str(), std::ios::out | std::ios::trunc);
+	if (shadow.is_open()) {
+		shadow << "1";
+		shadow.close();
+	}
+	
+	res.setStatus(204);
+	res.setBody("");
+	return res;
 }

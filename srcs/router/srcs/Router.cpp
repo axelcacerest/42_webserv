@@ -116,8 +116,8 @@ HandlerResult Router::route(const Request &request,
   }
   
   // this validation is to prevent client to accessing shadow file
-  if (fs_path.length() >= 8 && fd_path.substr(fs_path.length() - 8) == ".deleted") {
-	result_type = HandlerResult::ERROR_PAGE;
+  if (fs_path.length() >= 8 && fs_path.substr(fs_path.length() - 8) == ".deleted") {
+	result.type = HandlerResult::ERROR_PAGE;
 	result.error_code = 403;
 	return result;
   }
