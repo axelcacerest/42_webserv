@@ -241,6 +241,9 @@ void  Location::print(void)
 }
 
 bool Location::isMethodAllowed(const std::string& method) const {
+	if (method.empty()) {
+		return true;
+	}
 	for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it) {
 		if (*it == method) {
 			return true;
