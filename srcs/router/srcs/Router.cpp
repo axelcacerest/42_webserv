@@ -50,29 +50,29 @@ HandlerResult Router::route(const Request &request,
     return result;
   }
 
+  // Step 2: Check redirect
+  if (loc->isRedirect()) {
+    result.type = HandlerResult::REDIRECT;
+    result.redirect_code = loc->getReturnCode();
+    result.redirect_url = loc->getReturnTarget();
+    return result;
+  }
+
   result.location = loc;
-  // Step 2: Check method allowed
+  // Step 3: Check method allowed
   if (!loc->isMethodAllowed(request.getMethod())) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = 405;
     return result;
   }
 
-  // Step 3: Check client_max_body_size
+  // Step 4: Check client_max_body_size
   size_t maxBody = loc->getLocMaxSize() > 0
                        ? loc->getLocMaxSize()
                        : config.getMaxSize();
   if (request.getBody().length() > maxBody) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = 413;
-    return result;
-  }
-
-  // Step 4: Check redirect
-  if (loc->isRedirect()) {
-    result.type = HandlerResult::REDIRECT;
-    result.redirect_code = loc->getReturnCode();
-    result.redirect_url = loc->getReturnTarget();
     return result;
   }
 
