@@ -30,12 +30,10 @@ Tokenizer  &Tokenizer::operator=(const Tokenizer &copy)
 
 Tokenizer::~Tokenizer()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 void  Tokenizer::tokenizeWords(int *pos)
 {
-  //FOR WORD TOKENIZATION. TEST EXTENSIVELY.
   int start = *pos;
 
   while (_saved_file[*pos])
@@ -46,15 +44,13 @@ void  Tokenizer::tokenizeWords(int *pos)
     else
       (*pos)++;
   }
-  _tokens.push_back(Token(_saved_file.substr(start, *pos - start), Token::WORD));
+  _tokens.push_back(Token(_saved_file.substr(start, *pos - start)));
 }
 
 void  Tokenizer::tokenize(void)
 {
   int pos = 0;
 
-  //CODE CAN LIKELY BE SIMPLIFIED, LOOK CLEANER, CHECK/RECHECK/ETC.
-  //MIGHT MODIFY IT TO SKIP COMMENTS, BUT NOT TOO SURE HOW.
   while (_saved_file[pos])
   {
     while (std::isspace(_saved_file[pos]) && _saved_file[pos])
@@ -63,17 +59,17 @@ void  Tokenizer::tokenize(void)
       break ;
     else if (_saved_file[pos] == '{')
     {
-      _tokens.push_back(Token("{", Token::BRACKET_R));
+      _tokens.push_back(Token("{"));
       pos++;
     }
     else if (_saved_file[pos] == '}')
     {
-      _tokens.push_back(Token("}", Token::BRACKET_L));
+      _tokens.push_back(Token("}"));
       pos++;
     }
     else if (_saved_file[pos] == ';')
     {
-      _tokens.push_back(Token(";", Token::SCOLON));
+      _tokens.push_back(Token(";"));
       pos++;
     }
     else
@@ -109,7 +105,6 @@ void  Tokenizer::expect(std::string str)
 
 void  Tokenizer::parseErrorPage(Server &server)
 {
-  //DUPLICATED ERROR CODES SHOULD BE REJECTED.
   std::string number;
   int error_code = 0;
 
@@ -191,6 +186,8 @@ void  Tokenizer::parseReturn(Location &location)
   int ret_code = 0;
 
   _curr++;
+  if (location.getReturnCode() != 0 || location.getReturnTarget() != "")
+    throw ConfigException("Duplicated return directive");
   number = current().getValue();
   if (!isNumber(number))
     throw ConfigException("Invalid return code");
@@ -230,6 +227,8 @@ void  Tokenizer::parseLocMaxSize(Location &location)
 void  Tokenizer::parseMethods(Location &location)
 {
   _curr++;
+  if (!location.getMethods().empty())
+    throw ConfigException("Duplicated methods directive");
   if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}")
     throw ConfigException("Unexpected token found");
   while (_curr < _tokens.size() && current().getValue() != ";")
@@ -260,8 +259,6 @@ void  Tokenizer::parseLocRootDir(Location &location)
 
 void  Tokenizer::parseLocPath(Location &location)
 {
-  //NO LOCATION SHOULD HAVE A REPEATED LOCATION PATH.
-  //MAKE SURE NOTHING IS SKIPPED OR BROKEN.
   location.setLocPath(current().getValue());
   _curr++;
 }
@@ -280,7 +277,6 @@ Location  Tokenizer::parseLocations(void)
   expect("{");
   while (_curr < _tokens.size() && current().getValue() != "}")
   {
-    //HERE WE CHECK EACH VALUE OF THE LOCATION AND CALL THE SETTERS.
     if (current().getValue() == "root")
       parseLocRootDir(location);
     else if (current().getValue() == "index")
