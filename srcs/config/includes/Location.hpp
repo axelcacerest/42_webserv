@@ -7,19 +7,17 @@
 class   Location
 {
         private:
-                //HERE WE HAVE ALL OF THE NEEDED VALUES OF A LOCATION BLOCK.
-                //UNSURE WHICH VALUES ARE SHARED WITH SERVER BLOCKS.
                 std::string     _path;
                 std::string     _root_dir;
                 int             _max_size;
                 std::string     _index;
                 bool            _autoindex;
+                bool            _has_autoindex;
                 std::string     _upload_dir;
                 int             _ret_code;
                 std::string     _ret_target;
                 std::string     _cgi_ext;
                 std::string     _cgi_path;
-                //HERE EACH MEMBER OF METHODS IS ONE OF THESE, GET, POST, DELETE, EACH A STRING LITERAL.
                 std::vector<std::string>        _methods;
         public:
                 Location();
