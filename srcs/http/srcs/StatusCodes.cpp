@@ -25,7 +25,10 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[500] = "Internal Server Error";
     codes[501] = "Not Implemented";
     codes[505] = "HTTP Version Not Supported";
-    
+    codes[408] = "Request Timeout";
+	codes[502] = "Bad Gateway";
+	codes[503] = "Service Unavailable";
+	codes[504] = "Gateway Timeout";
     return codes;
 }
 
