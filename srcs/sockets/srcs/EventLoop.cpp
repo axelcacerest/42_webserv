@@ -12,14 +12,17 @@ EventLoop::EventLoop(std::vector<Server*> servers)
       running(false) {}
 
 EventLoop::~EventLoop() {
+	std::set<Connection*> deleted_conns;
     std::map<int, Connection *>::iterator it = _connections.begin();
+    
     for (; it != _connections.end(); ++it) {
-        if (it->first == it->second->getFd()) {
+        if (deleted_conns.find(it->second) == deleted_conns.end()) {
             int cgi_pid = it->second->getCgiPid();
             if (cgi_pid != -1) {
                 ::kill(cgi_pid, SIGKILL);
                 ::waitpid(cgi_pid, NULL, 0);
             }
+            deleted_conns.insert(it->second);
             delete it->second;
         }
     }
@@ -83,6 +86,9 @@ void EventLoop::waitConnections() {
 }
 
 bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t events) {
+    int old_read_fd = conn->getCgiReadFd();
+    int old_write_fd = conn->getCgiWriteFd();
+
     if ((events & EPOLLERR) || (events & EPOLLHUP)) {
         if (current_fd == conn->getCgiWriteFd()) {
             ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, current_fd, NULL);
@@ -104,6 +110,16 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
             return false;
         }
     }
+
+    if (old_read_fd != -1 && conn->getCgiReadFd() == -1) {
+        ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, old_read_fd, NULL);
+        _connections.erase(old_read_fd);
+    }
+    if (old_write_fd != -1 && conn->getCgiWriteFd() == -1) {
+        ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, old_write_fd, NULL);
+        _connections.erase(old_write_fd);
+    }
+
     if (conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
         _ev.events = EPOLLIN;
         _ev.data.fd = current_fd;
@@ -256,8 +272,20 @@ void EventLoop::checkTimeOuts() {
 			continue;
 		if (i->first == i->second->getFd()) {
 			if (i->second->isCgiActive() && i->second->isCgiTimedOut(new_time)) {
+				int old_read_fd = i->second->getCgiReadFd();
+				int old_write_fd = i->second->getCgiWriteFd();
+				
 				i->second->handleCgiTimedOut();
 				registerResponseReady(i->second);
+
+				if (old_read_fd != -1) {
+					::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, old_read_fd, NULL);
+					_connections.erase(old_read_fd);
+				}
+				if (old_write_fd != -1) {
+					::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, old_write_fd, NULL);
+					_connections.erase(old_write_fd);
+				}
 			} else if (i->second->isIdleTimedOut(new_time)) {
                 std::cout << "Client " << i->second->getFd() << " idle timeout." << std::endl;
 				if (i->second->isRequestCompleted() == false) {
