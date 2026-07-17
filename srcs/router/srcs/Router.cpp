@@ -146,22 +146,20 @@ HandlerResult Router::route(const Request &request,
 
 	if (!indexFile.empty()){
 		std::string indexPath = fs_path;
-		if (indexPath[indexPath.length()] - 1 != '/') {
+		if (indexPath[indexPath.length() - 1] != '/') {
 			indexPath += "/";
 		}
 		indexPath += indexFile;
-	}
-
-      struct stat index_st;
-      if (stat(indexPath.c_str(), &index_st) == 0 &&
-          S_ISREG(index_st.st_mode)) {
-        if (access(indexPath.c_str(), R_OK) == 0) {
-          result.type = HandlerResult::STATIC_FILE;
-          result.filesystem_path = indexPath;
-          return result;
-        }
-      }
-    }
+    	struct stat index_st;
+    	if (stat(indexPath.c_str(), &index_st) == 0 &&
+        	S_ISREG(index_st.st_mode)) {
+  	    	if (access(indexPath.c_str(), R_OK) == 0) {
+        		result.type = HandlerResult::STATIC_FILE;
+        		result.filesystem_path = indexPath;
+        		return result;
+   	    	}
+  		}
+ 	}
     //    c. Check autoindex (if on, return DIRECTORY_LISTING)
     if (loc->getAutoindex()) {
       result.type = HandlerResult::DIRECTORY_LISTING;
