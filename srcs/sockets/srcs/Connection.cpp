@@ -124,7 +124,9 @@ bool Connection::handleRead(int fd) {
     if (_cgi.getHasError()) {
       _cgi.reap(false);
       _cgi.closeStdout();
+      _cgi.closeStdin();
       _cgi_pipes.outRead = -1;
+      _cgi_pipes.inWrite = -1;
       _cgi_active = false;
       _res = ResponseFactory::buildErrorResponse(502, _config);
       return true;
@@ -133,6 +135,8 @@ bool Connection::handleRead(int fd) {
       _cgi.reap(false);
       _res = _cgi.buildResponse();
       _cgi.closeStdout();
+      _cgi.closeStdin();
+      _cgi_pipes.inWrite = -1;
       _cgi_pipes.outRead = -1;
       _cgi_active = false;
     }
@@ -197,7 +201,7 @@ void Connection::handleCgiTimedOut() {
 }
 
 bool Connection::isIdleTimedOut(time_t now) const {
-  return (now - _last_activity > 30);
+  return (now - _last_activity > IDLE_TIMEOUT_S);
 }
 
 void Connection::handleIdleTimedOut() {
