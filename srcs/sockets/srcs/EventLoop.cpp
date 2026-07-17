@@ -69,6 +69,10 @@ void EventLoop::init() {
             delete listener;
         }
     }
+
+	if (_listeners.empty() == true) {
+		throw std::runtime_error("No listeners.");
+	}
 }
 
 void EventLoop::waitConnections() {
