@@ -1,7 +1,7 @@
 #include "../includes/webserv.hpp"
 
 Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(0),
-                  _index(""), _server_name("")
+                  _index(""), _server_name(""), _idle_timeout(0), _cgi_timeout(0)
 {
 }
 
@@ -9,8 +9,6 @@ Server::Server(const Server &copy)
 {
   *this = copy;
 }
-
-//SAME THING AS OTHERS, MAKE SURE EVERYTHING IS COPIED PROPERLY.
 
 Server  &Server::operator=(const Server &copy)
 {
@@ -24,6 +22,8 @@ Server  &Server::operator=(const Server &copy)
     this->_root_dir = copy._root_dir;
     this->_locations = copy._locations;
     this->_error_pages = copy._error_pages;
+    this->_idle_timeout = copy._idle_timeout;
+    this->_cgi_timeout = copy._cgi_timeout;
   }
   return (*this);
 }
@@ -53,6 +53,38 @@ std::string Server::getErrorPage(int error_code) const
   if (it == _error_pages.end())
     return ("");
   return (it->second);
+}
+
+void  Server::setCGITimeout(std::string value)
+{
+  if (_cgi_timeout != 0)
+    throw ConfigException("Duplicated cgi_timeout directive");
+  if (!isNumber(value))
+    throw ConfigException("Invalid cgi_timeout value");
+  _cgi_timeout = std::atol(value.c_str());
+  if (_cgi_timeout <= 0)
+    throw ConfigException("Invalid cgi_timeout value");
+}
+
+long  Server::getCGITimeout(void) const
+{
+  return (_cgi_timeout);
+}
+
+void  Server::setIdleTimeout(std::string value)
+{
+  if (_idle_timeout != 0)
+    throw ConfigException("Duplicated idle_timeout directive");
+  if (!isNumber(value))
+    throw ConfigException("Invalid idle_timeout value");
+  _idle_timeout = std::atol(value.c_str());
+  if (_idle_timeout <= 0)
+    throw ConfigException("Invalid idle_timeout value");
+}
+
+long  Server::getIdleTimeout(void) const
+{
+  return (_idle_timeout);
 }
 
 void  Server::setMaxSize(std::string value)
@@ -189,6 +221,18 @@ void  Server::setLocation(Location &location)
   _locations.push_back(location);
 }
 
+void  Server::setDefaultCGITimeout(void)
+{
+  if (_cgi_timeout == 0)
+    _cgi_timeout = 5;
+}
+
+void  Server::setDefaultIdleTimeout(void)
+{
+  if (_idle_timeout == 0)
+    _idle_timeout = 10;
+}
+
 void  Server::setDefaultSize(void)
 {
   if (_max_size == 0)
@@ -212,6 +256,8 @@ void  Server::print(void)
   std::cout << "Max size: " << _max_size << std::endl;
   std::cout << "Root dir: " << _root_dir << std::endl;
   std::cout << "Index: " << _index << std::endl;
+  std::cout << "Idle timeout: " << _idle_timeout << std::endl;
+  std::cout << "CGI timeout: " << _cgi_timeout << std::endl;
   std::cout << "Printing error pages: " << std::endl;
   printErrors();
   for (size_t i = 0; i < _locations.size(); i++)

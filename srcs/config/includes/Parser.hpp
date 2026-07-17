@@ -18,7 +18,7 @@ class   Parser
         private:
                 std::vector<Server> _servers;
                 Tokenizer       _tokenizer;
-                size_t          _curr; //THIS ONE CAN BE USED TO ITERATE THROUGH SERVERS.
+                size_t          _curr;
         public:
                 Parser();
                 Parser(const Parser &copy);
