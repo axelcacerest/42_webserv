@@ -5,12 +5,22 @@
 #include <sstream>
 #include <dirent.h>
 
-HttpResponse ResponseFactory::buildErrorResponse(int code) {
+HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config) {
     HttpResponse res;
     res.setStatus(code);
     
-    // TODO: Later, check the ServerBlock configuration to see if there's a custom error page.
-    // For now, we generate a basic HTML error page dynamically.
+	if (config != NULL) {
+		std::string customPage = config->getErrorPage(code);
+		if (!customPage.empty()) {
+			std::string fullPath = config->getRootDir() + "/" + customPage;
+			if (res.setBodyFromFile(fullPath)) {
+				res.setHeader("Content-Type", "text/html");
+				res.setHeader("Connection", "close");
+				return res;
+			}
+		}
+	}
+
     std::ostringstream body;
     body << "<html><body><h1>" << code << " Error</h1></body></html>";
     

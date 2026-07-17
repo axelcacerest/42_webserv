@@ -2,11 +2,14 @@
 #define RESPONSE_FACTORY_HPP
 
 #include "HttpResponse.hpp"
+#include "Server.hpp"
 #include <sys/wait.h>
+
+class Server;
 
 class ResponseFactory {
 public:
-    static HttpResponse buildErrorResponse(int code);
+    static HttpResponse buildErrorResponse(int code, const Server* config = NULL);
     static HttpResponse buildRedirectResponse(int code, const std::string& url);
     static HttpResponse buildFileResponse(const std::string& filepath);
     static HttpResponse buildDirectoryListingResponse(const std::string& path, const std::string& uri);
