@@ -17,7 +17,7 @@ bool Connection::handleRequest(void) {
   _req.feed(std::string(buffer, bytes_read));
 
   if (_req.getState() == STATE_ERROR) {
-    _res = ResponseFactory::buildErrorResponse(_req.getStatusCode());
+    _res = ResponseFactory::buildErrorResponse(_req.getStatusCode(), _config);
   }
 
   if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
@@ -33,7 +33,7 @@ bool Connection::handleRequest(void) {
       // TODO: change 127.0.0.1 to actual client ip.
       _cgi_pipes = _cgi.start(scriptPath, CGI_PYTHON_PATH, env);
       if (_cgi_pipes.pid == -1) {
-        _res = ResponseFactory::buildErrorResponse(500);
+        _res = ResponseFactory::buildErrorResponse(500, _config);
       } else {
         _registered_fds.push_back(getCgiReadFd());
         _registered_fds.push_back(getCgiWriteFd());
@@ -55,7 +55,7 @@ bool Connection::handleRequest(void) {
       _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
     } else {
       _res = ResponseFactory::buildErrorResponse(res.error_code ? res.error_code
-                                                                : 500);
+                                                                : 500, _config);
     }
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
@@ -125,7 +125,7 @@ bool Connection::handleRead(int fd) {
       _cgi.closeStdout();
       _cgi_pipes.outRead = -1;
       _cgi_active = false;
-      _res = ResponseFactory::buildErrorResponse(502);
+      _res = ResponseFactory::buildErrorResponse(502, _config);
       return true;
     }
     if (_cgi.outputComplete() == true) {
@@ -192,7 +192,7 @@ void Connection::handleCgiTimedOut() {
   _cgi_pipes.inWrite = -1;
   _cgi_pipes.outRead = -1;
   _cgi_active = false;
-  _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT);
+  _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT, _config);
 }
 
 bool Connection::isIdleTimedOut(time_t now) const {
@@ -201,7 +201,7 @@ bool Connection::isIdleTimedOut(time_t now) const {
 
 void Connection::handleIdleTimedOut() {
   if (!isRequestCompleted()) {
-    _res = ResponseFactory::buildErrorResponse(408);
+    _res = ResponseFactory::buildErrorResponse(408, _config);
   }
 }
 
