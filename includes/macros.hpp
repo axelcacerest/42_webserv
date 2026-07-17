@@ -42,7 +42,7 @@
 #endif
 
 #ifndef IDLE_TIMEOUT_S
-#define IDLE_TIMEOUT_S 10
+#define IDLE_TIMEOUT_S 300
 #endif
 
 #ifndef STATUS_CODE_SERVER_TIMEOUT
