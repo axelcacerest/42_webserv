@@ -24,6 +24,8 @@ class	Tokenizer
 		void	expect(std::string str);
 		void	tokenizeWords(int *pos);
 		void	tokenize(void);
+		void	parseCGITimeout(Server &server);
+		void	parseIdleTimeout(Server &server);
 		void	parseErrorPage(Server &server);
 		void	parseMaxSize(Server &server);
 		void	parseName(Server &server);
@@ -31,6 +33,7 @@ class	Tokenizer
 		void	parseRootDir(Server &server);
 		void	parseListen(Server &server);
 		void	setServerDefaults(Server &server);
+		void	parseCGITimeout(Location &location);
 		void	parseCgi(Location &location);
 		void	parseReturn(Location &location);
 		void	parseUpload(Location &location);
