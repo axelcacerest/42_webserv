@@ -15,8 +15,6 @@ Tokenizer::Tokenizer(const Tokenizer &copy)
   *this = copy;
 }
 
-//MAKE SURE EVERYTHING WAS COPIED PROPERLY.
-
 Tokenizer  &Tokenizer::operator=(const Tokenizer &copy)
 {
   if (this != &copy)
@@ -105,8 +103,24 @@ Token &Tokenizer::current(void)
 void  Tokenizer::expect(std::string str)
 {
   if (current().getValue() != str)
-    throw ConfigException("Unexpected token found"); //LIKELY ADD THE VALUE OF THE TOKEN.
+    throw ConfigException("Unexpected token found");
   _curr++;
+}
+
+void  Tokenizer::parseCGITimeout(Server &server)
+{
+  _curr++;
+  server.setCGITimeout(current().getValue());
+  _curr++;
+  expect(";");
+}
+
+void  Tokenizer::parseIdleTimeout(Server &server)
+{
+  _curr++;
+  server.setIdleTimeout(current().getValue());
+  _curr++;
+  expect(";");
 }
 
 void  Tokenizer::parseErrorPage(Server &server)
@@ -170,6 +184,8 @@ void  Tokenizer::parseListen(Server &server)
 void  Tokenizer::setServerDefaults(Server &server)
 {
   server.setDefaultSize();
+  server.setDefaultCGITimeout();
+  server.setDefaultIdleTimeout();
 }
 
 void  Tokenizer::parseCgi(Location &location)
@@ -269,9 +285,17 @@ void  Tokenizer::parseLocPath(Location &location)
   _curr++;
 }
 
+void  Tokenizer::parseCGITimeout(Location &location)
+{
+  _curr++;
+  location.setCGITimeout(current().getValue());
+  _curr++;
+  expect(";");
+}
+
 void  Tokenizer::setLocationDefaults(Location &location)
 {
-  location.setDefaultSize();
+  location.setDefaultCGITimeout();
 }
 
 Location  Tokenizer::parseLocations(void)
@@ -299,8 +323,10 @@ Location  Tokenizer::parseLocations(void)
       parseReturn(location);
     else if (current().getValue() == "cgi_extension")
       parseCgi(location);
+    else if (current().getValue() == "cgi_timeout")
+      parseCGITimeout(location);
     else
-        throw ConfigException("Unexpected location value in config"); //LIKELY ADD VALUE TO EXCEPTION.
+        throw ConfigException("Unexpected location value in config");
   }
   expect("}");
   setLocationDefaults(location);
@@ -336,8 +362,12 @@ std::vector<Server> Tokenizer::parseServers(void)
         parseMaxSize(server);
       else if (current().getValue() == "error_page")
         parseErrorPage(server);
+      else if (current().getValue() == "idle_timeout")
+        parseIdleTimeout(server);
+      else if (current().getValue() == "cgi_timeout")
+	parseCGITimeout(server);
       else
-        throw ConfigException("Unexpected server value in config"); //LIKELY ADD VALUE TO EXCEPTION.
+        throw ConfigException("Unexpected server value in config");
     }
     expect("}");
     setServerDefaults(server);

@@ -9,9 +9,6 @@ Parser::Parser(const Parser &copy)
   *this = copy;
 }
 
-//THIS COPY CONSTRUCTOR MIGHT HAVE A FEW ISSUES, MAKE SURE TOKENIZER
-//IS COPIED PROPERLY, SERVERS WILL BE AN ARRAY, MAKE SURE EVERY VALUE GETS COPIED.
-
 Parser  &Parser::operator=(const Parser &copy)
 {
   if (this != &copy)

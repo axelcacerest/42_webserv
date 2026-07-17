@@ -11,8 +11,6 @@
 class   Server
 {
         private:
-                //HERE WE HAVE ALL OF THE NEEDED VALUES OF A SERVER BLOCK.
-                //UNSURE IF THE VALUES OF A LOCATION BLOCK CAN BE SHARED WITH THE SERVERS.
                 int             _listen;
                 std::string     _host;
                 std::string     _root_dir;
@@ -21,11 +19,17 @@ class   Server
                 std::string     _index;
                 std::map<int, std::string>      _error_pages;
                 std::string     _server_name;
+                long    _idle_timeout;
+                long    _cgi_timeout;
         public:
                 Server();
                 Server(const Server &copy);
                 Server &operator=(const Server &copy);
                 ~Server();
+                void    setCGITimeout(std::string value);
+                long    getCGITimeout(void) const;
+                void    setIdleTimeout(std::string value);
+                long    getIdleTimeout(void) const;
                 void    setErrorPages(std::string value, int error_code);
                 std::map<int, std::string>      getErrorPages(void) const;
                 std::string     getErrorPage(int error_code) const;
@@ -41,6 +45,8 @@ class   Server
                 int     getListen(void) const;
                 std::string    getHost(void) const;
                 void    setLocation(Location &location);
+                void    setDefaultCGITimeout(void);
+                void    setDefaultIdleTimeout(void);
                 void    setDefaultSize(void);
                 void    printErrors(void);
                 void    print(void);
