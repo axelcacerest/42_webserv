@@ -256,7 +256,13 @@ void EventLoop::checkTimeOuts() {
 				registerResponseReady(i->second);
 			} else if (i->second->isIdleTimedOut(new_time)) {
                 std::cout << "Client " << i->second->getFd() << " idle timeout." << std::endl;
-                connectionToClose(*(i->second));
+				if (i->second->isRequestCompleted() == false) {
+					i->second->handleIdleTimedOut();
+					registerResponseReady(i->second);
+				} else {
+					std::cerr << "closing the connection" << std::endl;
+					connectionToClose(*(i->second));
+				}
             }
 		}
 	}
