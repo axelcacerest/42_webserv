@@ -22,6 +22,7 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 	char cwd[4096];
 	if (getcwd(cwd, sizeof(cwd)) != NULL) {
 		root = std::string(cwd) + "/" + root;
+		std::cerr << root << std::endl;
 	}
   }
 
