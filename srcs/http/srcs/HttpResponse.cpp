@@ -2,6 +2,7 @@
 #include "../includes/StatusCodes.hpp"
 #include "../includes/MimeTypes.hpp"
 #include <cctype>
+#include <cstddef>
 #include <fstream>
 #include <map>
 #include <ostream>
@@ -78,6 +79,10 @@ const std::string& HttpResponse::serialize() {
         setHeader("Connection", "keep-alive");
     }
 
+	if (_headers.find("content-type") == _headers.end()) {
+		setHeader("Content-Type", "text/plain");
+	}
+
     if (_headers.find("date") == _headers.end()) {
         char dateBuffer[128];
         time_t now = time(NULL);
@@ -92,7 +97,17 @@ const std::string& HttpResponse::serialize() {
     response << "HTTP/1.1 " << _statusCode << " " << _reasonPhrase << "\r\n";
 
     for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
-        response << it->first << ": " << it->second << "\r\n";
+		std::string key = it->first;
+		bool capNext = true;
+		for (size_t i = 0; i < key.length(); i++) {
+			if (capNext && std::isalpha(key[i])) {
+				key[i] = std::toupper(key[i]);
+				capNext = false;
+			} else if (key[i] == '-') {
+				capNext = true;
+			}
+		}
+		response << it->first << ": " << it->second << "\r\n";
     }
 
     response << "\r\n";
