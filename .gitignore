@@ -6,3 +6,4 @@
 webserv
 .objs/
 *.o
+tests/

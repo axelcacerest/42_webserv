@@ -41,6 +41,10 @@
 #define CGI_TIMEOUT_S 5
 #endif
 
+#ifndef IDLE_TIMEOUT_S
+#define IDLE_TIMEOUT_S 10
+#endif
+
 #ifndef STATUS_CODE_SERVER_TIMEOUT
 #define STATUS_CODE_SERVER_TIMEOUT 504
 #endif
