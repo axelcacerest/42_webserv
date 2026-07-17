@@ -9,7 +9,7 @@ class   Location
         private:
                 std::string     _path;
                 std::string     _root_dir;
-                int             _max_size;
+                long            _max_size;
                 std::string     _index;
                 bool            _autoindex;
                 bool            _has_autoindex;

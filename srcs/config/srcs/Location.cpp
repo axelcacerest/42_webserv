@@ -214,8 +214,7 @@ std::string Location::getLocPath(void) const
 
 void  Location::setDefaultSize(void)
 {
-  if (_max_size == 0)
-    _max_size = (1024 * 1024);
+
 }
 
 void  Location::printMethods(void) const

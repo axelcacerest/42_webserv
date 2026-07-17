@@ -89,7 +89,8 @@ bool Connection::handleResponse(void) {
 Connection::Connection(int fd, Server const *config)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
       _config(config), _last_activity(time(NULL)) {
-  _registered_fds.push_back(_fd);
+	_req.setMaxBodySize(_config->getMaxSize());
+	_registered_fds.push_back(_fd);
 }
 
 Connection::~Connection() {}
@@ -214,4 +215,5 @@ void Connection::reset() {
   _cgi_active = false;
   _new_cgi_fds = false;
   _cgi = CgiHandler();
+  _req.setMaxBodySize(_config->getMaxSize());
 }
