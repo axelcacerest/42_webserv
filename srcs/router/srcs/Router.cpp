@@ -139,12 +139,18 @@ HandlerResult Router::route(const Request &request,
       return result;
     }
     //    b. Check index file (if exists, return STATIC_FILE)
-    if (!loc->getLocIndex().empty()) {
-      std::string indexPath = fs_path;
-      if (indexPath[indexPath.length() - 1] != '/') {
-        indexPath += "/";
-      }
-      indexPath += loc->getLocIndex();
+	std::string indexFile = loc->getLocIndex();
+    if (indexFile.empty()) {
+		indexFile = config.getIndex();
+	}
+
+	if (!indexFile.empty()){
+		std::string indexPath = fs_path;
+		if (indexPath[indexPath.length()] - 1 != '/') {
+			indexPath += "/";
+		}
+		indexPath += indexFile;
+	}
 
       struct stat index_st;
       if (stat(indexPath.c_str(), &index_st) == 0 &&
