@@ -22,7 +22,7 @@ public:
   void checkTimeOuts();
 
 private:
-  EventLoop(); // Ocultamos el constructor por defecto
+  EventLoop();
   EventLoop(EventLoop const &obj);
   EventLoop &operator=(EventLoop const &obj);
 
