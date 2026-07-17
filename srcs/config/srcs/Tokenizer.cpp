@@ -55,6 +55,12 @@ void  Tokenizer::tokenize(void)
   {
     while (std::isspace(_saved_file[pos]) && _saved_file[pos])
       pos++;
+	if (_saved_file[pos] == '#') {
+		while (_saved_file[pos] && _saved_file[pos] != '\n') {
+			pos++;
+			continue ;
+		}
+	}
     if (_saved_file[pos] == '\0')
       break ;
     else if (_saved_file[pos] == '{')
