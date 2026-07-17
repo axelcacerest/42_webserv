@@ -154,6 +154,11 @@ HandlerResult Router::route(const Request &request,
     	if (stat(indexPath.c_str(), &index_st) == 0 &&
         	S_ISREG(index_st.st_mode)) {
   	    	if (access(indexPath.c_str(), R_OK) == 0) {
+				if (request.getMethod() == "POST") {
+					result.type = HandlerResult::ERROR_PAGE;
+					result.error_code = 405;
+					return result;
+				}
         		result.type = HandlerResult::STATIC_FILE;
         		result.filesystem_path = indexPath;
         		return result;
