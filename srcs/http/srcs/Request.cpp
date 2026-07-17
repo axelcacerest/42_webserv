@@ -252,6 +252,13 @@ void Request::parseHeaders() {
             if (te == "chunked") {
                 _state = STATE_CHUNKED_SIZE;
             } else if (!cl.empty()) {
+				for (size_t i = 0; i < cl.length(); ++i) {
+					if (!std::isdigit(cl[i])) {
+						_statusCode = 400;
+						_state = STATE_ERROR;
+						return ;
+					}
+				}
                 _contentLength = std::strtoul(cl.c_str(), NULL, 10);
 
                 if (_contentLength > _maxBodySize) {
