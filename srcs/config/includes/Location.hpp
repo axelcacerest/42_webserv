@@ -18,12 +18,15 @@ class   Location
                 std::string     _ret_target;
                 std::string     _cgi_ext;
                 std::string     _cgi_path;
+                long            _cgi_timeout;
                 std::vector<std::string>        _methods;
         public:
                 Location();
                 Location(const Location &copy);
                 Location &operator=(const Location &copy);
                 ~Location();
+                void    setCGITimeout(std::string value);
+                long    getCGITimeout(void) const;
                 void    setCgi(std::string path, std::string extension);
                 std::string     getCgiExt(void) const;
                 std::string     getCgiPath(void) const;
@@ -44,7 +47,7 @@ class   Location
                 std::string     getLocRootDir(void) const;
                 void    setLocPath(std::string value);
                 std::string     getLocPath(void) const;
-                void    setDefaultSize(void);
+                void    setDefaultCGITimeout(void);
                 void    printMethods(void) const;
                 void    print(void);
                 bool    isMethodAllowed(const std::string& method) const;

@@ -2,7 +2,7 @@
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
-		      _ret_target(""), _cgi_ext(""), _cgi_path("")
+		      _ret_target(""), _cgi_ext(""), _cgi_path(""), _cgi_timeout(0)
 {
 }
 
@@ -10,8 +10,6 @@ Location::Location(const Location &copy)
 {
   *this = copy;
 }
-
-//REMEMBER TO MAKE SURE EVERY VARIABLE IS COPIED PROPERLY.
 
 Location  &Location::operator=(const Location &copy)
 {
@@ -28,6 +26,7 @@ Location  &Location::operator=(const Location &copy)
     this->_ret_target = copy._ret_target;
     this->_cgi_ext = copy._cgi_ext;
     this->_cgi_path = copy._cgi_path;
+    this->_cgi_timeout = copy._cgi_timeout;
     this->_methods = copy._methods;
   }
   return (*this);
@@ -35,6 +34,22 @@ Location  &Location::operator=(const Location &copy)
 
 Location::~Location()
 {
+}
+
+void  Location::setCGITimeout(std::string value)
+{
+  if (_cgi_timeout != 0)
+    throw ConfigException("Duplicated cgi_timeout directive");
+  if (!isNumber(value))
+    throw ConfigException("Invalid cgi_timeout value");
+  _cgi_timeout = std::atol(value.c_str());
+  if (_cgi_timeout <= 0)
+    throw ConfigException("Invalid cgi_timeout value");
+}
+
+long  Location::getCGITimeout(void) const
+{
+  return (_cgi_timeout);
 }
 
 void  Location::setCgi(std::string path, std::string extension)
@@ -212,9 +227,10 @@ std::string Location::getLocPath(void) const
   return (_path);
 }
 
-void  Location::setDefaultSize(void)
+void  Location::setDefaultCGITimeout(void)
 {
-
+  if (_cgi_timeout == 0)
+    _cgi_timeout = 5;
 }
 
 void  Location::printMethods(void) const
@@ -235,6 +251,7 @@ void  Location::print(void)
   std::cout << "Return target: " << _ret_target << std::endl;
   std::cout << "CGI extension: " << _cgi_ext << std::endl;
   std::cout << "CGI path: " << _cgi_path << std::endl;
+  std::cout << "CGI timeout: " << _cgi_timeout << std::endl;
   std::cout << "Methods: " << std::endl;
   printMethods();
 }

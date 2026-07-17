@@ -6,7 +6,6 @@ Token::Token(): _value("")
 
 Token::Token(std::string val)
 {
-  //ADD _POS AND _LINE IMPLEMENTATION IF I END UP ADDING THEM.
   _value = val;
 }
 
@@ -14,8 +13,6 @@ Token::Token(const Token &copy)
 {
   *this = copy;
 }
-
-//MAKE SURE THE COPY CONSTRUCTOR IS FULLY FUNCTIONAL.
 
 Token  &Token::operator=(const Token &copy)
 {
