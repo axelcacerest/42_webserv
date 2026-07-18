@@ -124,7 +124,7 @@ HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
 		return ResponseFactory::buildErrorResponse(403);
 	}
 
-	if (::unlink(filepath.c_str()) == 0) {
+	if (::remove(filepath.c_str()) == 0) {
 		res.setStatus(204);
 		res.setBody("");
 		return res;
