@@ -40,10 +40,10 @@ bool Connection::handleRequest(void) {
         _new_cgi_fds = true;
       }
     } else if (res.type == HandlerResult::STATIC_FILE) {
-      _res = ResponseFactory::buildFileResponse(res.filesystem_path);
+      _res = ResponseFactory::buildFileResponse(res.filesystem_path, _config);
     } else if (res.type == HandlerResult::DIRECTORY_LISTING) {
       _res = ResponseFactory::buildDirectoryListingResponse(res.filesystem_path,
-                                                            _req.getPath());
+                                                            _req.getPath(), _config);
     } else if (res.type == HandlerResult::REDIRECT) {
       _res = ResponseFactory::buildRedirectResponse(res.redirect_code,
                                                     res.redirect_url);
