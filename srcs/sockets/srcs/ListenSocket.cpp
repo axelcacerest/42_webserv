@@ -46,8 +46,6 @@ void ListenSocket::_getaddrinfo(void) {
     if (s != 0) {
         std::cerr << "getaddrinfo Error: " << ::gai_strerror(s) << std::endl;
         _address_info = NULL;
-    } else {
-        print_addrinfo(_address_info);
     }
 }
 
