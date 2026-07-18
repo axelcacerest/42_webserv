@@ -50,6 +50,12 @@ HandlerResult Router::route(const Request &request,
                             const Server &config) const {
   HandlerResult result;
 
+  const std::string& method = request.getMethod();
+  if (method != "GET" && method != "POST" && method != "DELETE") {
+	result.type = HandlerResult::ERROR_PAGE;
+	result.error_code = 501;
+	return result;
+  }
   // Step 1: Match Location
   const Location *loc = config.matchLocation(request.getPath());
   if (!loc) {
