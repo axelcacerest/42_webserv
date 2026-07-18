@@ -4,7 +4,6 @@
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
-#include <cstdio.h>
 
 HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config) {
     HttpResponse res;
