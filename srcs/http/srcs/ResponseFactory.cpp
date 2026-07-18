@@ -1,4 +1,4 @@
-#include "../includes/ResponseFactory.hpp"
+#include "ResponseFactory.hpp"
 #include <csignal>
 #include <cstdlib>
 #include <fstream>
@@ -106,7 +106,7 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
     file.write(body.c_str(), body.length());
     file.close();
 
-    res.setStatus(200);
+    res.setStatus(201);
     res.setHeader("Content-Type", "text/html");
 
     std::ostringstream html;
