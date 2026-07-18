@@ -4,6 +4,7 @@
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
+#include "../../router/includes/Router.hpp"
 
 HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config) {
     HttpResponse res;
@@ -12,15 +13,11 @@ HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config)
 	if (config != NULL) {
 		std::string customPage = config->getErrorPage(code);
 		if (!customPage.empty()) {
-			std::string pathsToTry[] = {
-				customPage, // Try relative to cwd first (e.g. www/errors/400.html)
-				config->getRootDir() + "/" + customPage, // Try relative to server root
-				"./www" + customPage, // Try relative to www (for /errors/404.html)
-				"./www/" + customPage
-			};
-			
-			for (int i = 0; i < 4; ++i) {
-				if (res.setBodyFromFile(pathsToTry[i])) {
+			const Location* loc = config->matchLocation(customPage);
+			if (loc != NULL) {
+				Router router;
+				std::string path = router.resolvePath(customPage, *loc, *config);
+				if (!path.empty() && res.setBodyFromFile(path)) {
 					res.setHeader("Content-Type", "text/html");
 					res.setHeader("Connection", "close");
 					return res;
