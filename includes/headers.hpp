@@ -24,6 +24,7 @@
 #include <sys/wait.h>
 #include <vector>
 #include <stdexcept>
+#include <unistd.h>
 
 
 bool set_fcntl(int fd);

@@ -211,7 +211,6 @@ void EventLoop::handleNewConnection(int server_fd) {
         std::cout << "epoll_ctl client error: " << ::strerror(errno)
                   << std::endl;
         delete new_connection;
-        ::close(client_fd);
         return;
     }
     _connections[client_fd] = new_connection;
@@ -242,8 +241,6 @@ void EventLoop::closeConnection() {
                 _connections.find(target_fd) != _connections.end() &&
                 _connections[target_fd] == current_conn) {
                 ::epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, target_fd, NULL);
-                if (target_fd == fd)
-                    ::close(target_fd);
                 _connections.erase(target_fd);
             }
         }

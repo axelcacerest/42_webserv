@@ -92,7 +92,12 @@ Connection::Connection(int fd, Server const *config, EventLoop *loop)
 	_registered_fds.push_back(_fd);
 }
 
-Connection::~Connection() {}
+Connection::~Connection() {
+  if (_fd != -1) {
+    ::close(_fd);
+    _fd = -1;
+  }
+}
 
 int Connection::getFd() const { return (_fd); }
 
