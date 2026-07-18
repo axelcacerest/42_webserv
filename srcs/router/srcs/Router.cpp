@@ -9,41 +9,54 @@
 
 std::string Router::resolvePath(const std::string &uri, const Location &loc,
                                 const Server &server) const {
-  // 1. Determine root (location root, fallback to server root)
-  std::string root = loc.getLocRootDir();
-  if (root.empty()) {
-    root = server.getRootDir();
-  }
-  if (root.empty()) {
-    root = "./";
-  }
 
-  if (!root.empty() && root[0] != '/') {
-	char cwd[4096];
-	if (getcwd(cwd, sizeof(cwd)) != NULL) {
-		root = std::string(cwd) + "/" + root;
+	// 1. Determine root (location root, fallback to server root)
+	bool isAlias = true;
+	std::string root = loc.getLocRootDir();
+	if (root.empty()) {
+		root = server.getRootDir();
 	}
-  }
 
-  // 2. Strip the matched location prefix from the URI
-  std::string locPath = loc.getLocPath();
-  std::string remainder = uri;
+	if (root.empty()) {
+		root = loc.getUpload();
+	}
 
-  if (uri.find(locPath) == 0) {
-    remainder = uri.substr(locPath.length());
-  }
-  // 3. Concatenate root + remainder
-  std::string rawPath = root + "/" + remainder;
-  // 4. Normalize the result and verify it doesn't escape the root (lexical
-  // check)
-  std::string finalPath = normalizePath(rawPath);
-  std::string normalizedRoot = normalizePath(root);
+	if (root.empty()) {
+		root = server.getRootDir();
+		isAlias = false;
+	}
 
-  if (finalPath.find(normalizedRoot) != 0) {
-    return "";
-  }
+	if (root.empty()) {
+		root = "./";
+		isAlias = false;
+	}
 
-  return finalPath;
+	if (!root.empty() && root[0] != '/') {
+		char cwd[4096];	
+		if (getcwd(cwd, sizeof(cwd)) != NULL) {
+			root = std::string(cwd) + "/" + root;
+		}
+	}
+
+	// 2. Strip the matched location prefix from the URI (only if alias is true)
+	std::string locPath = loc.getLocPath();
+	std::string remainder = uri;
+
+	if (isAlias && uri.find(locPath) == 0) {
+		remainder = uri.substr(locPath.length());
+	}
+	// 3. Concatenate root + remainder
+	std::string rawPath = root + "/" + remainder;
+	// 4. Normalize the result and verify it doesn't escape the root (lexical
+	// check)
+	std::string finalPath = normalizePath(rawPath);
+	std::string normalizedRoot = normalizePath(root);
+
+	if (finalPath.find(normalizedRoot) != 0) {
+		return "";
+	}
+
+	return finalPath;
 }
 
 HandlerResult Router::route(const Request &request,
