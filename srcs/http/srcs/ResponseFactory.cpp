@@ -13,6 +13,9 @@ HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config)
 	if (config != NULL) {
 		std::string customPage = config->getErrorPage(code);
 		if (!customPage.empty()) {
+			if (customPage[0] != '/') {
+				customPage = "/" + customPage;
+			}
 			const Location* loc = config->matchLocation(customPage);
 			if (loc != NULL) {
 				Router router;
