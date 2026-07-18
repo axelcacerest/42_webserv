@@ -49,11 +49,11 @@ HttpResponse ResponseFactory::buildRedirectResponse(int code, const std::string&
     return res;
 }
 
-HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
+HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath, const Server* config) {
     HttpResponse res;
 
     if (!res.setBodyFromFile(filepath)){
-        return buildErrorResponse(404);
+        return buildErrorResponse(404, config);
     }
 
     res.setStatus(200);
@@ -61,12 +61,12 @@ HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
     return res;
 }
 
-HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& path, const std::string& uri) {
+HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& path, const std::string& uri, const Server* config) {
     HttpResponse res;
     
     DIR* dir = opendir(path.c_str());
     if (!dir) {
-        return buildErrorResponse(404);
+        return buildErrorResponse(404, config);
     }
 
     dirent* entry;
