@@ -34,11 +34,12 @@ public:
   // handler decision.
   HandlerResult route(const Request &request, const Server &config) const;
 
-private:
   // Helper: Resolve a URI to a local filesystem path based on location
   // root/alias rules
   std::string resolvePath(const std::string &uri, const Location &loc,
                           const Server &server) const;
+                          
+private:
 };
 
 #endif
