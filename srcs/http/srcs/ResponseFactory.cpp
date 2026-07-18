@@ -12,11 +12,19 @@ HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config)
 	if (config != NULL) {
 		std::string customPage = config->getErrorPage(code);
 		if (!customPage.empty()) {
-			std::string fullPath = config->getRootDir() + "/" + customPage;
-			if (res.setBodyFromFile(fullPath)) {
-				res.setHeader("Content-Type", "text/html");
-				res.setHeader("Connection", "close");
-				return res;
+			std::string pathsToTry[] = {
+				customPage, // Try relative to cwd first (e.g. www/errors/400.html)
+				config->getRootDir() + "/" + customPage, // Try relative to server root
+				"./www" + customPage, // Try relative to www (for /errors/404.html)
+				"./www/" + customPage
+			};
+			
+			for (int i = 0; i < 4; ++i) {
+				if (res.setBodyFromFile(pathsToTry[i])) {
+					res.setHeader("Content-Type", "text/html");
+					res.setHeader("Connection", "close");
+					return res;
+				}
 			}
 		}
 	}
