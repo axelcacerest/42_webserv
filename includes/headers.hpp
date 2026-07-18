@@ -26,7 +26,6 @@
 #include <stdexcept>
 
 
-void print_addrinfo(const struct addrinfo *ai);
 bool set_fcntl(int fd);
 
 #endif

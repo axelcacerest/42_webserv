@@ -1,9 +1,10 @@
 #include "Connection.hpp"
+#include "EventLoop.hpp"
 #include "ResponseFactory.hpp"
 #include "Router.hpp"
 
 bool Connection::handleRequest(void) {
-  char buffer[RECV_CHUNK] = {0};
+  char buffer[RECV_CHUNK];
   int bytes_read = ::recv(_fd, buffer, sizeof(buffer), 0);
 
   if (bytes_read == -1) {
@@ -29,11 +30,9 @@ bool Connection::handleRequest(void) {
       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
           _req.getMethod(), _req.getPath(), scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
-          _config->getListen(), "127.0.0.1", scriptPath);
-      // TODO: change 127.0.0.1 to actual client ip.
-      _cgi_pipes = _cgi.start(scriptPath, CGI_PYTHON_PATH, env);
-      if (_cgi_pipes.pid == -1) {
-        _res = ResponseFactory::buildErrorResponse(500, _config);
+          _config->getListen(), SERVER_ADDRESS, scriptPath);
+      if (_cgi.start(scriptPath, CGI_PYTHON_PATH, env) == false) {
+        _res = ResponseFactory::buildErrorResponse(STATUS_CODE_INTERNAL_SERVER_ERROR, _config);
       } else {
         _registered_fds.push_back(getCgiReadFd());
         _registered_fds.push_back(getCgiWriteFd());
@@ -86,12 +85,9 @@ bool Connection::handleResponse(void) {
   return (true);
 }
 
-Connection::Connection(int fd, Server const *config)
+Connection::Connection(int fd, Server const *config, EventLoop *loop)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config), _last_activity(time(NULL)) {
-	_cgi_pipes.inWrite = -1;
-	_cgi_pipes.outRead = -1;
-	_cgi_pipes.pid = -1;
+      _config(config), _last_activity(time(NULL)), _loop(loop) {
 	_req.setMaxBodySize(_config->getMaxSize());
 	_registered_fds.push_back(_fd);
 }
@@ -99,10 +95,6 @@ Connection::Connection(int fd, Server const *config)
 Connection::~Connection() {}
 
 int Connection::getFd() const { return (_fd); }
-
-std::string Connection::getReadBuff(void) const { return (_read_buff); }
-
-std::string Connection::getWriteBuff(void) const { return (_write_buff); }
 
 size_t Connection::getWriteOffset(void) const { return (_write_offset); }
 
@@ -122,26 +114,15 @@ bool Connection::handleRead(int fd) {
 
   if (fd == _fd) {
     return handleRequest();
-  } else if (_cgi_active && fd == _cgi_pipes.outRead) {
+  } else if (_cgi_active == true && fd == getCgiReadFd()) {
     _cgi.onReadable();
-    if (_cgi.getHasError()) {
-      _cgi.reap(false);
-      _cgi.closeStdout();
-      _cgi.closeStdin();
-      _cgi_pipes.outRead = -1;
-      _cgi_pipes.inWrite = -1;
-      _cgi_active = false;
-      _res = ResponseFactory::buildErrorResponse(502, _config);
+    if (_cgi.getHasError() == true) {
+      handleCgiError();
       return true;
     }
     if (_cgi.outputComplete() == true) {
-      _cgi.reap(false);
+      clearCgi();
       _res = _cgi.buildResponse();
-      _cgi.closeStdout();
-      _cgi.closeStdin();
-      _cgi_pipes.inWrite = -1;
-      _cgi_pipes.outRead = -1;
-      _cgi_active = false;
     }
   }
   return true;
@@ -162,20 +143,20 @@ bool Connection::handleWrite(int fd) {
       return true;
     }
     return true;
-  } else if (_cgi_active && fd == _cgi_pipes.inWrite) {
+  } else if (_cgi_active == true && fd == getCgiWriteFd()) {
     const std::string &body = _req.getBody();
     _cgi.onWritable(body);
-    if (_cgi.isWriteComplete(body)) {
+    if (_cgi.isWriteComplete(body) == true) {
+      _loop->unregisterFd(getCgiWriteFd());
       _cgi.closeStdin();
-      _cgi_pipes.inWrite = -1;
     }
   }
   return true;
 }
 
-int Connection::getCgiReadFd() const { return _cgi_pipes.outRead; }
+int Connection::getCgiReadFd() const { return _cgi.getOutReadFd(); }
 
-int Connection::getCgiWriteFd() const { return _cgi_pipes.inWrite; }
+int Connection::getCgiWriteFd() const { return _cgi.getInWriteFd(); }
 
 bool Connection::hasNewCgiFds() const { return _new_cgi_fds; }
 
@@ -185,8 +166,6 @@ const std::vector<int> &Connection::getRegisteredFds() const {
   return (_registered_fds);
 }
 
-pid_t Connection::getCgiPid() const { return (_cgi.getPid()); }
-
 bool Connection::isCgiActive() const { return (_cgi_active); }
 
 bool Connection::isCgiTimedOut(time_t now) const {
@@ -194,12 +173,7 @@ bool Connection::isCgiTimedOut(time_t now) const {
 }
 
 void Connection::handleCgiTimedOut() {
-  _cgi.reap(true);
-  _cgi.closeStdin();
-  _cgi.closeStdout();
-  _cgi_pipes.inWrite = -1;
-  _cgi_pipes.outRead = -1;
-  _cgi_active = false;
+  clearCgi();
   _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT, _config);
 }
 
@@ -208,12 +182,11 @@ bool Connection::isIdleTimedOut(time_t now) const {
 }
 
 void Connection::handleIdleTimedOut() {
-  if (!isRequestCompleted()) {
-    _res = ResponseFactory::buildErrorResponse(408, _config);
-  }
+  _res = ResponseFactory::buildErrorResponse(408, _config);
 }
 
 void Connection::reset() {
+  _cgi.killCgi();
   _req.reset();
   _res = HttpResponse();
   _write_buff.clear();
@@ -221,9 +194,24 @@ void Connection::reset() {
   _last_activity = time(NULL);
   _cgi_active = false;
   _new_cgi_fds = false;
-  _cgi = CgiHandler();
-  _cgi_pipes.inWrite = -1;
-  _cgi_pipes.outRead = -1;
-  _cgi_pipes.pid = -1;
+  _cgi.reset();
   _req.setMaxBodySize(_config->getMaxSize());
+}
+
+void Connection::forceKillCgi() {
+  _cgi.killCgi();
+}
+
+void Connection::handleCgiError() {
+  clearCgi();
+  _res = ResponseFactory::buildErrorResponse(502, _config);
+}
+
+void Connection::clearCgi() {
+  _loop->unregisterFd(getCgiReadFd());
+  _loop->unregisterFd(getCgiWriteFd());
+  _cgi.killCgi();
+  _cgi.closeStdout();
+  _cgi.closeStdin();
+  _cgi_active = false;
 }
