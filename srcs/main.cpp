@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
         std::vector<Server>& servers = parser.getServers();
         for (size_t i = 0; i < servers.size(); ++i) {
             server_ptrs.push_back(&servers[i]);
+            std::cout << "Listening on http://" << servers[i].getHost() << ":" << servers[i].getListen() << std::endl;
         }
 
         EventLoop event_loop(server_ptrs);

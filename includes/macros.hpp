@@ -53,4 +53,40 @@
 #define CGI_MAX_OUTPUT 10485760 // 10 megabytes
 #endif
 
+#ifndef EPOLL_SIZE
+#define EPOLL_SIZE 10
+#endif
+
+#ifndef STATUS_CODE_OK
+#define STATUS_CODE_OK 200
+#endif
+
+#ifndef STATUS_CODE_REQUEST_TIMEOUT
+#define STATUS_CODE_REQUEST_TIMEOUT 408
+#endif
+
+#ifndef STATUS_CODE_INTERNAL_SERVER_ERROR
+#define STATUS_CODE_INTERNAL_SERVER_ERROR 500
+#endif
+
+#ifndef STATUS_CODE_BAD_GATEWAY
+#define STATUS_CODE_BAD_GATEWAY 502
+#endif
+
+#ifndef HTTP_VERSION
+#define HTTP_VERSION "HTTP/1.1"
+#endif
+
+#ifndef SERVER_SOFTWARE_VERSION
+#define SERVER_SOFTWARE_VERSION "webserv/1.0"
+#endif
+
+#ifndef CGI_VERSION
+#define CGI_VERSION "CGI/1.1"
+#endif
+
+#ifndef CGI_REDIRECT_STATUS
+#define CGI_REDIRECT_STATUS "200"
+#endif
+
 #endif
