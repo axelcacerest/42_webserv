@@ -119,28 +119,16 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
 
 HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
     HttpResponse res;
+
 	if (::access(filepath.c_str(), W_OK) != 0) {
 		return ResponseFactory::buildErrorResponse(403);
 	}
 
-	pid_t pid = fork();
-	if (pid < 0) {
-		return ResponseFactory::buildErrorResponse(500);
-	} else if (pid == 0) {
-		char* args[] = {
-			(char*)"/bin/rm", (char*) "-f", (char*)filepath.c_str(), NULL
-		};
-		::execve("/bin/rm", args, NULL);
-		exit(1);
+	if (::unlink(filepath.c_str()) == 0) {
+		res.setStatus(204);
+		res.setBody("");
+		return res;
 	} else {
-		int status;
-		waitpid(pid, &status, 0);
-		if (WIFEXITED(status) && WEXITSTATUS(status) == 0){
-			res.setStatus(204);
-			res.setBody("");
-			return res;
-		} else {
-			return ResponseFactory::buildErrorResponse(500);
-		}
+		return ResponseFactory::buildErrorResponse(500);
 	}
 }
