@@ -15,10 +15,6 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 	std::string root = loc.getLocRootDir();
 
 	if (root.empty()) {
-		root = loc.getUpload();
-	}
-
-	if (root.empty()) {
 		root = server.getRootDir();
 		isAlias = false;
 	}
