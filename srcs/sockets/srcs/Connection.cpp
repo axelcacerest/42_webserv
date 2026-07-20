@@ -15,7 +15,7 @@ bool Connection::handleRequest(void) {
     return (false);
   }
 
-  _req.feed(std::string(buffer, bytes_read));
+  _req.feed(std::string(buffer, bytes_read), _config);
 
   if (_req.getState() == STATE_ERROR) {
     _res = ResponseFactory::buildErrorResponse(_req.getStatusCode(), _config);
