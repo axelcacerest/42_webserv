@@ -57,6 +57,9 @@ void  Tokenizer::tokenize(void)
 		while (_saved_file[pos] && _saved_file[pos] != '\n') {
 			pos++;
 		}
+		if (_saved_file[pos] == '\n') {
+			pos++;
+		}
 		continue ;
 	}
     if (_saved_file[pos] == '\0')
