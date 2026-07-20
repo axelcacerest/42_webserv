@@ -214,6 +214,7 @@ HttpResponse CgiHandler::buildResponse() const {
         bodyPart = _output.substr(headerEnd + sepLen);
     } else {
         response.setStatus(STATUS_CODE_BAD_GATEWAY);
+		response.setHeader("Connection", "close");
         return response;
     }
 
