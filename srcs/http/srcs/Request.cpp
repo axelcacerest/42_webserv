@@ -131,7 +131,6 @@ void Request::feed(const std::string& chunk, const Server* config) {
                 processing = false;
             }
         }
-    _rawBuffer.clear();
     }
 }
 
