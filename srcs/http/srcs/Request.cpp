@@ -106,14 +106,14 @@ void Request::setMaxBodySize(size_t size) {
     _maxBodySize = size;
 }
 
-void Request::feed(const std::string& chunk) {
+void Request::feed(const std::string& chunk, const Server* config) {
     _rawBuffer += chunk;
     bool processing = true;
    
     while (processing && _state != STATE_COMPLETE && _state != STATE_ERROR) {
         switch (_state) {
             case STATE_REQUEST_LINE: parseRequestLine(); break;
-            case STATE_HEADERS:      parseHeaders();     break;
+            case STATE_HEADERS:      parseHeaders(config);     break;
             case STATE_BODY:         parseBody();        break;
             case STATE_CHUNKED_SIZE: parseChunkedSize(); break;
             case STATE_CHUNKED_DATA: parseChunkedData(); break;
@@ -129,6 +129,7 @@ void Request::feed(const std::string& chunk) {
                 processing = false;
             }
         }
+    _rawBuffer.clear();
     }
 }
 
@@ -214,7 +215,7 @@ void Request::parseRequestLine() {
     _state = STATE_HEADERS;
 }
 
-void Request::parseHeaders() {
+void Request::parseHeaders(const Server* config) {
     if (_rawBuffer.find("\r\n") == std::string::npos) {
         if (_rawBuffer.length() > 8192) {
             _statusCode = 431;
@@ -233,6 +234,13 @@ void Request::parseHeaders() {
 
         if (pos == 0) {
             _rawBuffer.erase(0, 2);
+
+			if (config != NULL) {
+				const Location* loc = config->matchLocation(_uri);
+				if (loc != NULL) {
+					_maxBodySize = loc->getMaxBodySize();
+				}
+			}
 
 			if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
 				_statusCode = 400;
