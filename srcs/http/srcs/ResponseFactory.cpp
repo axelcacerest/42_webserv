@@ -4,7 +4,26 @@
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
-#include "../../router/includes/Router.hpp"
+#include "Router.hpp"
+
+static std::string escapeHtml(const std::string& str) {
+	std::string escaped;
+	for (size_t i = 0; i < str.length(); ++i) {
+		if (str[i] == '<') {
+			escaped += "&lt;";
+		} else if (str[i] == '>') {
+			escaped += "&gt;";
+		} else if (str[i] == '&') {
+			escaped += "&amp;";
+		} else if (str[i] == '"') {
+			escaped += "&quot;";
+		} else {
+			escaped += str[i];
+		}
+	}
+	return escaped;
+}
+
 
 HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config) {
     HttpResponse res;
@@ -91,7 +110,9 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     std::string filename;
     while ((entry = readdir(dir))) {
         filename = entry->d_name;
-        html << "<a href=\"" << baseUri << filename << "\">" << filename << "</a>\n";
+		std::string escapedFilename = escapeHtml(filename);
+		std::string escapedUri = escapeHtml(baseUri + filename);
+        html << "<a href=\"" << escapedUri << "\">" << escapedFilename << "</a>\n";
     }
     closedir(dir);
 
