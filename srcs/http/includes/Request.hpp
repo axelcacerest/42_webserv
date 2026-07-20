@@ -37,6 +37,7 @@ private:
     size_t _bodyBytesRead;
     size_t _chunkSize;
     size_t _maxBodySize;
+	size_t _headerBytesRead;
 
     void parseRequestLine();
     void parseHeaders(const Server* config);

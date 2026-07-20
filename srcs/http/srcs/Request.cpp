@@ -25,7 +25,8 @@ Request::Request()
       _contentLength(0), 
       _bodyBytesRead(0),
       _chunkSize(0),
-      _maxBodySize(1048576) {
+      _maxBodySize(1048576),
+	  _headerBytesRead(0) {
 }
 
 Request::Request(const Request& src) {
@@ -50,6 +51,7 @@ Request& Request::operator=(const Request& rhs) {
         this->_bodyBytesRead = rhs._bodyBytesRead;
         this->_chunkSize = rhs._chunkSize;
         this->_maxBodySize = rhs._maxBodySize;
+		this->_headerBytesRead = rhs._headerBytesRead;
     }
     return *this;
 }
@@ -158,6 +160,13 @@ void Request::parseRequestLine() {
     std::string line = _rawBuffer.substr(0, pos);
     _rawBuffer.erase(0, pos + 2);
     
+	_headerBytesRead += line.length() + 2;
+	if (_headerBytesRead > 8192) {
+		_statusCode = 431;
+		_state = STATE_ERROR;
+		return ;
+	}
+
     size_t space1 = line.find(' ');
     size_t space2 = line.find(' ', space1 + 1);
 
@@ -284,6 +293,12 @@ void Request::parseHeaders(const Server* config) {
         std::string line = _rawBuffer.substr(0, pos);
         _rawBuffer.erase(0, pos + 2);
         
+		_headerBytesRead += line.length() + 2;
+		if (_headerBytesRead > 8192) {
+			_statusCode = 431;
+			_state = STATE_ERROR;
+			return ;
+		}
         size_t colonPos = line.find(':');
         if (colonPos == std::string::npos) {
             _statusCode = 400;
@@ -412,6 +427,7 @@ void Request::reset() {
     _contentLength = 0;
     _bodyBytesRead = 0;
     _chunkSize = 0;
+	_headerBytesRead = 0;
     
     _method.clear();
     _uri.clear();
