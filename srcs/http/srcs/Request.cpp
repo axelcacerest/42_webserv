@@ -238,7 +238,7 @@ void Request::parseHeaders(const Server* config) {
 			if (config != NULL) {
 				const Location* loc = config->matchLocation(_uri);
 				if (loc != NULL) {
-					_maxBodySize = loc->getMaxBodySize();
+					_maxBodySize = loc->getLocMaxSize();
 				}
 			}
 
