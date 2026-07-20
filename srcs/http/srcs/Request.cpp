@@ -375,6 +375,9 @@ void Request::parseChunkedSize() {
 
     if (_chunkSize == 0) {
         _contentLength = _body.length();
+		if (_rawBuffer.length() >= 2 && _rawBuffer.substr(0, 2) == "\r\n") {
+			_rawBuffer.erase(0, 2);
+		}
         _state = STATE_COMPLETE;
     } else {
         _state = STATE_CHUNKED_DATA;
@@ -402,7 +405,6 @@ void Request::reset() {
     _bodyBytesRead = 0;
     _chunkSize = 0;
     
-    _rawBuffer.clear();
     _method.clear();
     _uri.clear();
     _path.clear();
