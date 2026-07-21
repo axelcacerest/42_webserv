@@ -18,7 +18,7 @@ bool Connection::handleRequest(void) {
   _req.feed(std::string(buffer, bytes_read), _config);
 
   if (_req.getState() == STATE_ERROR) {
-    _res = ResponseFactory::buildErrorResponse(_req.getStatusCode(), _config);
+	buildError(_req.getStatusCode());
   }
 
   if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
@@ -32,7 +32,7 @@ bool Connection::handleRequest(void) {
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
           _config->getListen(), SERVER_ADDRESS, scriptPath);
       if (_cgi.start(scriptPath, CGI_PYTHON_PATH, env) == false) {
-        _res = ResponseFactory::buildErrorResponse(STATUS_CODE_INTERNAL_SERVER_ERROR, _config);
+		buildError(STATUS_CODE_INTERNAL_SERVER_ERROR);
       } else {
         _registered_fds.push_back(getCgiReadFd());
         _registered_fds.push_back(getCgiWriteFd());
@@ -40,10 +40,10 @@ bool Connection::handleRequest(void) {
         _new_cgi_fds = true;
       }
     } else if (res.type == HandlerResult::STATIC_FILE) {
-      _res = ResponseFactory::buildFileResponse(res.filesystem_path, _config);
+      _res = ResponseFactory::buildFileResponse(res.filesystem_path);
     } else if (res.type == HandlerResult::DIRECTORY_LISTING) {
       _res = ResponseFactory::buildDirectoryListingResponse(res.filesystem_path,
-                                                            _req.getPath(), _config);
+                                                            _req.getPath());
     } else if (res.type == HandlerResult::REDIRECT) {
       _res = ResponseFactory::buildRedirectResponse(res.redirect_code,
                                                     res.redirect_url);
@@ -53,8 +53,7 @@ bool Connection::handleRequest(void) {
     } else if (res.type == HandlerResult::FILE_DELETE) {
       _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
     } else {
-      _res = ResponseFactory::buildErrorResponse(res.error_code ? res.error_code
-                                                                : 500, _config);
+      buildError(res.error_code ? res.error_code : 500);
     }
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
@@ -179,7 +178,7 @@ bool Connection::isCgiTimedOut(time_t now) const {
 
 void Connection::handleCgiTimedOut() {
   clearCgi();
-  _res = ResponseFactory::buildErrorResponse(STATUS_CODE_SERVER_TIMEOUT, _config);
+  buildError(STATUS_CODE_SERVER_TIMEOUT);
 }
 
 bool Connection::isIdleTimedOut(time_t now) const {
@@ -187,7 +186,7 @@ bool Connection::isIdleTimedOut(time_t now) const {
 }
 
 void Connection::handleIdleTimedOut() {
-  _res = ResponseFactory::buildErrorResponse(408, _config);
+  buildError(408);
 }
 
 void Connection::reset() {
@@ -209,7 +208,7 @@ void Connection::forceKillCgi() {
 
 void Connection::handleCgiError() {
   clearCgi();
-  _res = ResponseFactory::buildErrorResponse(502, _config);
+  buildError(502);
 }
 
 void Connection::clearCgi() {
@@ -219,4 +218,22 @@ void Connection::clearCgi() {
   _cgi.closeStdout();
   _cgi.closeStdin();
   _cgi_active = false;
+}
+
+void Connection::buildError(int code) {
+	std::string errPath = "";
+	if (_config) {
+		std::string customPage = _config->getErrorPage(code);
+		if (!customPage.empty()) {
+			if (customPage[0] != '/') {
+				customPage += "/";
+				const Location* loc = _config->matchLocation(customPage);
+				if (loc != NULL) {
+					Router router;
+					errPath = router.resolvePath(customPage, *loc, *_config);
+				}
+			}
+		}
+		_res = ResponseFactory::buildErrorResponse(code, errPath);
+	}
 }
