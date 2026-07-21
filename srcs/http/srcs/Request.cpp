@@ -67,6 +67,81 @@ size_t Request::getMaxBodySize() const { return _maxBodySize; }
 
 void Request::setMaxBodySize(size_t size) { _maxBodySize = size; }
 
+void Request::validateHeaders(const Server* config) {
+	if(config) {
+		const Location* loc = config->matchLocation(_uri);
+		if (loc) {
+			_maxBodySize = loc->getLocMaxSize();
+		}
+	}
+	if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
+		_statusCode = 400;
+		_state = STATE_ERROR;
+		return ;
+	}
+	std::string te = getHeader("Transfer-Encoding");
+	std::string cl = getHeader("Content-Length");
+
+	if (!te.empty() && !cl.empty()) {
+		_statusCode = 400;
+		_state = STATE_ERROR;
+		return ;
+	}
+	if (te == "chunked") {
+		_state = STATE_CHUNKED_SIZE;
+	} else if (!cl.empty()) {
+		for (size_t i = 0; i < cl.length(); ++i) {
+			if (!std::isdigit(cl[i])) {
+				_statusCode = 400;
+				_state = STATE_ERROR;
+				return ;
+			}
+		}
+		_contentLength = std::strtoul(cl.c_str(), NULL, 10);
+		if (_contentLength > _maxBodySize) {
+			_statusCode = 413;
+			_state = STATE_ERROR;
+		} else {
+			_state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
+		}
+	} else {
+		_state = STATE_COMPLETE;
+	}
+}
+
+
+bool Request::processHeaderLine(const std::string& line) {
+	size_t colonPos = line.find(':');
+	if (colonPos == std::string::npos) {
+		_statusCode = 404;
+		_state = STATE_ERROR;
+		return false;
+	}
+	std::string key = line.substr(0, colonPos);
+	if (key.empty() && (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
+		_statusCode = 400;
+		_state = STATE_ERROR;
+		return false;
+	}
+	
+	HttpUtils::toLowerStr(key);
+	std::string value = line.substr(colonPos + 1);
+	HttpUtils::trimStr(value);
+
+	if (_headers.find(key) != _headers.end()) {
+		if (key == "content-length" && _headers[key] != value) {
+			_statusCode = 400;
+			_state = STATE_ERROR;
+			return false;
+		}
+		_headers[key] += ", " + value;
+	} else {
+		_headers[key] = value;
+	}
+
+	return true;
+}
+
 void Request::feed(const std::string &chunk, const Server *config) {
   _rawBuffer += chunk;
   bool processing = true;
@@ -198,111 +273,37 @@ void Request::parseRequestLine() {
 }
 
 void Request::parseHeaders(const Server *config) {
-  if (_rawBuffer.find("\r\n") == std::string::npos) {
-    if (_rawBuffer.length() > MAX_HEADER_SIZE) {
-      _statusCode = 431;
-      _state = STATE_ERROR;
-    }
-    return;
-  }
+	if (_rawBuffer.find("\r\n") == std::string::npos) {
+		if (_rawBuffer.length() > MAX_HEADER_SIZE) {
+			_statusCode = 431;
+			_state = STATE_ERROR;
+		}
+		return ;
+	}
+	size_t pos;
+	while ((pos = _rawBuffer.find("\r\n")) != std::string::npos) {
+		if (pos > MAX_HEADER_SIZE) {
+			_statusCode = 431;
+			_state = STATE_ERROR;
+			return ;
+		}
 
-  size_t pos;
-  while ((pos = _rawBuffer.find("\r\n")) != std::string::npos) {
-    if (pos > MAX_HEADER_SIZE) {
-      _statusCode = 431;
-      _state = STATE_ERROR;
-      return;
-    }
-
-    if (pos == 0) {
-      _rawBuffer.erase(0, 2);
-
-      if (config != NULL) {
-        const Location *loc = config->matchLocation(_uri);
-        if (loc != NULL) {
-          _maxBodySize = loc->getLocMaxSize();
-        }
-      }
-
-      if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
-        _statusCode = 400;
-        _state = STATE_ERROR;
-        return;
-      }
-
-      std::string te = getHeader("Transfer-Encoding");
-      std::string cl = getHeader("Content-Length");
-
-      if (!te.empty() && !cl.empty()) {
-        _statusCode = 400;
-        _state = STATE_ERROR;
-        return;
-      }
-
-      if (te == "chunked") {
-        _state = STATE_CHUNKED_SIZE;
-      } else if (!cl.empty()) {
-        for (size_t i = 0; i < cl.length(); ++i) {
-          if (!std::isdigit(cl[i])) {
-            _statusCode = 400;
-            _state = STATE_ERROR;
-            return;
-          }
-        }
-        _contentLength = std::strtoul(cl.c_str(), NULL, 10);
-
-        if (_contentLength > _maxBodySize) {
-          _statusCode = 413;
-          _state = STATE_ERROR;
-        } else {
-          _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
-        }
-      } else {
-        _state = STATE_COMPLETE;
-      }
-      return;
-    }
-
-    std::string line = _rawBuffer.substr(0, pos);
-    _rawBuffer.erase(0, pos + 2);
-
-    _headerBytesRead += line.length() + 2;
-    if (_headerBytesRead > MAX_HEADER_SIZE) {
-      _statusCode = 431;
-      _state = STATE_ERROR;
-      return;
-    }
-    size_t colonPos = line.find(':');
-    if (colonPos == std::string::npos) {
-      _statusCode = 400;
-      _state = STATE_ERROR;
-      return;
-    }
-
-    std::string key = line.substr(0, colonPos);
-    if (!key.empty() &&
-        (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
-      _statusCode = 400;
-      _state = STATE_ERROR;
-      return;
-    }
-
-    HttpUtils::toLowerStr(key);
-
-    std::string value = line.substr(colonPos + 1);
-    HttpUtils::trimStr(value);
-
-    if (_headers.find(key) != _headers.end()) {
-      if (key == "content-length" && _headers[key] != value) {
-        _statusCode = 400;
-        _state = STATE_ERROR;
-        return;
-      }
-      _headers[key] += ", " + value;
-    } else {
-      _headers[key] = value;
-    }
-  }
+		if (pos == 0) {
+			_rawBuffer.erase(0, 2);
+			validateHeaders(config);
+			return ;
+		}
+		std::string line = _rawBuffer.substr(0, pos);
+		_rawBuffer.erase(0, pos + 2);
+		if (_headerBytesRead > MAX_HEADER_SIZE) {
+			_statusCode = 431;
+			_state = STATE_ERROR;
+			return ;
+		}
+		if (!processHeaderLine(line)) {
+			return ;
+		}
+	}
 }
 
 void Request::parseBody() {

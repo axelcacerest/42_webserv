@@ -40,6 +40,8 @@ private:
     size_t _maxBodySize;
 	size_t _headerBytesRead;
 
+	bool processHeaderLine(const std::string& line);
+	void validateHeaders(const Server* config);
     void parseRequestLine();
     void parseHeaders(const Server* config);
     void parseBody();
