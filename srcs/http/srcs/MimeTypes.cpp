@@ -1,5 +1,4 @@
 #include "MimeTypes.hpp"
-#include "HttpUtils.hpp"
 #include <cctype>
 
 std::map<std::string, std::string> MimeTypes::_types = MimeTypes::initTypes();

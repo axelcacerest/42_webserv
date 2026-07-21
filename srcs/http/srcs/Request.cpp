@@ -3,7 +3,6 @@
 #include "macros.hpp"
 #include <cstddef>
 #include <cstdlib>
-#include "HttpUtils.hpp"
 
 Request::Request()
     : _state(STATE_REQUEST_LINE), _statusCode(200), _contentLength(0),
