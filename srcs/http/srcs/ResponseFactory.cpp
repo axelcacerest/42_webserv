@@ -1,33 +1,20 @@
 #include "ResponseFactory.hpp"
-#include "HttpUtils.hpp"
 #include <csignal>
 #include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
-#include "Router.hpp"
 
-HttpResponse ResponseFactory::buildErrorResponse(int code, const Server* config) {
+HttpResponse ResponseFactory::buildErrorResponse(int code, const std::string& customPagePath) {
     HttpResponse res;
     res.setStatus(code);
     
-	if (config != NULL) {
-		std::string customPage = config->getErrorPage(code);
-		if (!customPage.empty()) {
-			if (customPage[0] != '/') {
-				customPage = "/" + customPage;
-			}
-			const Location* loc = config->matchLocation(customPage);
-			if (loc != NULL) {
-				Router router;
-				std::string path = router.resolvePath(customPage, *loc, *config);
-				if (!path.empty() && res.setBodyFromFile(path)) {
-					res.setHeader("Content-Type", "text/html");
-					res.setHeader("Connection", "close");
-					return res;
-				}
-			}
-		}
+	if (!customPagePath.empty()) {
+        if (res.setBodyFromFile(customPagePath)) {
+            res.setHeader("Content-Type", "text/html");
+            res.setHeader("Connection", "close");
+            return res;
+        }
 	}
 
     std::ostringstream body;
@@ -62,7 +49,8 @@ HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath, con
     HttpResponse res;
 
     if (!res.setBodyFromFile(filepath)){
-        return buildErrorResponse(404, config);
+		res.setStatus(404);
+        return res;
     }
 
     res.setStatus(200);
@@ -75,7 +63,8 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     
     DIR* dir = opendir(path.c_str());
     if (!dir) {
-        return buildErrorResponse(404, config);
+		res.setStatus(404)
+        return res;
     }
 
     dirent* entry;

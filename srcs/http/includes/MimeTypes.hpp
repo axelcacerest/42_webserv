@@ -1,6 +1,7 @@
 #ifndef MIME_TYPES_HPP
 #define MIME_TYPES_HPP
 
+#include "HttpUtils.hpp"
 #include <string>
 #include <map>
 

@@ -1,4 +1,4 @@
-#include "../includes/StatusCodes.hpp"
+#include "StatusCodes.hpp"
 
 std::map<int, std::string> StatusCodes::_codes = StatusCodes::initCodes();
 

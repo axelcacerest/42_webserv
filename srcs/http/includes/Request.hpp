@@ -5,6 +5,7 @@
 #include <string>
 #include <map>
 #include "Server.hpp"
+#include "HttpUtils.hpp"
 
 class Server;
 

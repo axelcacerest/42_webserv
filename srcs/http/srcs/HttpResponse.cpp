@@ -1,6 +1,6 @@
-#include "../includes/HttpResponse.hpp"
-#include "../includes/StatusCodes.hpp"
-#include "../includes/MimeTypes.hpp"
+#include "HttpResponse.hpp"
+#include "StatusCodes.hpp"
+#include "MimeTypes.hpp"
 #include <cctype>
 #include <cstddef>
 #include <fstream>
