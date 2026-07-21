@@ -89,4 +89,12 @@
 #define CGI_REDIRECT_STATUS "200"
 #endif
 
+#ifndef MAX_HEADER_SIZE
+#define MAX_HEADER_SIZE 8192
+#endif
+
+#ifndef DEFAULT_MAX_BODY_SIZE
+#define DEFAULT_MAX_BODY_SIZE 1048576
+#endif
+
 #endif

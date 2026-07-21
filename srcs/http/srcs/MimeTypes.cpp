@@ -1,4 +1,5 @@
-#include "../includes/MimeTypes.hpp"
+#include "MimeTypes.hpp"
+#include "HttpUtils.hpp"
 #include <cctype>
 
 std::map<std::string, std::string> MimeTypes::_types = MimeTypes::initTypes();
@@ -37,9 +38,7 @@ const std::string& MimeTypes::byExtension(const std::string& filename) {
     
     std::string ext = filename.substr(dotPos);
     
-    for (size_t i = 0; i < ext.length(); ++i) {
-        ext[i] = std::tolower(ext[i]);
-    }
+	HttpUtils::toLowerStr(ext);
     
     std::map<std::string, std::string>::const_iterator it = _types.find(ext);
     if (it != _types.end()) {
