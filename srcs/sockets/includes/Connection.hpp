@@ -7,6 +7,7 @@
 #include "Server.hpp"
 #include "headers.hpp"
 #include "macros.hpp"
+#include "ResponseFactory.hpp"
 #include <ctime>
 
 class EventLoop;
@@ -45,6 +46,7 @@ private:
   bool handleRequest(void);
   bool handleResponse(void);
   void clearCgi();
+  void buildError(int code);
   int _fd;
   std::string _write_buff;
   size_t _write_offset;

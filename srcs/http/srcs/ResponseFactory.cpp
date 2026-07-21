@@ -45,7 +45,7 @@ HttpResponse ResponseFactory::buildRedirectResponse(int code, const std::string&
     return res;
 }
 
-HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath, const Server* config) {
+HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
     HttpResponse res;
 
     if (!res.setBodyFromFile(filepath)){
@@ -58,12 +58,12 @@ HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath, con
     return res;
 }
 
-HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& path, const std::string& uri, const Server* config) {
+HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& path, const std::string& uri) {
     HttpResponse res;
     
     DIR* dir = opendir(path.c_str());
     if (!dir) {
-		res.setStatus(404)
+		res.setStatus(404);
         return res;
     }
 
