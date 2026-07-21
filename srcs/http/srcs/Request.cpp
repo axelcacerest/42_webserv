@@ -113,12 +113,12 @@ void Request::validateHeaders(const Server* config) {
 bool Request::processHeaderLine(const std::string& line) {
 	size_t colonPos = line.find(':');
 	if (colonPos == std::string::npos) {
-		_statusCode = 404;
+		_statusCode = 400;
 		_state = STATE_ERROR;
 		return false;
 	}
 	std::string key = line.substr(0, colonPos);
-	if (key.empty() && (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
+	if (!key.empty() && (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
 		_statusCode = 400;
 		_state = STATE_ERROR;
 		return false;
@@ -295,6 +295,7 @@ void Request::parseHeaders(const Server *config) {
 		}
 		std::string line = _rawBuffer.substr(0, pos);
 		_rawBuffer.erase(0, pos + 2);
+		_headerBytesRead += line.length() + 2;
 		if (_headerBytesRead > MAX_HEADER_SIZE) {
 			_statusCode = 431;
 			_state = STATE_ERROR;
