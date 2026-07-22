@@ -1,0 +1,583 @@
+
+╔══════════════════════════════════════════════════════════════╗
+║             42 webserv mandatory method test suite           ║
+╚══════════════════════════════════════════════════════════════╝
+  nginx is the reference — webserv must return the same status code
+
+▶  GET tests
+────────────────────────────────────────────────────────────
+  [PASS]  GET  /                     → 200 root index
+         GET /  →  nginx=200  webserv=200
+  [PASS]  GET  /index.html           → 200 explicit index
+         GET /index.html  →  nginx=200  webserv=200
+  [FAIL]  HEAD /                     → same as nginx (HEAD implicit)
+         HEAD /
+         nginx=200  webserv=405  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/html
+         < Content-Length: 1313
+         < Last-Modified: Fri, 17 Jul 2026 11:33:00 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a12ec-521
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  HEAD /index.html           → same as nginx (HEAD implicit)
+         HEAD /index.html
+         nginx=200  webserv=405  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/html
+         < Content-Length: 1313
+         < Last-Modified: Fri, 17 Jul 2026 11:33:00 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a12ec-521
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /static/style.css     → 200 CSS file
+         GET /static/style.css
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/css
+         < Content-Length: 137
+         < Last-Modified: Fri, 17 Jul 2026 15:09:17 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a459d-89
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /static/script.js     → 200 JS  file
+         GET /static/script.js
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: application/javascript
+         < Content-Length: 79
+         < Last-Modified: Fri, 17 Jul 2026 15:09:20 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a0-4f
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  HEAD /static/style.css     → same as nginx (HEAD implicit)
+         HEAD /static/style.css
+         nginx=200  webserv=405  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/css
+         < Content-Length: 137
+         < Last-Modified: Fri, 17 Jul 2026 15:09:17 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a459d-89
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /data/hello.json      → 200 JSON file
+         GET /data/hello.json
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: application/json
+         < Content-Length: 52
+         < Last-Modified: Fri, 17 Jul 2026 15:09:22 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a2-34
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /data/info.txt        → 200 text file
+         GET /data/info.txt
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/plain
+         < Content-Length: 103
+         < Last-Modified: Fri, 17 Jul 2026 15:09:22 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a2-67
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /images/pixel.png     → 200 PNG image
+         GET /images/pixel.png
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: image/png
+         < Content-Length: 69
+         < Last-Modified: Fri, 17 Jul 2026 15:09:42 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45b6-45
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [PASS]  GET  /subdir/              → 200 dir index
+         GET /subdir/  →  nginx=200  webserv=200
+  [PASS]  GET  /subdir/index.html    → 200 explicit subdir index
+         GET /subdir/index.html  →  nginx=200  webserv=200
+  [FAIL]  GET  /subdir/page.html     → 200 subdir page
+         GET /subdir/page.html
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/html
+         < Content-Length: 179
+         < Last-Modified: Fri, 17 Jul 2026 15:09:23 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a3-b3
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /subdir/nested/deep.html → 200 deep nested
+         GET /subdir/nested/deep.html
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/html
+         < Content-Length: 185
+         < Last-Modified: Fri, 17 Jul 2026 15:09:27 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a7-b9
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /uploads/seed.txt     → 200 seed file exists
+         GET /uploads/seed.txt
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/plain
+         < Content-Length: 128
+         < Last-Modified: Fri, 17 Jul 2026 15:09:52 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45c0-80
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  GET  /protected/secret.html → 200 protected GET ok
+         GET /protected/secret.html
+         nginx=200  webserv=404  (expected match)
+         ── header diff ──
+         1,7c1,4
+         < HTTP/1.1 200 OK
+         < Content-Type: text/html
+         < Content-Length: 195
+         < Last-Modified: Fri, 17 Jul 2026 15:09:27 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a45a7-c3
+         < Accept-Ranges: bytes
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [PASS]  GET  /notfound             → 404 missing resource
+         GET /notfound  →  nginx=404  webserv=404
+  [PASS]  GET  /static/notfound.css  → 404 missing asset
+         GET /static/notfound.css  →  nginx=404  webserv=404
+  [PASS]  GET  /data/missing.json    → 404 missing data
+         GET /data/missing.json  →  nginx=404  webserv=404
+  [PASS]  GET  /uploads/ghost.txt    → 404 missing upload
+         GET /uploads/ghost.txt  →  nginx=404  webserv=404
+  [PASS]  GET  /?q=test              → 200 query string ignored
+         GET /?q=test  →  nginx=200  webserv=200
+  [PASS]  GET  /index.html?v=2       → 200 query on file
+         GET /index.html?v=2  →  nginx=200  webserv=200
+  [FAIL]  GET  / If-None-Match: *    → 200 or 304
+         GET /
+         nginx=304  webserv=200  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 304 Not Modified
+         < Last-Modified: Fri, 17 Jul 2026 11:33:00 GMT
+         < Connection: keep-alive
+         < ETag: 6a5a12ec-521
+         ---
+         > HTTP/1.1 200 OK
+         > connection: keep-alive
+         > content-length: 1313
+         > content-type: text/html
+/usr/local/bin/interface.sh: line 222: python3: command not found
+  [PASS]  GET  256-char path         → 414 or 404 URI too long
+         GET /  →  nginx=200  webserv=200
+  [PASS]  GET  / bad Host header     → 200 (virtual host fallback)
+         GET /  →  nginx=200  webserv=200
+
+▶  POST tests
+────────────────────────────────────────────────────────────
+  [FAIL]  POST /                     → 405 method not allowed
+         POST /
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /index.html           → 405 method not allowed
+         POST /index.html
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /static/style.css     → 405 method not allowed
+         POST /static/style.css
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /data/hello.json      → 405 method not allowed
+         POST /data/hello.json
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /protected/secret.html→ 405 method not allowed
+         POST /protected/secret.html
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ empty body  → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ text body   → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ JSON body   → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ form-enc    → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ multipart   → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ large body  → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ chunked     → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  POST /uploads/ no C-Type   → same as nginx
+         POST /uploads/
+         nginx=404  webserv=400  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 400 Bad Request
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+/usr/local/bin/interface.sh: line 125: /usr/bin/curl: Argument list too long
+/usr/local/bin/interface.sh: line 127: /usr/bin/curl: Argument list too long
+  [PASS]  POST /uploads/ body > 10m  → 413 or same
+         POST /uploads/  →  nginx=  webserv=
+
+▶  DELETE tests
+────────────────────────────────────────────────────────────
+  [FAIL]  DELETE /                   → 405 method not allowed
+         DELETE /
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /index.html         → 405 (root is GET-only)
+         DELETE /index.html
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /static/style.css   → 405 (static is GET-only)
+         DELETE /static/style.css
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /data/hello.json    → 405 (data is GET-only)
+         DELETE /data/hello.json
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /protected/secret   → 405 (protected GET-only)
+         DELETE /protected/secret.html
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /notfound           → 404 resource missing
+         DELETE /notfound
+         nginx=403  webserv=405  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 403 Forbidden
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 405 Method Not Allowed
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [PASS]  DELETE /uploads/ghost.txt  → 404 not in uploads
+         DELETE /uploads/ghost.txt  →  nginx=404  webserv=404
+  [FAIL]  DELETE /uploads/seed.txt   → same as nginx (no DAV)
+         DELETE /uploads/seed.txt
+         nginx=405  webserv=404  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 405 Not Allowed
+         < Content-Type: text/html
+         < Content-Length: 157
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [FAIL]  DELETE /uploads/to_delete.txt → same as nginx
+         DELETE /uploads/to_delete.txt
+         nginx=405  webserv=404  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 405 Not Allowed
+         < Content-Type: text/html
+         < Content-Length: 157
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 404 Not Found
+         > connection: close
+         > content-length: 44
+         > content-type: text/html
+  [PASS]  DELETE /uploads/ghost.txt Content-Length:0 → same
+         DELETE /uploads/ghost.txt  →  nginx=404  webserv=404
+  [PASS]  DELETE with body payload   → same as nginx
+         DELETE /uploads/ghost.txt  →  nginx=404  webserv=404
+  [FAIL]  DELETE /uploads/          (dir) → same as nginx
+         DELETE /uploads/
+         nginx=404  webserv=200  (expected match)
+         ── header diff ──
+         1,4c1,4
+         < HTTP/1.1 404 Not Found
+         < Content-Type: text/html
+         < Content-Length: 153
+         < Connection: keep-alive
+         ---
+         > HTTP/1.1 200 OK
+         > connection: keep-alive
+         > content-length: 1313
+         > content-type: text/html
+  [PASS]  DELETE /uploads/phantom2   → 404 phantom file
+         DELETE /uploads/phantom2.txt  →  nginx=404  webserv=404
+
+────────────────────────────────────────────────────────────
+  Results: 17 passed  /  35 failed  /  52 total
+  35 test(s) failed — check webserv behaviour above
+────────────────────────────────────────────────────────────
+
