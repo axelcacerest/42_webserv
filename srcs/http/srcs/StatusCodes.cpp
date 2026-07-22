@@ -18,6 +18,7 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[403] = "Forbidden";
     codes[404] = "Not Found";
     codes[405] = "Method Not Allowed";
+    codes[408] = "Request Timeout";
     codes[413] = "Payload Too Large";
     codes[414] = "URI Too Long";
     codes[431] = "Request Header Fields Too Large";
@@ -25,7 +26,6 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[500] = "Internal Server Error";
     codes[501] = "Not Implemented";
     codes[505] = "HTTP Version Not Supported";
-    codes[408] = "Request Timeout";
 	codes[502] = "Bad Gateway";
 	codes[503] = "Service Unavailable";
 	codes[504] = "Gateway Timeout";
