@@ -225,13 +225,14 @@ void Connection::buildError(int code) {
 	if (_config) {
 		std::string customPage = _config->getErrorPage(code);
 		if (!customPage.empty()) {
-			if (customPage[0] != '/') {
-				customPage += "/";
+			if (customPage[0] == '/') {
 				const Location* loc = _config->matchLocation(customPage);
 				if (loc != NULL) {
 					Router router;
 					errPath = router.resolvePath(customPage, *loc, *_config);
 				}
+			} else {
+				errPath = customPage;
 			}
 		}
 		_res = ResponseFactory::buildErrorResponse(code, errPath);
