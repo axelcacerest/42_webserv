@@ -90,7 +90,7 @@ HandlerResult Router::route(const Request &request,
   size_t maxBody = loc->getLocMaxSize() > 0
                        ? loc->getLocMaxSize()
                        : config.getMaxSize();
-  if (request.getBody().length() > maxBody) {
+  if (maxBody > 0 && request.getBody().length() > maxBody) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = 413;
     return result;

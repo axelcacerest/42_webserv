@@ -70,8 +70,10 @@ void Request::setMaxBodySize(size_t size) { _maxBodySize = size; }
 void Request::validateHeaders(const Server* config) {
 	if(config) {
 		const Location* loc = config->matchLocation(_uri);
-		if (loc) {
+		if (loc && loc->getLocMaxSize() > 0) {
 			_maxBodySize = loc->getLocMaxSize();
+		} else if (config->getMaxSize() > 0) {
+			_maxBodySize = config->getMaxSize();
 		}
 	}
 	if (_version == "HTTP/1.1" && getHeader("Host").empty()) {
@@ -98,7 +100,7 @@ void Request::validateHeaders(const Server* config) {
 			}
 		}
 		_contentLength = std::strtoul(cl.c_str(), NULL, 10);
-		if (_contentLength > _maxBodySize) {
+		if (_maxBodySize > 0 && _contentLength > _maxBodySize) {
 			_statusCode = 413;
 			_state = STATE_ERROR;
 		} else {
@@ -367,7 +369,7 @@ void Request::parseChunkedSize() {
 
   _chunkSize = std::strtol(hexStr.c_str(), NULL, 16);
 
-  if (_body.length() + _chunkSize > _maxBodySize) {
+  if (_maxBodySize > 0 && _body.length() + _chunkSize > _maxBodySize) {
     _statusCode = 413;
     _state = STATE_ERROR;
     return;
