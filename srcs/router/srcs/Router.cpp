@@ -1,5 +1,6 @@
 #include "Router.hpp"
 #include "http.hpp"
+#include "StatusCodes.hpp"
 #include <cstddef>
 #include <sstream>
 #include <string>
@@ -59,14 +60,14 @@ HandlerResult Router::route(const Request &request,
   const std::string& method = request.getMethod();
   if (method != "GET" && method != "POST" && method != "DELETE") {
 	result.type = HandlerResult::ERROR_PAGE;
-	result.error_code = 501;
+	result.error_code = STATUS_NOT_IMPLEMENTED;
 	return result;
   }
   // Step 1: Match Location
   const Location *loc = config.matchLocation(request.getPath());
   if (!loc) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 404;
+    result.error_code = STATUS_NOT_FOUND;
     return result;
   }
 
@@ -82,7 +83,7 @@ HandlerResult Router::route(const Request &request,
   // Step 3: Check method allowed
   if (!loc->isMethodAllowed(request.getMethod())) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 405;
+    result.error_code = STATUS_METHOD_NOT_ALLOWED;
     return result;
   }
 
@@ -92,7 +93,7 @@ HandlerResult Router::route(const Request &request,
                        : config.getMaxSize();
   if (maxBody > 0 && request.getBody().length() > maxBody) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 413;
+    result.error_code = STATUS_PAYLOAD_TOO_LARGE;
     return result;
   }
 
@@ -112,7 +113,7 @@ HandlerResult Router::route(const Request &request,
     // if the client sends POST to "/upload/", without an specific name
     if (reminder.empty()) {
       result.type = HandlerResult::ERROR_PAGE;
-      result.error_code = 400; // Bad request.
+      result.error_code = STATUS_BAD_REQUEST; // Bad request.
       return result;
     }
 
@@ -130,7 +131,7 @@ HandlerResult Router::route(const Request &request,
   std::string fs_path = resolvePath(request.getPath(), *loc, config);
   if (fs_path.empty()) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 400;
+    result.error_code = STATUS_BAD_REQUEST;
     return result;
   }
 
@@ -138,13 +139,13 @@ HandlerResult Router::route(const Request &request,
   struct stat st;
   if (stat(fs_path.c_str(), &st) != 0) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 404;
+    result.error_code = STATUS_NOT_FOUND;
     return result;
   }
 
   if (access(fs_path.c_str(), R_OK) != 0) {
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 403;
+    result.error_code = STATUS_FORBIDDEN;
     return result;
   }
 
@@ -176,7 +177,7 @@ HandlerResult Router::route(const Request &request,
   	    	if (access(indexPath.c_str(), R_OK) == 0) {
 				if (request.getMethod() == "POST") {
 					result.type = HandlerResult::ERROR_PAGE;
-					result.error_code = 405;
+					result.error_code = STATUS_METHOD_NOT_ALLOWED;
 					return result;
 				}
         		result.type = HandlerResult::STATIC_FILE;
@@ -193,7 +194,7 @@ HandlerResult Router::route(const Request &request,
     }
     //    d. Else return 403
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = 403;
+    result.error_code = STATUS_FORBIDDEN;
     return result;
   }
 
@@ -218,7 +219,7 @@ HandlerResult Router::route(const Request &request,
     //    c. Check POST method (return 405 - non-upload POSTs are invalid here)
     if (request.getMethod() == "POST") {
       result.type = HandlerResult::ERROR_PAGE;
-      result.error_code = 405;
+      result.error_code = STATUS_METHOD_NOT_ALLOWED;
       return result;
     }
     //    d. Else return STATIC_FILE (for GET)
@@ -228,6 +229,6 @@ HandlerResult Router::route(const Request &request,
   }
 
   result.type = HandlerResult::ERROR_PAGE;
-  result.error_code = 500;
+  result.error_code = STATUS_INTERNAL_SERVER_ERROR;
   return result;
 }

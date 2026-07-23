@@ -1,4 +1,5 @@
 #include "ResponseFactory.hpp"
+#include "StatusCodes.hpp"
 #include <csignal>
 #include <cstdlib>
 #include <fstream>
@@ -49,11 +50,11 @@ HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
     HttpResponse res;
 
     if (!res.setBodyFromFile(filepath)){
-		res.setStatus(404);
+		res.setStatus(STATUS_NOT_FOUND);
         return res;
     }
 
-    res.setStatus(200);
+    res.setStatus(STATUS_OK);
     
     return res;
 }
@@ -63,7 +64,7 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     
     DIR* dir = opendir(path.c_str());
     if (!dir) {
-		res.setStatus(404);
+		res.setStatus(STATUS_NOT_FOUND);
         return res;
     }
 
@@ -87,7 +88,7 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     }
     closedir(dir);
 
-    res.setStatus(200);
+    res.setStatus(STATUS_OK);
     res.setBody(html.str());
     res.setHeader("Content-Type", "text/html");
     
@@ -100,13 +101,13 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
     std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
     
     if (!file.is_open()) {
-        return ResponseFactory::buildErrorResponse(500);
+        return ResponseFactory::buildErrorResponse(STATUS_INTERNAL_SERVER_ERROR);
     }
 
     file.write(body.c_str(), body.length());
     file.close();
 
-    res.setStatus(201);
+    res.setStatus(STATUS_CREATED);
     res.setHeader("Content-Type", "text/html");
 
     std::ostringstream html;
@@ -121,14 +122,14 @@ HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
     HttpResponse res;
 
 	if (::access(filepath.c_str(), W_OK) != 0) {
-		return ResponseFactory::buildErrorResponse(403);
+		return ResponseFactory::buildErrorResponse(STATUS_FORBIDDEN);
 	}
 
 	if (::remove(filepath.c_str()) == 0) {
-		res.setStatus(204);
+		res.setStatus(STATUS_NO_CONTENT);
 		res.setBody("");
 		return res;
 	} else {
-		return ResponseFactory::buildErrorResponse(500);
+		return ResponseFactory::buildErrorResponse(STATUS_INTERNAL_SERVER_ERROR);
 	}
 }
