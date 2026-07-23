@@ -2,6 +2,7 @@
 #include "EventLoop.hpp"
 #include "ResponseFactory.hpp"
 #include "Router.hpp"
+#include "StatusCodes.hpp"
 
 bool Connection::handleRequest(void) {
   char buffer[RECV_CHUNK];
@@ -31,9 +32,9 @@ bool Connection::handleRequest(void) {
       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
           _req.getMethod(), _req.getPath(), scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
-          _config->getListen(), SERVER_ADDRESS, scriptPath, res.script_uri);
-      if (_cgi.start(scriptPath, interpreter, env) == false) {
-		buildError(STATUS_CODE_INTERNAL_SERVER_ERROR);
+          _config->getListen(), SERVER_ADDRESS, scriptPath);
+      if (_cgi.start(scriptPath, CGI_PYTHON_PATH, env) == false) {
+		buildError(STATUS_INTERNAL_SERVER_ERROR);
       } else {
         _registered_fds.push_back(getCgiReadFd());
         _registered_fds.push_back(getCgiWriteFd());
@@ -54,7 +55,7 @@ bool Connection::handleRequest(void) {
     } else if (res.type == HandlerResult::FILE_DELETE) {
       _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
     } else {
-      buildError(res.error_code ? res.error_code : 500);
+      buildError(res.error_code ? res.error_code : STATUS_INTERNAL_SERVER_ERROR);
     }
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
@@ -179,7 +180,7 @@ bool Connection::isCgiTimedOut(time_t now) const {
 
 void Connection::handleCgiTimedOut() {
   clearCgi();
-  buildError(STATUS_CODE_SERVER_TIMEOUT);
+  buildError(STATUS_GATEWAY_TIMEOUT);
 }
 
 bool Connection::isIdleTimedOut(time_t now) const {
@@ -187,7 +188,7 @@ bool Connection::isIdleTimedOut(time_t now) const {
 }
 
 void Connection::handleIdleTimedOut() {
-  buildError(408);
+  buildError(STATUS_REQUEST_TIMEOUT);
 }
 
 void Connection::reset() {
@@ -209,7 +210,7 @@ void Connection::forceKillCgi() {
 
 void Connection::handleCgiError() {
   clearCgi();
-  buildError(502);
+  buildError(STATUS_BAD_GATEWAY);
 }
 
 void Connection::clearCgi() {
@@ -226,13 +227,14 @@ void Connection::buildError(int code) {
 	if (_config) {
 		std::string customPage = _config->getErrorPage(code);
 		if (!customPage.empty()) {
-			if (customPage[0] != '/') {
-				customPage += "/";
+			if (customPage[0] == '/') {
 				const Location* loc = _config->matchLocation(customPage);
 				if (loc != NULL) {
 					Router router;
 					errPath = router.resolvePath(customPage, *loc, *_config);
 				}
+			} else {
+				errPath = customPage;
 			}
 		}
 		_res = ResponseFactory::buildErrorResponse(code, errPath);
