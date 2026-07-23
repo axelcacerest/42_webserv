@@ -23,6 +23,9 @@ struct HandlerResult {
   int redirect_code;
   int error_code;
   const Location *location;
+  std::string cgi_interpreter;
+  std::string script_uri;
+  std::string path_info;
 
   HandlerResult()
       : type(ERROR_PAGE), redirect_code(0), error_code(0), location(NULL) {}

@@ -5,6 +5,7 @@
 #include "headers.hpp"
 #include "macros.hpp"
 #include <map>
+#include "http.hpp"
 
 class CgiHandler {
   public:
@@ -21,7 +22,8 @@ class CgiHandler {
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp, const std::string& pathTranslated);
+    const std::string& clientIp, const std::string& pathTranslated,
+    const std::string& scriptUri);
 
     void onWritable(const std::string &body);
     void onReadable();

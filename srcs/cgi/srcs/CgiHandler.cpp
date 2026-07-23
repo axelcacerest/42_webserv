@@ -84,6 +84,19 @@ bool CgiHandler::start(const std::string &scriptPath,
         av.push_back(interp);
         av.push_back(scriptPath);
 
+        std::string method = env["REQUEST_METHOD"];
+        std::string query = env["QUERY_STRING"];
+
+        if (method == "GET" && query.find("=") == std::string::npos)
+        {
+            std::stringstream ss(query);
+            std::string word;
+            while (std::getline(ss, word, '+'))
+            {
+                av.push_back(decodePercent(word));
+            }
+        }
+
         ::close(pipeIn[STDOUT_FILENO]);
         ::close(pipeOut[STDIN_FILENO]);
 
@@ -162,6 +175,8 @@ void CgiHandler::onReadable() {
         }
     } else if (r == 0) {
         _eof = true;
+    } else if (r == -1) {
+        _error = true;
     }
 }
 
@@ -270,15 +285,18 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp, const std::string& pathTranslated) {
+    const std::string& clientIp, const std::string& pathTranslated,
+    const std::string& scriptUri) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
     env["REQUEST_METHOD"] = method;
     env["PATH_INFO"] = pathInfo;
-    env["SCRIPT_NAME"] = scriptPath;
+    env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
     env["QUERY_STRING"] = queryString;
+
+    std::cout << "Query string: " << env["QUERY_STRING"] << std::endl;
 
     std::stringstream ss;
     ss << contentLength;
