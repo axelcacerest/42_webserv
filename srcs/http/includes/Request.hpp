@@ -4,6 +4,10 @@
 #include <cstddef>
 #include <string>
 #include <map>
+#include "Server.hpp"
+#include "HttpUtils.hpp"
+
+class Server;
 
 //state machine definition
 enum RequestState {
@@ -33,9 +37,13 @@ private:
     size_t _contentLength;
     size_t _bodyBytesRead;
     size_t _chunkSize;
+    size_t _maxBodySize;
+	size_t _headerBytesRead;
 
+	bool processHeaderLine(const std::string& line);
+	void validateHeaders(const Server* config);
     void parseRequestLine();
-    void parseHeaders();
+    void parseHeaders(const Server* config);
     void parseBody();
     void parseChunkedSize();
     void parseChunkedData();
@@ -46,7 +54,7 @@ public:
     Request& operator=(const Request& other);
     ~Request();
 
-    void feed(const std::string& chunk); 
+    void feed(const std::string& chunk, const Server* config = NULL);
     std::string  getPath() const;
     std::string  getQueryString() const;
     RequestState getState() const;
@@ -56,6 +64,11 @@ public:
     std::string  getHeader(const std::string& key) const;
     std::map<std::string, std::string> getHeaders() const;
     std::string  getBody() const;
+    size_t       getMaxBodySize() const;
+
+    void         setMaxBodySize(size_t size);
+    
+    void reset();
 };
 
 #endif

@@ -1,4 +1,4 @@
-NAME = program
+NAME = webserv
 
 CXX = c++
 CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
@@ -12,7 +12,8 @@ HTTP_FILES = Request.cpp \
              ResponseFactory.cpp \
              StatusCodes.cpp \
              MimeTypes.cpp \
-             PathUtils.cpp
+             PathUtils.cpp \
+			 HttpUtils.cpp
 HTTP_SRCS = $(addprefix $(HTTP_SRCS_DIR), $(HTTP_FILES))
 
 SOCKETS_DIR = sockets/
@@ -20,7 +21,7 @@ SOCKETS_INCLUDES = -I $(SRCS_DIR)$(SOCKETS_DIR)/includes/
 SOCKETS_SRCS_DIR = $(SOCKETS_DIR)srcs/
 SOCKETS_FILES = Connection.cpp \
                 EventLoop.cpp \
-                Server.cpp \
+                ListenSocket.cpp \
                 helper.cpp
 SOCKETS_SRCS = $(addprefix $(SOCKETS_SRCS_DIR), $(SOCKETS_FILES))
 
@@ -36,14 +37,22 @@ ROUTER_SRCS_DIR = $(ROUTER_DIR)srcs/
 ROUTER_FILES = Router.cpp
 ROUTER_SRCS = $(addprefix $(ROUTER_SRCS_DIR), $(ROUTER_FILES))
 
+CONFIG_DIR = config/
+CONFIG_INCLUDES = -I $(SRCS_DIR)$(CONFIG_DIR)includes/
+CONFIG_SRCS_DIR = $(CONFIG_DIR)srcs/
+CONFIG_FILES = config_utils.cpp ConfigException.cpp Location.cpp \
+				Parser.cpp Server.cpp Token.cpp Tokenizer.cpp
+CONFIG_SRCS = $(addprefix $(CONFIG_SRCS_DIR), $(CONFIG_FILES))
+
 INCLUDES_DIR = includes/
-INCLUDES = -I $(INCLUDES_DIR) $(HTTP_INCLUDES) $(SOCKETS_INCLUDES) $(CGI_INCLUDES) $(ROUTER_INCLUDES)
+INCLUDES = -I $(INCLUDES_DIR) $(HTTP_INCLUDES) $(SOCKETS_INCLUDES) $(CGI_INCLUDES) $(ROUTER_INCLUDES) $(CONFIG_INCLUDES)
 
 SRCS_FILES = main.cpp \
              $(HTTP_SRCS) \
              $(SOCKETS_SRCS) \
              $(CGI_SRCS) \
-             $(ROUTER_SRCS)
+             $(ROUTER_SRCS) \
+             $(CONFIG_SRCS)
 SRCS = $(addprefix $(SRCS_DIR), $(SRCS_FILES))
 
 OBJS_DIR = .objs/

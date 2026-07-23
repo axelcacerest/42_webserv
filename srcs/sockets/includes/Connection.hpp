@@ -4,52 +4,61 @@
 #include "CgiHandler.hpp"
 #include "HttpResponse.hpp"
 #include "Request.hpp"
-#include "RouterMockDeps.hpp"
+#include "Server.hpp"
 #include "headers.hpp"
 #include "macros.hpp"
+#include "ResponseFactory.hpp"
+#include <ctime>
+
+class EventLoop;
 
 class Connection {
-  public:
-    Connection(int fd, ServerBlock const *config);
-    ~Connection();
+public:
+  Connection(int fd, Server const *config, EventLoop *loop);
+  ~Connection();
 
-    int getFd() const;
-    std::string getReadBuff() const;
-    std::string getWriteBuff() const;
-    size_t getWriteOffset() const;
-    bool handleRequest(void);
-    bool handleResponse(void);
-    bool isRequestCompleted() const;
-    bool handleRead(int fd);
-    bool handleWrite(int fd);
-    bool isResponseReady() const;
-    int getCgiReadFd() const;
-    int getCgiWriteFd() const;
-    bool hasNewCgiFds() const;
-    void clearNewCgiFds();
-    const std::vector<int> &getRegisteredFds() const;
-    pid_t getCgiPid() const;
+  int getFd() const;
+  size_t getWriteOffset() const;
+  bool isRequestCompleted() const;
+  bool handleRead(int fd);
+  bool handleWrite(int fd);
+  bool isResponseReady() const;
+  int getCgiReadFd() const;
+  int getCgiWriteFd() const;
+  bool hasNewCgiFds() const;
+  void clearNewCgiFds();
+  const std::vector<int> &getRegisteredFds() const;
 
-    bool isCgiActive() const;
-    bool isCgiTimedOut(time_t now) const;
-    void handleCgiTimedOut();
+  bool isCgiActive() const;
+  bool isCgiTimedOut(time_t now) const;
+  void handleCgiTimedOut();
+  bool isIdleTimedOut(time_t now) const;
+  void handleIdleTimedOut();
+  void reset();
+  void forceKillCgi();
+  void handleCgiError();
 
-  private:
-    Connection();
-    Connection(Connection const &obj);
-    Connection &operator=(Connection const &obj);
-    int _fd;
-    std::string _read_buff;
-    std::string _write_buff;
-    size_t _write_offset;
-    Request _req;
-    HttpResponse _res;
-    CgiHandler _cgi;
-    CgiPipes _cgi_pipes;
-    bool _cgi_active;
-    bool _new_cgi_fds;
-    const ServerBlock *_config;
-    std::vector<int> _registered_fds;
+private:
+  Connection();
+  Connection(Connection const &obj);
+  Connection &operator=(Connection const &obj);
+
+  bool handleRequest(void);
+  bool handleResponse(void);
+  void clearCgi();
+  void buildError(int code);
+  int _fd;
+  std::string _write_buff;
+  size_t _write_offset;
+  Request _req;
+  HttpResponse _res;
+  CgiHandler _cgi;
+  bool _cgi_active;
+  bool _new_cgi_fds;
+  const Server *_config;
+  std::vector<int> _registered_fds;
+  time_t _last_activity;
+  EventLoop *_loop;
 };
 
 #endif

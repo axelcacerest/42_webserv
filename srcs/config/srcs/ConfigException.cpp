@@ -1,8 +1,7 @@
 #include "../includes/ConfigException.hpp"
 
-ConfigException::ConfigException()
+ConfigException::ConfigException(): _message("")
 {
-  //IM ASSUMING EMPTY
 }
 
 ConfigException::ConfigException(std::string message)
@@ -10,21 +9,20 @@ ConfigException::ConfigException(std::string message)
   _message = message;
 }
 
-/*ConfigException::ConfigException(const ConfigException &copy)
+ConfigException::ConfigException(const ConfigException &copy)
 {
   *this = copy;
-}*/
+}
 
-/*ConfigException  &ConfigException::operator=(const ConfigException &copy)
+ConfigException  &ConfigException::operator=(const ConfigException &copy)
 {
   if (this != &copy)
-    this->_open_file = &copy._open_file;
+    this->_message = copy._message;
   return (*this);
-}*/
+}
 
 ConfigException::~ConfigException() throw()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 const char* ConfigException::what() const throw()

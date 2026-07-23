@@ -1,39 +1,33 @@
 #include "../includes/Token.hpp"
 
-Token::Token()
+Token::Token(): _value("")
 {
-  //IM ASSUMING EMPTY
 }
 
-Token::Token(std::string val, Type typ)
+Token::Token(std::string val)
 {
   _value = val;
-  _type = typ;
 }
 
-/*Token::Token(const Token &copy)
+Token::Token(const Token &copy)
 {
   *this = copy;
-}*/
+}
 
-/*Token  &Token::operator=(const Token &copy)
+Token  &Token::operator=(const Token &copy)
 {
   if (this != &copy)
-    this->_open_file = &copy._open_file;
+  {
+    this->_value = copy._value;
+  }
   return (*this);
-}*/
+}
 
 Token::~Token()
 {
-  //LIKELY FREE THINGS OR SOMETHING.
 }
 
 std::string  Token::getValue(void) const
 {
   return (_value);
-}
-
-int Token::getType(void) const
-{
-  return (_type);
 }

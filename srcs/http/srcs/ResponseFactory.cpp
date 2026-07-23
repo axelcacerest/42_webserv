@@ -1,13 +1,22 @@
-#include "../includes/ResponseFactory.hpp"
+#include "ResponseFactory.hpp"
+#include <csignal>
+#include <cstdlib>
+#include <fstream>
 #include <sstream>
 #include <dirent.h>
 
-HttpResponse ResponseFactory::buildErrorResponse(int code) {
+HttpResponse ResponseFactory::buildErrorResponse(int code, const std::string& customPagePath) {
     HttpResponse res;
     res.setStatus(code);
     
-    // TODO: Later, check the ServerBlock configuration to see if there's a custom error page.
-    // For now, we generate a basic HTML error page dynamically.
+	if (!customPagePath.empty()) {
+        if (res.setBodyFromFile(customPagePath)) {
+            res.setHeader("Content-Type", "text/html");
+            res.setHeader("Connection", "close");
+            return res;
+        }
+	}
+
     std::ostringstream body;
     body << "<html><body><h1>" << code << " Error</h1></body></html>";
     
@@ -40,7 +49,8 @@ HttpResponse ResponseFactory::buildFileResponse(const std::string& filepath) {
     HttpResponse res;
 
     if (!res.setBodyFromFile(filepath)){
-        return buildErrorResponse(404);
+		res.setStatus(404);
+        return res;
     }
 
     res.setStatus(200);
@@ -53,7 +63,8 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     
     DIR* dir = opendir(path.c_str());
     if (!dir) {
-        return buildErrorResponse(404);
+		res.setStatus(404);
+        return res;
     }
 
     dirent* entry;
@@ -70,7 +81,9 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     std::string filename;
     while ((entry = readdir(dir))) {
         filename = entry->d_name;
-        html << "<a href=\"" << baseUri << filename << "\">" << filename << "</a>\n";
+		std::string escapedFilename = HttpUtils::escapeHtml(filename);
+		std::string escapedUri = HttpUtils::escapeHtml(baseUri + filename);
+        html << "<a href=\"" << escapedUri << "\">" << escapedFilename << "</a>\n";
     }
     closedir(dir);
 
@@ -79,4 +92,43 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     res.setHeader("Content-Type", "text/html");
     
     return res;
+}
+
+HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body) {
+    HttpResponse res;
+
+    std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
+    
+    if (!file.is_open()) {
+        return ResponseFactory::buildErrorResponse(500);
+    }
+
+    file.write(body.c_str(), body.length());
+    file.close();
+
+    res.setStatus(201);
+    res.setHeader("Content-Type", "text/html");
+
+    std::ostringstream html;
+
+    html << "<html><body><h1>201 Created</h1><p>File successfully uploaded.</p></body></html>";
+    res.setBody(html.str());
+
+    return res;
+}
+
+HttpResponse ResponseFactory::buildDeleteResponse(const std::string& filepath) {
+    HttpResponse res;
+
+	if (::access(filepath.c_str(), W_OK) != 0) {
+		return ResponseFactory::buildErrorResponse(403);
+	}
+
+	if (::remove(filepath.c_str()) == 0) {
+		res.setStatus(204);
+		res.setBody("");
+		return res;
+	} else {
+		return ResponseFactory::buildErrorResponse(500);
+	}
 }
