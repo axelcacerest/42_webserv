@@ -5,30 +5,30 @@ std::map<int, std::string> StatusCodes::_codes = StatusCodes::initCodes();
 std::map<int, std::string> StatusCodes::initCodes() {
     std::map<int, std::string> codes;
     // 2xx Success
-    codes[200] = "OK";
-    codes[201] = "Created";
-    codes[204] = "No Content";
+    codes[STATUS_OK] = "OK";
+    codes[STATUS_CREATED] = "Created";
+    codes[STATUS_NO_CONTENT] = "No Content";
     // 3xx Redirection
-    codes[301] = "Moved Permanently";
-    codes[302] = "Found";
-    codes[304] = "Not Modified";
+    codes[STATUS_MOVED_PERMANENTLY] = "Moved Permanently";
+    codes[STATUS_FOUND] = "Found";
+    codes[STATUS_NOT_MODIFIED] = "Not Modified";
     // 4xx Client Error
-    codes[400] = "Bad Request";
-    codes[401] = "Unauthorized";
-    codes[403] = "Forbidden";
-    codes[404] = "Not Found";
-    codes[405] = "Method Not Allowed";
-    codes[408] = "Request Timeout";
-    codes[413] = "Payload Too Large";
-    codes[414] = "URI Too Long";
-    codes[431] = "Request Header Fields Too Large";
+    codes[STATUS_BAD_REQUEST] = "Bad Request";
+    codes[STATUS_UNAUTHORIZED] = "Unauthorized";
+    codes[STATUS_FORBIDDEN] = "Forbidden";
+    codes[STATUS_NOT_FOUND] = "Not Found";
+    codes[STATUS_METHOD_NOT_ALLOWED] = "Method Not Allowed";
+    codes[STATUS_REQUEST_TIMEOUT] = "Request Timeout";
+    codes[STATUS_PAYLOAD_TOO_LARGE] = "Payload Too Large";
+    codes[STATUS_URI_TOO_LONG] = "URI Too Long";
+    codes[STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE] = "Request Header Fields Too Large";
     // 5xx Server Error
-    codes[500] = "Internal Server Error";
-    codes[501] = "Not Implemented";
-    codes[505] = "HTTP Version Not Supported";
-	codes[502] = "Bad Gateway";
-	codes[503] = "Service Unavailable";
-	codes[504] = "Gateway Timeout";
+    codes[STATUS_INTERNAL_SERVER_ERROR] = "Internal Server Error";
+    codes[STATUS_NOT_IMPLEMENTED] = "Not Implemented";
+    codes[STATUS_HTTP_VERSION_NOT_SUPPORTED] = "HTTP Version Not Supported";
+	codes[STATUS_BAD_GATEWAY] = "Bad Gateway";
+	codes[STATUS_SERVICE_UNAVAILABLE] = "Service Unavailable";
+	codes[STATUS_GATEWAY_TIMEOUT] = "Gateway Timeout";
     return codes;
 }
 

@@ -8,7 +8,7 @@
 #include <ostream>
 #include <sstream>
 
-HttpResponse::HttpResponse() : _statusCode(200), _reasonPhrase("OK") {}
+HttpResponse::HttpResponse() : _statusCode(STATUS_OK), _reasonPhrase("OK") {}
 
 HttpResponse::HttpResponse(const HttpResponse& src) {
     *this = src;
