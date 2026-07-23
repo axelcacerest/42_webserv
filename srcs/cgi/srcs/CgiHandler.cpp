@@ -1,4 +1,5 @@
 #include "CgiHandler.hpp"
+#include "StatusCodes.hpp"
 #include <sstream>
 #include <unistd.h>
 
@@ -206,10 +207,10 @@ void CgiHandler::killCgi() {
 
 HttpResponse CgiHandler::buildResponse() const {
     HttpResponse response;
-    response.setStatus(STATUS_CODE_OK);
+    response.setStatus(STATUS_OK);
 
     if (_output.empty()) {
-        response.setStatus(STATUS_CODE_BAD_GATEWAY);
+        response.setStatus(STATUS_BAD_GATEWAY);
         return response;
     }
 
@@ -228,7 +229,7 @@ HttpResponse CgiHandler::buildResponse() const {
         headerPart = _output.substr(0, headerEnd);
         bodyPart = _output.substr(headerEnd + sepLen);
     } else {
-        response.setStatus(STATUS_CODE_BAD_GATEWAY);
+        response.setStatus(STATUS_BAD_GATEWAY);
 		response.setHeader("Connection", "close");
         return response;
     }
