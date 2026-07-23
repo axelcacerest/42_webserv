@@ -1,0 +1,136 @@
+diff --git a/conf/default.conf b/conf/default.conf
+index b4ea987..6fb3429 100644
+--- a/conf/default.conf
++++ b/conf/default.conf
+@@ -7,7 +7,7 @@ server {
+     location / {
+         root ./www/full-pages/page3/;
+         index index.html;
+-		autoindex on;
++        autoindex on;
+     }
+ 
+     location /upload {
+diff --git a/srcs/cgi/includes/CgiHandler.hpp b/srcs/cgi/includes/CgiHandler.hpp
+index 14b33ff..3cecbd6 100644
+--- a/srcs/cgi/includes/CgiHandler.hpp
++++ b/srcs/cgi/includes/CgiHandler.hpp
+@@ -5,6 +5,7 @@
+ #include "headers.hpp"
+ #include "macros.hpp"
+ #include <map>
++#include "http.hpp"
+ 
+ class CgiHandler {
+   public:
+@@ -21,7 +22,8 @@ class CgiHandler {
+     const std::string &scriptPath, const std::string &queryString,
+     const std::map<std::string, std::string> &requestHeaders,
+     size_t contentLength, const std::string& serverName, int serverPort,
+-    const std::string& clientIp, const std::string& pathTranslated);
++    const std::string& clientIp, const std::string& pathTranslated,
++    const std::string& scriptUri);
+ 
+     void onWritable(const std::string &body);
+     void onReadable();
+diff --git a/srcs/cgi/srcs/CgiHandler.cpp b/srcs/cgi/srcs/CgiHandler.cpp
+index b1700a6..0e99fe2 100644
+--- a/srcs/cgi/srcs/CgiHandler.cpp
++++ b/srcs/cgi/srcs/CgiHandler.cpp
+@@ -84,6 +84,19 @@ bool CgiHandler::start(const std::string &scriptPath,
+         av.push_back(interp);
+         av.push_back(scriptPath);
+ 
++        std::string method = env["REQUEST_METHOD"];
++        std::string query = env["QUERY_STRING"];
++
++        if (method == "GET" && query.find("=") == std::string::npos)
++        {
++            std::stringstream ss(query);
++            std::string word;
++            while (std::getline(ss, word, '+'))
++            {
++                av.push_back(decodePercent(word));
++            }
++        }
++
+         ::close(pipeIn[STDOUT_FILENO]);
+         ::close(pipeOut[STDIN_FILENO]);
+ 
+@@ -162,6 +175,8 @@ void CgiHandler::onReadable() {
+         }
+     } else if (r == 0) {
+         _eof = true;
++    } else if (r == -1) {
++        _error = true;
+     }
+ }
+ 
+@@ -270,16 +285,19 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
+     const std::string &scriptPath, const std::string &queryString,
+     const std::map<std::string, std::string> &requestHeaders,
+     size_t contentLength, const std::string& serverName, int serverPort,
+-    const std::string& clientIp, const std::string& pathTranslated) {
++    const std::string& clientIp, const std::string& pathTranslated,
++    const std::string& scriptUri) {
+     std::map<std::string, std::string> env;
+     std::map<std::string, std::string>::const_iterator it;
+ 
+     env["REQUEST_METHOD"] = method;
+     env["PATH_INFO"] = pathInfo;
+-    env["SCRIPT_NAME"] = scriptPath;
++    env["SCRIPT_NAME"] = scriptUri;
+     env["SCRIPT_FILENAME"] = scriptPath;
+     env["QUERY_STRING"] = queryString;
+ 
++    std::cout << "Query string: " << env["QUERY_STRING"] << std::endl;
++
+     std::stringstream ss;
+     ss << contentLength;
+     env["CONTENT_LENGTH"] = ss.str();
+diff --git a/srcs/router/includes/Router.hpp b/srcs/router/includes/Router.hpp
+index 0084441..423c6be 100644
+--- a/srcs/router/includes/Router.hpp
++++ b/srcs/router/includes/Router.hpp
+@@ -23,6 +23,9 @@ struct HandlerResult {
+   int redirect_code;
+   int error_code;
+   const Location *location;
++  std::string cgi_interpreter;
++  std::string script_uri;
++  std::string path_info;
+ 
+   HandlerResult()
+       : type(ERROR_PAGE), redirect_code(0), error_code(0), location(NULL) {}
+diff --git a/srcs/router/srcs/Router.cpp b/srcs/router/srcs/Router.cpp
+index 76e9629..2578dda 100644
+--- a/srcs/router/srcs/Router.cpp
++++ b/srcs/router/srcs/Router.cpp
+@@ -206,6 +206,8 @@ HandlerResult Router::route(const Request &request,
+           extPos == fs_path.length() - loc->getCgiExt().length()) {
+         result.type = HandlerResult::CGI_EXECUTE;
+         result.filesystem_path = fs_path;
++        result.cgi_interpreter = loc->getCgiPath();
++        result.script_uri = request.getPath();
+         return result;
+       }
+     }
+diff --git a/srcs/sockets/srcs/Connection.cpp b/srcs/sockets/srcs/Connection.cpp
+index 008e23a..aab69a5 100644
+--- a/srcs/sockets/srcs/Connection.cpp
++++ b/srcs/sockets/srcs/Connection.cpp
+@@ -27,11 +27,12 @@ bool Connection::handleRequest(void) {
+ 
+     if (res.type == HandlerResult::CGI_EXECUTE) {
+       std::string scriptPath = res.filesystem_path;
++      std::string interpreter = res.cgi_interpreter.empty() ? CGI_PYTHON_PATH : res.cgi_interpreter;
+       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
+           _req.getMethod(), _req.getPath(), scriptPath, _req.getQueryString(),
+           _req.getHeaders(), _req.getBody().length(), _config->getName(),
+-          _config->getListen(), SERVER_ADDRESS, scriptPath);
+-      if (_cgi.start(scriptPath, CGI_PYTHON_PATH, env) == false) {
++          _config->getListen(), SERVER_ADDRESS, scriptPath, res.script_uri);
++      if (_cgi.start(scriptPath, interpreter, env) == false) {
+ 		buildError(STATUS_CODE_INTERNAL_SERVER_ERROR);
+       } else {
+         _registered_fds.push_back(getCgiReadFd());
