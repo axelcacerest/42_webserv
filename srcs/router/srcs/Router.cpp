@@ -207,6 +207,8 @@ HandlerResult Router::route(const Request &request,
           extPos == fs_path.length() - loc->getCgiExt().length()) {
         result.type = HandlerResult::CGI_EXECUTE;
         result.filesystem_path = fs_path;
+        result.cgi_interpreter = loc->getCgiPath();
+        result.script_uri = request.getPath();
         return result;
       }
     }

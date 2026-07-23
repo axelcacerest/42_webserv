@@ -28,6 +28,7 @@ bool Connection::handleRequest(void) {
 
     if (res.type == HandlerResult::CGI_EXECUTE) {
       std::string scriptPath = res.filesystem_path;
+      std::string interpreter = res.cgi_interpreter.empty() ? CGI_PYTHON_PATH : res.cgi_interpreter;
       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
           _req.getMethod(), _req.getPath(), scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
