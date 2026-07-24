@@ -151,6 +151,12 @@ HandlerResult Router::route(const Request &request,
 
   // Step 8: Handle Directories
   if (S_ISDIR(st.st_mode)) {
+	//	 new check added to avoid undefined behavior of DELETE over a directory
+	if (request.getMethod() == "DELETE") {
+		result.type = HandlerResult::ERROR_PAGE;
+		result.error_code = STATUS_FORBIDDEN;
+		return result;
+	}
     //    a. Check trailing slash (redirect if missing)
     const std::string &reqPath = request.getPath();
     if (!reqPath.empty() && reqPath[reqPath.length() - 1] != '/') {
