@@ -417,3 +417,34 @@ void Request::reset() {
   _headers.clear();
   _body.clear();
 }
+
+std::string Request::getCookie(const std::string& key) const {
+    std::string cookieHeader = getHeader("Cookie");
+    if (cookieHeader.empty()) {
+        return "";
+    }
+
+    std::string searchKey = key + "=";
+    size_t startPos = 0;
+    
+    while ((startPos = cookieHeader.find(searchKey, startPos)) != std::string::npos) {
+        if (startPos == 0 || cookieHeader[startPos - 1] == ' ') {
+            break;
+        }
+        startPos += searchKey.length(); 
+    }
+
+    if (startPos == std::string::npos) {
+        return ""; 
+    }
+
+    size_t valueStart = startPos + searchKey.length();
+
+    size_t valueEnd = cookieHeader.find(';', valueStart);
+
+    if (valueEnd == std::string::npos) {
+        valueEnd = cookieHeader.length();
+    }
+
+    return cookieHeader.substr(valueStart, valueEnd - valueStart);
+}
