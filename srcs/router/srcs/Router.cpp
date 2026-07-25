@@ -52,6 +52,38 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 
 	return finalPath;
 }
+// gets the path_info from the uri and update the uri in the case
+// that finds more data after script name: "/cgi-bin/test.py/example"
+// if not, the uri maintains the same value: "/cgi-bin/test.py"
+std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
+                                     std::string &cleanUri) const {
+  if (cgiExt.empty()) {
+    cleanUri = uri;
+    return "";
+  }
+
+  size_t pos = 0;
+  while (true) {
+    pos = uri.find(cgiExt, pos);
+    if (pos == std::string::npos) {
+      break;
+    }
+    size_t nextCharPos = pos + cgiExt.length();
+    if (nextCharPos == uri.length() || uri[nextCharPos] == '/') {
+      size_t lastSlash = uri.rfind("/", pos);
+      if (lastSlash != std::string::npos) {
+        cleanUri = uri.substr(0, nextCharPos);
+        if (nextCharPos < uri.size()) {
+          return uri.substr(nextCharPos);
+        }
+        return "";
+      }
+    }
+    pos += 1;
+  }
+  cleanUri = uri;
+  return "";
+}
 
 HandlerResult Router::route(const Request &request,
                             const Server &config) const {
@@ -127,8 +159,16 @@ HandlerResult Router::route(const Request &request,
     return result;
   }
 
-  // Step 6: Resolve filesystem path
-  std::string fs_path = resolvePath(request.getPath(), *loc, config);
+  // Step 6: Resolve filesystem path (added check if there are a cgi resquest with PATH_INFO)
+  std::string requestUri = request.getPath();
+  std::string cleanUri = requestUri;
+  std::string cgiPathInfo = "";
+
+  if (loc->isCgi() && !loc->getCgiExt().empty()) {
+    cgiPathInfo = splitCgiPathInfo(requestUri, loc->getCgiExt(), cleanUri);
+  }
+
+  std::string fs_path = resolvePath(cleanUri, *loc, config);
   if (fs_path.empty()) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_BAD_REQUEST;
@@ -151,6 +191,12 @@ HandlerResult Router::route(const Request &request,
 
   // Step 8: Handle Directories
   if (S_ISDIR(st.st_mode)) {
+	//	 new check added to avoid undefined behavior of DELETE over a directory
+	if (request.getMethod() == "DELETE") {
+		result.type = HandlerResult::ERROR_PAGE;
+		result.error_code = STATUS_FORBIDDEN;
+		return result;
+	}
     //    a. Check trailing slash (redirect if missing)
     const std::string &reqPath = request.getPath();
     if (!reqPath.empty() && reqPath[reqPath.length() - 1] != '/') {
@@ -208,7 +254,8 @@ HandlerResult Router::route(const Request &request,
         result.type = HandlerResult::CGI_EXECUTE;
         result.filesystem_path = fs_path;
         result.cgi_interpreter = loc->getCgiPath();
-        result.script_uri = request.getPath();
+        result.script_uri = cleanUri;
+        result.path_info = cgiPathInfo;
         return result;
       }
     }
