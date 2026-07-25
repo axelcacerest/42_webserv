@@ -58,22 +58,6 @@ bool Connection::handleRequest(void) {
     } else {
       buildError(res.error_code ? res.error_code : STATUS_INTERNAL_SERVER_ERROR);
     }
-	std::string sessionId = _req.getCookie("session_id");
-	if (!SessionManager::getInstance().isValidSession(sessionId)) {
-		// session is missing or expired, create a new one
-		sessionId = SessionManager::getInstance().createSession();
-		
-		std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
-
-		_res.setHeader("Set-Cookie", cookieStr);
-		std::cout << "[Session] New visitor, Assigned session ID: "
-		<< sessionId << std::endl;
-
-	} else {
-		// session is valid
-		std::cout << "[Session] Returning visitor, Valid session ID: "
-		<< sessionId << std::endl;
-	}
 
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
@@ -85,7 +69,23 @@ bool Connection::handleRequest(void) {
 
 bool Connection::handleResponse(void) {
   if (_write_offset == 0 && _write_buff.empty()) {
-    _write_buff = _res.serialize();
+		std::string sessionId = _req.getCookie("session_id");
+		if (!SessionManager::getInstance().isValidSession(sessionId)) {
+			// session is missing or expired, create a new one
+			sessionId = SessionManager::getInstance().createSession();
+		
+			std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
+
+			_res.setHeader("Set-Cookie", cookieStr);
+			std::cout << "[Session] New visitor, Assigned session ID: "
+			<< sessionId << std::endl;
+
+		} else {
+			// session is valid
+			std::cout << "[Session] Returning visitor, Valid session ID: "
+			<< sessionId << std::endl;
+		}
+	_write_buff = _res.serialize();
   }
 
   size_t remaining = _write_buff.size() - _write_offset;
