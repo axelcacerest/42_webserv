@@ -65,6 +65,7 @@ public:
     std::map<std::string, std::string> getHeaders() const;
     std::string  getBody() const;
     size_t       getMaxBodySize() const;
+	std::string getCookie(const std::string& key) const;
 
     void         setMaxBodySize(size_t size);
     
