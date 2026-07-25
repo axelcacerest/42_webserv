@@ -26,6 +26,7 @@ struct HandlerResult {
   std::string cgi_interpreter;
   std::string script_uri;
   std::string path_info;
+  std::string script_name;
 
   HandlerResult()
       : type(ERROR_PAGE), redirect_code(0), error_code(0), location(NULL) {}
@@ -43,6 +44,8 @@ public:
                           const Server &server) const;
                           
 private:
+  std::string splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
+                               std::string &cleanUri) const;
 };
 
 #endif
