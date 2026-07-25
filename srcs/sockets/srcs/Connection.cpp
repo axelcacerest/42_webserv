@@ -66,12 +66,12 @@ bool Connection::handleRequest(void) {
 		std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
 
 		_res.setHeader("Set-Cookie", cookieStr);
-		std::cout << "[Session] New visitor! Assigned session ID: "
+		std::cout << "[Session] New visitor, Assigned session ID: "
 		<< sessionId << std::endl;
 
 	} else {
 		// session is valid
-		std::cout << "[Session] Restauring visitor, Valid session ID: "
+		std::cout << "[Session] Returning visitor, Valid session ID: "
 		<< sessionId << std::endl;
 	}
 
