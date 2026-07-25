@@ -3,6 +3,7 @@
 #include "ResponseFactory.hpp"
 #include "Router.hpp"
 #include "StatusCodes.hpp"
+#include "SessionManager.hpp"
 
 bool Connection::handleRequest(void) {
   char buffer[RECV_CHUNK];
@@ -57,6 +58,23 @@ bool Connection::handleRequest(void) {
     } else {
       buildError(res.error_code ? res.error_code : STATUS_INTERNAL_SERVER_ERROR);
     }
+	std::string sessionId = _req.getCookie("session_id");
+	if (!SessionManager::getInstance().isValidSession(sessionId)) {
+		// session is missing or expired, create a new one
+		sessionId = SessionManager::getInstance().createSession();
+		
+		std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
+
+		_res.setHeader("Set-Cookie", cookieStr);
+		std::cout << "[Session] New visitor! Assigned session ID: "
+		<< sessionId << std::endl;
+
+	} else {
+		// session is valid
+		std::cout << "[Session] Restauring visitor, Valid session ID: "
+		<< sessionId << std::endl;
+	}
+
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
     }
