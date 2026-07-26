@@ -19,6 +19,11 @@ int main(int argc, char **argv) {
     ::signal(SIGTERM, server_up_sighandler);
     ::signal(SIGPIPE, SIG_IGN);
 
+    if (argc > 2) {
+        std::cerr << "Usage: " << argv[0] << " [config_file]" << std::endl;
+        return 1;
+    }
+
     std::string config_path = (argc == 2) ? argv[1] : "conf/default.conf";
     std::ifstream file(config_path.c_str());
     if (!file.is_open()) {

@@ -1,6 +1,7 @@
 #ifndef WEBSERV_HPP
 #define WEBSERV_HPP
 
+#include "macros.hpp"
 #include "Token.hpp"
 #include "Tokenizer.hpp"
 #include "Location.hpp"
