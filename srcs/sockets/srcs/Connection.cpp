@@ -9,10 +9,8 @@ bool Connection::handleRequest(void) {
   int bytes_read = ::recv(_fd, buffer, sizeof(buffer), 0);
 
   if (bytes_read == -1) {
-    std::cerr << "recv error" << std::endl;
     return (false);
   } else if (bytes_read == 0) {
-    std::cout << "Client " << _fd << " disconnected." << std::endl;
     return (false);
   }
 
