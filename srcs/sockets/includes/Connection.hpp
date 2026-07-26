@@ -19,6 +19,7 @@ public:
 
   int getFd() const;
   size_t getWriteOffset() const;
+  bool isRequestStarted() const;
   bool isRequestCompleted() const;
   bool handleRead(int fd);
   bool handleWrite(int fd);
