@@ -233,6 +233,14 @@ void  Location::setDefaultCGITimeout(void)
     _cgi_timeout = 5;
 }
 
+void Location::setAlias(std::string value) {
+	_alias = value;
+}
+
+std::string Location::getAlias(void) const {
+	return _alias;
+}
+
 void  Location::printMethods(void) const
 {
   for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it)
