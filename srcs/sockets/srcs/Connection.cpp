@@ -210,6 +210,8 @@ void Connection::reset() {
   _new_cgi_fds = false;
   _cgi.reset();
   _req.setMaxBodySize(_config->getMaxSize());
+  _registered_fds.clear();
+  _registered_fds.push_back(_fd);
 }
 
 void Connection::forceKillCgi() {

@@ -102,7 +102,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
         }
     }
 
-    if (conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
+    if (!conn->isResponseReady() && conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
         struct epoll_event ev;
         ::memset(&ev, 0, sizeof(ev));
         ev.events = EPOLLIN;
@@ -135,7 +135,7 @@ void EventLoop::registerCgiFds(Connection* conn) {
 void EventLoop::registerResponseReady(Connection* conn) {
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLOUT;
+    ev.events = EPOLLIN | EPOLLOUT;
     ev.data.fd = conn->getFd();
     ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &ev);
 }
