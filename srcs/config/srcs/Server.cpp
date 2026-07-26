@@ -1,6 +1,6 @@
 #include "../includes/webserv.hpp"
 
-Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(0),
+Server::Server(): _listen(0), _host(DEFAULT_HOST), _root_dir(""), _max_size(0),
                   _index(""), _server_name(""), _idle_timeout(0), _cgi_timeout(0)
 {
 }
@@ -180,7 +180,7 @@ void  Server::setListen(std::string value)
   dots = value.rfind(':');
   if ((unsigned long)dots != std::string::npos)
   {
-    if (_host != "0.0.0.0")
+    if (_host != DEFAULT_HOST)
       throw ConfigException("Duplicated host directive");
     if (_listen != 0)
       throw ConfigException("Duplicated listen directive");
