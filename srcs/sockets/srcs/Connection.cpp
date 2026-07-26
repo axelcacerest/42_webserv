@@ -251,8 +251,7 @@ void Connection::buildError(int code) {
 			if (customPage[0] == '/') {
 				const Location* loc = _config->matchLocation(customPage);
 				if (loc != NULL) {
-					Router router;
-					errPath = router.resolvePath(customPage, *loc, *_config);
+					errPath = Router::resolvePath(customPage, *loc, *_config);
 				}
 			} else {
 				errPath = customPage;
