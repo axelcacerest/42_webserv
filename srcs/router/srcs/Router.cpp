@@ -9,7 +9,7 @@
 #include <vector>
 
 std::string Router::resolvePath(const std::string &uri, const Location &loc,
-                                const Server &server) const {
+                                const Server &server) {
 
 	// 1. Determine root (location root, fallback to server root)
 	bool isAlias = false;
@@ -61,7 +61,7 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 // that finds more data after script name: "/cgi-bin/test.py/example"
 // if not, the uri maintains the same value: "/cgi-bin/test.py"
 std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
-                                     std::string &cleanUri) const {
+                                     std::string &cleanUri) {
   if (cgiExt.empty()) {
     cleanUri = uri;
     return "";
@@ -91,7 +91,7 @@ std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &
 }
 
 HandlerResult Router::route(const Request &request,
-                            const Server &config) const {
+                            const Server &config) {
   HandlerResult result;
 
   const std::string& method = request.getMethod();

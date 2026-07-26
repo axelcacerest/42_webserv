@@ -24,8 +24,7 @@ bool Connection::handleRequest(void) {
   }
 
   if (_req.getState() == STATE_COMPLETE && _cgi_active == false) {
-    Router router;
-    HandlerResult res = router.route(_req, *_config);
+    HandlerResult res = Router::route(_req, *_config);
 
     if (res.type == HandlerResult::CGI_EXECUTE) {
       std::string scriptPath = res.filesystem_path;
