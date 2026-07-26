@@ -18,6 +18,7 @@ class   Location
                 std::string     _ret_target;
                 std::string     _cgi_ext;
                 std::string     _cgi_path;
+				std::string		_alias;
                 long            _cgi_timeout;
                 std::vector<std::string>        _methods;
         public:
@@ -48,6 +49,8 @@ class   Location
                 void    setLocPath(std::string value);
                 std::string     getLocPath(void) const;
                 void    setDefaultCGITimeout(void);
+				void	setAlias(std::string value);
+				std::string	getAlias(void) const;
                 void    printMethods(void) const;
                 void    print(void);
                 bool    isMethodAllowed(const std::string& method) const;

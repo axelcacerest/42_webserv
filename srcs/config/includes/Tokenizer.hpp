@@ -44,6 +44,7 @@ class	Tokenizer
 		void	parseLocRootDir(Location &location);
 		void	parseLocPath(Location &location);
                 void    setLocationDefaults(Location &location);
+		void	parseAlias(Location& location);
 		std::vector<Server>	parseServers(void);
 		Location	parseLocations(void);
 };
