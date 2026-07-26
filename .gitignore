@@ -7,3 +7,7 @@ webserv
 .objs/
 *.o
 tests/
+YoupiBanane/
+cgi_tester
+tester
+*.swp
