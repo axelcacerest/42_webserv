@@ -5,7 +5,7 @@
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _error(false), _start(time(NULL)) {}
+      _eof(false), _error(false), _start(time(NULL)), _timeout(CGI_TIMEOUT_S) {}
 
 CgiHandler::~CgiHandler() {
 	closeStdin();
@@ -21,6 +21,7 @@ void CgiHandler::reset() {
     _eof = false;
     _error = false;
     _start = time(NULL);
+    _timeout = CGI_TIMEOUT_S;
 }
 
 static void cgi_execve(std::string const &pathname,
@@ -59,7 +60,9 @@ static void close_pipe(int *pipe) {
 
 bool CgiHandler::start(const std::string &scriptPath,
                        const std::string &interp,
-                       std::map<std::string, std::string> &env) {
+                       std::map<std::string, std::string> &env,
+                       long timeout) {
+    _timeout = timeout;
     int pipeIn[2];
     int pipeOut[2];
 
@@ -274,7 +277,7 @@ HttpResponse CgiHandler::buildResponse() const {
 }
 
 bool CgiHandler::isTimedOut(time_t now) const {
-    return (now - _start) > CGI_TIMEOUT_S;
+    return (now - _start) >= _timeout;
 }
 
 bool CgiHandler::isWriteComplete(const std::string &body) const {

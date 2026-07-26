@@ -13,7 +13,7 @@ class CgiHandler {
     ~CgiHandler();
 
     bool start(const std::string &scriptPath, const std::string &interp,
-               std::map<std::string, std::string> &env);
+               std::map<std::string, std::string> &env, long timeout);
 
     bool isTimedOut(time_t now) const;
 
@@ -55,6 +55,7 @@ class CgiHandler {
     bool _eof;
     bool _error;
     time_t _start;
+    long _timeout;
 };
 
 #endif
