@@ -164,6 +164,7 @@ bool Connection::handleWrite(int fd) {
         return false;
       }
       reset();
+	  _req.feed("", _config);
       return true;
     }
     return true;
