@@ -75,7 +75,7 @@ void EventLoop::init() {
 void EventLoop::waitConnections() {
     _nfds = ::epoll_wait(_epoll_fd, _events, MAX_EVENTS, EPOLL_TIMEOUT_MS);
     if (_nfds == -1) {
-        std::cout << "epoll wait error: " << ::strerror(errno) << std::endl;
+        std::cout << "epoll wait error." << std::endl;
     }
 }
 
@@ -274,7 +274,6 @@ void EventLoop::checkTimeOuts() {
 
     for (size_t j = 0; j < timed_out_idle.size(); ++j) {
         Connection* conn = timed_out_idle[j];
-        std::cout << "Client " << conn->getFd() << " idle timeout." << std::endl;
         if (conn->isRequestStarted() && !conn->isRequestCompleted()) {
             conn->handleIdleTimedOut();
             registerResponseReady(conn);
