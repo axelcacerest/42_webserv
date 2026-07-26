@@ -3,6 +3,7 @@
 #include "ResponseFactory.hpp"
 #include "Router.hpp"
 #include "StatusCodes.hpp"
+#include <cstddef>
 
 bool Connection::handleRequest(void) {
   char buffer[RECV_CHUNK];
@@ -58,6 +59,17 @@ bool Connection::handleRequest(void) {
     } else {
       buildError(res.error_code ? res.error_code : STATUS_INTERNAL_SERVER_ERROR);
     }
+
+	if (res.error_code  == STATUS_METHOD_NOT_ALLOWED && res.location) {
+		std::vector<std::string> methods = res.location->getMethods();
+		std::string allowed = "";
+
+		for (size_t i = 0; i < methods.size(); i++) {
+			allowed += methods[i] + (i != methods.size() - 1 ? ", " : "");
+		}
+		_res.setHeader("Allow", allowed);
+	}
+
     if (_req.getHeader("Connection") == "close") {
       _res.setHeader("Connection", "close");
     }
