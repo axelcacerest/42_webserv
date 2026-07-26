@@ -1,6 +1,7 @@
 #include "Request.hpp"
 #include "http.hpp"
 #include "macros.hpp"
+#include "StatusCodes.hpp"
 #include <cstddef>
 #include <cstdlib>
 
@@ -89,8 +90,15 @@ void Request::validateHeaders(const Server* config) {
 		_state = STATE_ERROR;
 		return ;
 	}
-	if (te == "chunked") {
-		_state = STATE_CHUNKED_SIZE;
+	if (!te.empty()) {
+		HttpUtils::toLowerStr(te);
+		if (te == "chunked") {
+			_state = STATE_CHUNKED_SIZE;
+		} else {
+			_statusCode = STATUS_NOT_IMPLEMENTED;
+			_state = STATE_ERROR;
+			return ;
+		}
 	} else if (!cl.empty()) {
 		for (size_t i = 0; i < cl.length(); ++i) {
 			if (!std::isdigit(cl[i])) {
