@@ -72,9 +72,8 @@ bool Connection::handleResponse(void) {
   }
 
   size_t remaining = _write_buff.size() - _write_offset;
-  size_t to_send = remaining < SEND_CHUNK ? remaining : SEND_CHUNK;
 
-  int bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, to_send, 0);
+  int bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
 
   if (bytes_sent == -1) {
     std::cerr << "send error" << std::endl;

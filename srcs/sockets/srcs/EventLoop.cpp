@@ -196,11 +196,11 @@ void EventLoop::handleNewConnection(int server_fd) {
     
     if (!listener) return;
     
+    Server* current_server = _server_sockets[server_fd];
     int client_fd = listener->createClientSocket();
     if (client_fd == -1)
         return;
 
-    Server* current_server = _server_sockets[server_fd];
     Connection *new_connection = new Connection(client_fd, current_server, this);
 
     struct epoll_event ev;

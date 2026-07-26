@@ -10,7 +10,7 @@
 #endif
 
 #ifndef BACKLOG
-#define BACKLOG 16
+#define BACKLOG 1024
 #endif
 
 #ifndef MAX_EVENTS
@@ -23,10 +23,6 @@
 
 #ifndef RECV_CHUNK
 #define RECV_CHUNK 8192
-#endif
-
-#ifndef SEND_CHUNK
-#define SEND_CHUNK 8192
 #endif
 
 #ifndef CGI_PYTHON_PATH
