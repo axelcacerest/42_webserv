@@ -33,7 +33,8 @@ bool Connection::handleRequest(void) {
           _req.getMethod(), res.path_info, scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
           _config->getListen(), SERVER_ADDRESS, scriptPath, res.script_uri);
-      if (_cgi.start(scriptPath, CGI_PYTHON_PATH, env) == false) {
+      long timeout = res.location ? res.location->getCGITimeout() : _config->getCGITimeout();
+      if (_cgi.start(scriptPath, interpreter, env, timeout) == false) {
 		buildError(STATUS_INTERNAL_SERVER_ERROR);
       } else {
         _registered_fds.push_back(getCgiReadFd());
@@ -78,7 +79,8 @@ bool Connection::handleResponse(void) {
   if (bytes_sent == -1) {
     std::cerr << "send error" << std::endl;
     return (false);
-  } else if (bytes_sent == 0) {
+  }
+  if (bytes_sent == 0) {
     return (false);
   }
 
@@ -104,6 +106,10 @@ int Connection::getFd() const { return (_fd); }
 
 size_t Connection::getWriteOffset(void) const { return (_write_offset); }
 
+bool Connection::isRequestStarted() const {
+  return (_req.getState() != STATE_REQUEST_LINE || !_req.getMethod().empty());
+}
+
 bool Connection::isRequestCompleted() const {
   return (_req.getState() == STATE_COMPLETE || _req.getState() == STATE_ERROR);
 }
@@ -120,7 +126,8 @@ bool Connection::handleRead(int fd) {
 
   if (fd == _fd) {
     return handleRequest();
-  } else if (_cgi_active == true && fd == getCgiReadFd()) {
+  }
+  if (_cgi_active == true && fd == getCgiReadFd()) {
     _cgi.onReadable();
     if (_cgi.getHasError() == true) {
       handleCgiError();
@@ -149,7 +156,8 @@ bool Connection::handleWrite(int fd) {
       return true;
     }
     return true;
-  } else if (_cgi_active == true && fd == getCgiWriteFd()) {
+  }
+  if (_cgi_active == true && fd == getCgiWriteFd()) {
     const std::string &body = _req.getBody();
     _cgi.onWritable(body);
     if (_cgi.isWriteComplete(body) == true) {
@@ -184,7 +192,7 @@ void Connection::handleCgiTimedOut() {
 }
 
 bool Connection::isIdleTimedOut(time_t now) const {
-  return (now - _last_activity > IDLE_TIMEOUT_S);
+  return (now - _last_activity >= _config->getIdleTimeout());
 }
 
 void Connection::handleIdleTimedOut() {
