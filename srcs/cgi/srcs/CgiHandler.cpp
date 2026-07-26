@@ -1,5 +1,6 @@
 #include "CgiHandler.hpp"
 #include "StatusCodes.hpp"
+#include "HttpUtils.hpp"
 #include <sstream>
 #include <unistd.h>
 
@@ -157,6 +158,8 @@ void CgiHandler::onWritable(const std::string &body) {
         int w = ::write(_in_write, &body[_body_offset], to_write);
         if (w > 0) {
             _body_offset += w;
+        } else if (w == -1) {
+            closeStdin();
         }
     }
 }
@@ -240,6 +243,9 @@ HttpResponse CgiHandler::buildResponse() const {
     response.setBody(bodyPart);
 
     size_t start = 0;
+    bool hasStatus = false;
+    bool hasLocation = false;
+
     while (start < headerPart.length()) {
         size_t end = headerPart.find('\n', start);
         if (end == std::string::npos) {
@@ -263,14 +269,29 @@ HttpResponse CgiHandler::buildResponse() const {
                 value = "";
             }
 
-            if (key == "Status") {
-                response.setStatus(std::atoi(value.c_str()));
+            std::string lowerKey = key;
+            HttpUtils::toLowerStr(lowerKey);
+            if (lowerKey == "status") {
+                int code = std::atoi(value.c_str());
+                if (code >= 100 && code <= 599) {
+                    response.setStatus(code);
+                    hasStatus = true;
+                } else {
+                    response.setStatus(STATUS_INTERNAL_SERVER_ERROR);
+                }
             } else {
                 response.setHeader(key, value);
+            }
+            if (lowerKey == "location") {
+                hasLocation = true;
             }
         }
 
         start = end + 1;
+    }
+
+    if (hasLocation && !hasStatus) {
+        response.setStatus(STATUS_FOUND);
     }
 
     return response;
@@ -299,8 +320,6 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
     env["QUERY_STRING"] = queryString;
-
-    std::cout << "Query string: " << env["QUERY_STRING"] << std::endl;
 
     std::stringstream ss;
     ss << contentLength;
