@@ -12,19 +12,19 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
                                 const Server &server) const {
 
 	// 1. Determine root (location root, fallback to server root)
-	bool isAlias = true;
+	bool isAlias = false;
 	std::string root = loc.getLocRootDir();
 
-	if (root.empty()) {
+	std::string alias = loc.getAlias();
+	if (!alias.empty()) {
+		root = alias;
+		isAlias = true;
+	} else if (root.empty()) {
 		root = server.getRootDir();
-		isAlias = false;
 	}
-
 	if (root.empty()) {
 		root = "./";
-		isAlias = false;
 	}
-
 	if (!root.empty() && root[0] != '/') {
 		char cwd[4096];	
 		if (getcwd(cwd, sizeof(cwd)) != NULL) {
