@@ -275,11 +275,10 @@ void EventLoop::checkTimeOuts() {
     for (size_t j = 0; j < timed_out_idle.size(); ++j) {
         Connection* conn = timed_out_idle[j];
         std::cout << "Client " << conn->getFd() << " idle timeout." << std::endl;
-        if (conn->isRequestCompleted() == false) {
+        if (conn->isRequestStarted() && !conn->isRequestCompleted()) {
             conn->handleIdleTimedOut();
             registerResponseReady(conn);
         } else {
-            std::cerr << "closing the connection" << std::endl;
             connectionToClose(*conn);
         }
     }
