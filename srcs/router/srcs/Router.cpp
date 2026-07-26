@@ -46,8 +46,13 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 	std::string finalPath = normalizePath(rawPath);
 	std::string normalizedRoot = normalizePath(root);
 
-	if (finalPath.find(normalizedRoot) != 0) {
+	if (finalPath.compare(0, normalizedRoot.size(), normalizedRoot) != 0) {
 		return "";
+	}
+	if (finalPath.size() > normalizedRoot.size()
+		&& finalPath[normalizedRoot.size()] != '/'
+		&& normalizedRoot[normalizedRoot.size() - 1] != '/') {
+			return "";
 	}
 
 	return finalPath;
