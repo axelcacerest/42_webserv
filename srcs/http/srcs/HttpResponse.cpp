@@ -107,7 +107,7 @@ const std::string& HttpResponse::serialize() {
 				capNext = true;
 			}
 		}
-		response << it->first << ": " << it->second << "\r\n";
+		response << key << ": " << it->second << "\r\n";
     }
 
     response << "\r\n";
