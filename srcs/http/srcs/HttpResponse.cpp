@@ -117,10 +117,6 @@ const std::string& HttpResponse::serialize() {
     return _serialized;
 }
 
-size_t HttpResponse::size() const {
-    return _serialized.size();
-}
-
 std::string HttpResponse::getHeader(const std::string& key) const {
     std::string lowerKey = key;
     for (size_t i = 0; i < lowerKey.length(); i++) {

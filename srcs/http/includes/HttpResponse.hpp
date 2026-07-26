@@ -31,7 +31,6 @@ public:
     std::string getHeader(const std::string& key) const;
 
     const std::string& serialize();
-    size_t size() const;
 };
 
 #endif
