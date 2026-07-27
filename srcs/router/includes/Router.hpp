@@ -20,6 +20,7 @@ struct HandlerResult {
   Type type;
   std::string filesystem_path;
   std::string redirect_url;
+  std::string created_uri;
   int redirect_code;
   int error_code;
   const Location *location;

@@ -3,6 +3,7 @@
 #include "StatusCodes.hpp"
 #include <cstddef>
 #include <sstream>
+#include <time.h>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -149,9 +150,9 @@ HandlerResult Router::route(const Request &request,
 
     // if the client sends POST to "/upload/", without an specific name
     if (reminder.empty()) {
-      result.type = HandlerResult::ERROR_PAGE;
-      result.error_code = STATUS_BAD_REQUEST; // Bad request.
-      return result;
+		std::ostringstream oss;
+		oss << "upload_" << time(NULL);
+		reminder = oss.str();
     }
 
     std::string uploadDir = loc->getUpload();
@@ -161,6 +162,11 @@ HandlerResult Router::route(const Request &request,
 
     result.type = HandlerResult::FILE_UPLOAD;
     result.filesystem_path = uploadDir + reminder;
+	std::string locPathForUri = loc->getLocPath();
+	if (locPathForUri[locPathForUri.length() - 1] != '/') {
+		locPathForUri += "/";
+	}
+	result.created_uri = locPathForUri + reminder;
     return result;
   }
 
