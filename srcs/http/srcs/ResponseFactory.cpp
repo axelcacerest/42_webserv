@@ -95,7 +95,7 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     return res;
 }
 
-HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body) {
+HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body, const std::string& location) {
     HttpResponse res;
 
     std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
@@ -108,8 +108,8 @@ HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, c
     file.close();
 
     res.setStatus(STATUS_CREATED);
+	res.setHeader("Location", location);
     res.setHeader("Content-Type", "text/html");
-
     std::ostringstream html;
 
     html << "<html><body><h1>201 Created</h1><p>File successfully uploaded.</p></body></html>";
