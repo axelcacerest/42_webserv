@@ -130,12 +130,12 @@ std::string HttpResponse::getHeader(const std::string& key) const {
     return "";
 }
 
-const std::string& HttpResponse::serializeHeader() {
+const std::string& HttpResponse::serializeHeaders() {
 	std::ostringstream response;
 	response << _version << " " << _statusCode << " "
 			<< StatusCodes::getReasonPhrase(_statusCode)
 			<< "\r\n";
-	for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _header.end(); ++it) {
+	for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
 		std::string key = it->first;
 		bool capNext = true;
 		for (size_t i = 0; i < key.length(); i++) {
