@@ -310,20 +310,28 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp, const std::string& pathTranslated,
-    const std::string& scriptUri) {
+    const std::string& clientIp,
+    const std::string& scriptUri, const std::string& documentRoot) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
     env["REQUEST_METHOD"] = method;
-    env["PATH_INFO"] = pathInfo;
+
+    if (pathInfo.empty()) {
+        env["PATH_INFO"] = scriptUri;
+    } else {
+        env["PATH_INFO"] = pathInfo;
+    }
+
     env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
     env["QUERY_STRING"] = queryString;
 
-    std::stringstream ss;
-    ss << contentLength;
-    env["CONTENT_LENGTH"] = ss.str();
+    if (contentLength > 0) {
+        std::stringstream ss;
+        ss << contentLength;
+        env["CONTENT_LENGTH"] = ss.str();
+    }
 
     env["SERVER_PROTOCOL"] = HTTP_VERSION;
     env["SERVER_SOFTWARE"] = SERVER_SOFTWARE_VERSION;
@@ -332,7 +340,30 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
 
     env["SERVER_NAME"] = serverName;
     env["REMOTE_ADDR"] = clientIp;
-    env["PATH_TRANSLATED"] = pathTranslated;
+    std::string cleanDocRoot = documentRoot;
+    if (cleanDocRoot.length() > 1 && cleanDocRoot[cleanDocRoot.length() - 1] == '/') {
+        cleanDocRoot = cleanDocRoot.substr(0, cleanDocRoot.length() - 1);
+    }
+
+    if (!pathInfo.empty()) {
+        std::string cleanPathInfo = pathInfo;
+        if (cleanPathInfo[0] != '/') {
+            cleanPathInfo = "/" + cleanPathInfo;
+        }
+        env["PATH_TRANSLATED"] = cleanDocRoot + cleanPathInfo;
+    }
+
+    env["DOCUMENT_ROOT"] = cleanDocRoot;
+    env["SERVER_ADMIN"] = "admin@localhost";
+
+    std::string rawUri = scriptUri;
+    if (!pathInfo.empty()) {
+        rawUri += pathInfo;
+    }
+    if (!queryString.empty()) {
+        rawUri += "?" + queryString;
+    }
+    env["REQUEST_URI"] = rawUri;
 
     std::stringstream ss_port;
     ss_port << serverPort;
