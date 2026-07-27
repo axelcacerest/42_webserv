@@ -132,14 +132,12 @@ std::string HttpResponse::getHeader(const std::string& key) const {
 
 const std::string& HttpResponse::serializeHeaders() {
 	std::ostringstream response;
-	response << _version << " " << _statusCode << " "
-			<< StatusCodes::getReasonPhrase(_statusCode)
-			<< "\r\n";
+	response << "HTTP/1.1 " << _statusCode << " " << _reasonPhrase << "\r\n";
 	for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
 		std::string key = it->first;
 		bool capNext = true;
 		for (size_t i = 0; i < key.length(); i++) {
-			if (capNext) {
+			if (capNext && std::isalpha(key[i])) {
 				key[i] = std::toupper(key[i]);
 				capNext = false;
 			} else if (key[i] == '-') {
