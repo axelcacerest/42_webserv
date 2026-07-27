@@ -88,7 +88,11 @@ bool Connection::handleRequest(void) {
 
 bool Connection::handleResponse(void) {
   if (_write_offset == 0 && _write_buff.empty()) {
-    _write_buff = _res.serialize();
+	if (_req.getMethod() == "HEAD") {
+		_write_buff = _res.serializeHeaders();
+	} else {
+		_write_buff = res.serialize();
+	}
   }
 
   size_t remaining = _write_buff.size() - _write_offset;
