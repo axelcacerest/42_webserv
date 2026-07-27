@@ -61,7 +61,7 @@ bool Connection::handleRequest(void) {
                                                     res.redirect_url);
     } else if (res.type == HandlerResult::FILE_UPLOAD) {
       _res = ResponseFactory::buildUploadResponse(res.filesystem_path,
-                                                  _req.getBody());
+                                                  _req.getBody(), res.created_uri);
     } else if (res.type == HandlerResult::FILE_DELETE) {
       _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
     } else {
