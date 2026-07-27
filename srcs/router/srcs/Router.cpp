@@ -186,20 +186,34 @@ HandlerResult Router::route(const Request &request,
 
   // Step 7: Check stat() and access()
   struct stat st;
-  if (stat(fs_path.c_str(), &st) != 0) {
-    result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = STATUS_NOT_FOUND;
-    return result;
+  bool exists = (stat(fs_path.c_str(), &st) == 0);
+  bool is_dir = exists && S_ISDIR(st.st_mode);
+
+  if (loc->isCgi()) {
+	size_t extPos = fs_path.rfind(loc->getCgiExt());
+	if (extPos != std::string::npos && extPos == fs_path.length() - loc->getCgiExt().length() && !is_dir) {
+		result.type = HandlerResult::CGI_EXECUTE;
+		result.filesystem_path = fs_path;
+		result.cgi_interpreter = loc->getCgiPath();
+		result.script_uri = cleanUri;
+		result.path_info = cgiPathInfo;
+		return result;
+	}
+  }
+  
+  if (!exists) {
+	result.type = HandlerResult::ERROR_PAGE;
+	result.error_code = STATUS_NOT_FOUND;
+	return result;
   }
 
   if (access(fs_path.c_str(), R_OK) != 0) {
-    result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = STATUS_FORBIDDEN;
-    return result;
+	result.type = HandlerResult::ERROR_PAGE;
+	result.error_code = STATUS_FORBIDDEN;
+	return result;
   }
-
   // Step 8: Handle Directories
-  if (S_ISDIR(st.st_mode)) {
+  if (is_dir) {
 	//	 new check added to avoid undefined behavior of DELETE over a directory
 	if (request.getMethod() == "DELETE") {
 		result.type = HandlerResult::ERROR_PAGE;
@@ -255,32 +269,19 @@ HandlerResult Router::route(const Request &request,
 
   // Step 9: Handle Regular Files
   if (S_ISREG(st.st_mode)) {
-    //    a. Check CGI extension match (return CGI_EXECUTE)
-    if (loc->isCgi()) {
-      size_t extPos = fs_path.rfind(loc->getCgiExt());
-      if (extPos != std::string::npos &&
-          extPos == fs_path.length() - loc->getCgiExt().length()) {
-        result.type = HandlerResult::CGI_EXECUTE;
-        result.filesystem_path = fs_path;
-        result.cgi_interpreter = loc->getCgiPath();
-        result.script_uri = cleanUri;
-        result.path_info = cgiPathInfo;
-        return result;
-      }
-    }
-    //    b. Check DELETE method (return STATIC_FILE)
+    //    a. Check DELETE method (return STATIC_FILE)
     if (request.getMethod() == "DELETE") {
       result.type = HandlerResult::FILE_DELETE;
       result.filesystem_path = fs_path;
       return result;
     }
-    //    c. Check POST method (return 405 - non-upload POSTs are invalid here)
+    //    b. Check POST method (return 405 - non-upload POSTs are invalid here)
     if (request.getMethod() == "POST") {
       result.type = HandlerResult::ERROR_PAGE;
       result.error_code = STATUS_METHOD_NOT_ALLOWED;
       return result;
     }
-    //    d. Else return STATIC_FILE (for GET)
+    //    c. Else return STATIC_FILE (for GET)
     result.type = HandlerResult::STATIC_FILE;
     result.filesystem_path = fs_path;
     return result;
