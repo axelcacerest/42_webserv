@@ -63,7 +63,7 @@ public:
     std::string  getUri() const;
     std::string  getHeader(const std::string& key) const;
     std::map<std::string, std::string> getHeaders() const;
-    std::string  getBody() const;
+    const std::string&  getBody() const;
     size_t       getMaxBodySize() const;
 
     void         setMaxBodySize(size_t size);

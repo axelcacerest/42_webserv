@@ -91,7 +91,7 @@ bool Connection::handleResponse(void) {
 	if (_req.getMethod() == "HEAD") {
 		_write_buff = _res.serializeHeaders();
 	} else {
-		_write_buff = res.serialize();
+		_write_buff = _res.serialize();
 	}
   }
 

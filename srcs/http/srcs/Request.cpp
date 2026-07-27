@@ -45,7 +45,7 @@ std::string Request::getMethod() const { return _method; }
 
 std::string Request::getUri() const { return _uri; }
 
-std::string Request::getBody() const { return _body; }
+const std::string& Request::getBody() const { return _body; }
 
 std::string Request::getPath() const { return _path; }
 
