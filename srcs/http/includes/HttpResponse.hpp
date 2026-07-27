@@ -31,6 +31,7 @@ public:
     std::string getHeader(const std::string& key) const;
 
     const std::string& serialize();
+	const std::string& serializeHeaders();
 };
 
 #endif
