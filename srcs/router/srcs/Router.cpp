@@ -12,14 +12,12 @@
 std::string Router::resolvePath(const std::string &uri, const Location &loc,
                                 const Server &server) {
 
-	// 1. Determine root (location root, fallback to server root)
-	bool isAlias = false;
+	// 1. Determine root (if alias is defined, the root point to it).
 	std::string root = loc.getLocRootDir();
 
 	std::string alias = loc.getAlias();
 	if (!alias.empty()) {
 		root = alias;
-		isAlias = true;
 	} else if (root.empty()) {
 		root = server.getRootDir();
 	}
@@ -33,11 +31,11 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 		}
 	}
 
-	// 2. Strip the matched location prefix from the URI (only if alias is true)
+	// 2. Strip the matched location prefix from the URI.
 	std::string locPath = loc.getLocPath();
 	std::string remainder = uri;
 
-	if (isAlias && uri.find(locPath) == 0) {
+	if (uri.find(locPath) == 0) {
 		remainder = uri.substr(locPath.length());
 	}
 	// 3. Concatenate root + remainder
