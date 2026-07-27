@@ -11,7 +11,8 @@ bool Connection::handleRequest(void) {
 
   if (bytes_read == -1) {
     return (false);
-  } else if (bytes_read == 0) {
+  }
+  if (bytes_read == 0) {
     return (false);
   }
 
@@ -27,10 +28,20 @@ bool Connection::handleRequest(void) {
     if (res.type == HandlerResult::CGI_EXECUTE) {
       std::string scriptPath = res.filesystem_path;
       std::string interpreter = res.cgi_interpreter.empty() ? CGI_PYTHON_PATH : res.cgi_interpreter;
+      std::string docRoot = "";
+      if (res.location && !res.location->getLocRootDir().empty()) {
+        docRoot = res.location->getLocRootDir();
+      } else {
+        docRoot = _config->getRootDir();
+      }
+      if (docRoot.empty()) {
+        docRoot = "./";
+      }
+
       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
           _req.getMethod(), res.path_info, scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
-          _config->getListen(), SERVER_ADDRESS, scriptPath, res.script_uri);
+          _config->getListen(), SERVER_ADDRESS, res.script_uri, docRoot);
       long timeout = res.location ? res.location->getCGITimeout() : _config->getCGITimeout();
       if (_cgi.start(scriptPath, interpreter, env, timeout) == false) {
 		buildError(STATUS_INTERNAL_SERVER_ERROR);
