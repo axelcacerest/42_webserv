@@ -8,7 +8,7 @@
 #include <ostream>
 #include <sstream>
 
-HttpResponse::HttpResponse() : _statusCode(STATUS_OK), _reasonPhrase("OK") {}
+HttpResponse::HttpResponse() : _statusCode(STATUS_OK), _reasonPhrase("OK"), _version("HTTP/1.1") {}
 
 HttpResponse::HttpResponse(const HttpResponse& src) {
     *this = src;
@@ -45,6 +45,10 @@ void HttpResponse::setHeader(const std::string& key, const std::string& value) {
 void HttpResponse::setBody(const std::string& body) {
     _serialized.clear();
     _body = body;
+}
+
+void HttpResponse::setVersion(const std::string& version) {
+	_version = version;
 }
 
 bool HttpResponse::setBodyFromFile(const std::string& path) {
@@ -94,7 +98,7 @@ const std::string& HttpResponse::serialize() {
 
     std::ostringstream response;
 
-    response << "HTTP/1.1 " << _statusCode << " " << _reasonPhrase << "\r\n";
+    response << _version << " " << _statusCode << " " << _reasonPhrase << "\r\n";
 
     for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
 		std::string key = it->first;
@@ -132,7 +136,7 @@ std::string HttpResponse::getHeader(const std::string& key) const {
 
 const std::string& HttpResponse::serializeHeaders() {
 	std::ostringstream response;
-	response << "HTTP/1.1 " << _statusCode << " " << _reasonPhrase << "\r\n";
+	response << _version << " " << _statusCode << " " << _reasonPhrase << "\r\n";
 	for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
 		std::string key = it->first;
 		bool capNext = true;

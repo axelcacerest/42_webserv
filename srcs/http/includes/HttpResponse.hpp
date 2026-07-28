@@ -16,6 +16,7 @@ private:
     std::map<std::string, std::string> _headers;
     std::string _body;
     std::string _serialized;
+	std::string _version;
 
 public:
     HttpResponse();
@@ -26,6 +27,7 @@ public:
     void setStatus(int code);
     void setHeader(const std::string& key, const std::string& value);
     void setBody(const std::string& body);
+	void setVersion(const std::string& version);
     bool setBodyFromFile(const std::string& path);
 
     std::string getHeader(const std::string& key) const;
