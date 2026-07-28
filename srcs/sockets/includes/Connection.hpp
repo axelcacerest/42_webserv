@@ -46,7 +46,8 @@ private:
 
   bool handleRequest(void);
   bool handleResponse(void);
-  void clearCgi();
+  void clearCgi(void);
+  void processReadyRequest(void);
   void buildError(int code);
   int _fd;
   std::string _write_buff;
