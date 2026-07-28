@@ -39,6 +39,8 @@ private:
   size_t _maxBodySize;
   size_t _headerBytesRead;
 
+  bool processHeaderLine(const std::string& line);
+  void validateHeaders(const Server* config);
   void parseRequestLine();
   void parseHeaders(const Server *config);
   void parseBody();
@@ -60,8 +62,8 @@ public:
   std::string getUri() const;
   std::string getHeader(const std::string &key) const;
   std::map<std::string, std::string> getHeaders() const;
-  std::string getVersion();
-  std::string getBody() const;
+  std::string getVersion() const;
+  const std::string& getBody() const;
   size_t getMaxBodySize() const;
   void setMaxBodySize(size_t size);
 
