@@ -41,7 +41,7 @@ bool Connection::handleRequest(void) {
       std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
           _req.getMethod(), res.path_info, scriptPath, _req.getQueryString(),
           _req.getHeaders(), _req.getBody().length(), _config->getName(),
-          _config->getListen(), SERVER_ADDRESS, res.script_uri, docRoot);
+          _config->getListen(), SERVER_ADDRESS, res.script_uri, docRoot, _req.getVersion());
       long timeout = res.location ? res.location->getCGITimeout() : _config->getCGITimeout();
       if (_cgi.start(scriptPath, interpreter, env, timeout) == false) {
 		buildError(STATUS_INTERNAL_SERVER_ERROR);
