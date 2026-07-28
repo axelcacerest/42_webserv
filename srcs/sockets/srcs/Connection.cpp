@@ -88,6 +88,7 @@ bool Connection::handleRequest(void) {
 
 bool Connection::handleResponse(void) {
   if (_write_offset == 0 && _write_buff.empty()) {
+	_res.setVersion(_req.getVersion());
 	if (_req.getMethod() == "HEAD") {
 		_write_buff = _res.serializeHeaders();
 	} else {
