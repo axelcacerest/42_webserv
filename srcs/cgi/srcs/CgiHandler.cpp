@@ -311,7 +311,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
     const std::string& clientIp,
-    const std::string& scriptUri, const std::string& documentRoot) {
+    const std::string& scriptUri, const std::string& documentRoot,
+	const std::string& httpVersion) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
@@ -334,7 +335,7 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
         env["CONTENT_LENGTH"] = ss.str();
     }
 
-    env["SERVER_PROTOCOL"] = HTTP_VERSION;
+    env["SERVER_PROTOCOL"] = httpVersion;
     env["SERVER_SOFTWARE"] = SERVER_SOFTWARE_VERSION;
     env["GATEWAY_INTERFACE"] = CGI_VERSION;
     env["REDIRECT_STATUS"] = CGI_REDIRECT_STATUS;
