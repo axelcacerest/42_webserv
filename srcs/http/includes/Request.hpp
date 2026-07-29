@@ -46,6 +46,7 @@ private:
   void parseBody();
   void parseChunkedSize();
   void parseChunkedData();
+  bool isWellFormedHttpVersion(const std::string& version) const;
 
 public:
   Request();
