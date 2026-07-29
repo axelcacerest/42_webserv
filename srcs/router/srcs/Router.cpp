@@ -21,10 +21,13 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 	} else if (root.empty()) {
 		root = server.getRootDir();
 	}
+
 	if (root.empty()) {
 		root = "./";
 	}
+
 	if (!root.empty() && root[0] != '/') {
+
 		char cwd[4096];	
 		if (getcwd(cwd, sizeof(cwd)) != NULL) {
 			root = std::string(cwd) + "/" + root;
@@ -63,29 +66,36 @@ std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &
                                      std::string &cleanUri) {
   if (cgiExt.empty()) {
     cleanUri = uri;
-    return "";
+
+	return "";
   }
 
   size_t pos = 0;
   while (true) {
     pos = uri.find(cgiExt, pos);
-    if (pos == std::string::npos) {
+
+	if (pos == std::string::npos) {
       break;
     }
-    size_t nextCharPos = pos + cgiExt.length();
-    if (nextCharPos == uri.length() || uri[nextCharPos] == '/') {
-      size_t lastSlash = uri.rfind("/", pos);
-      if (lastSlash != std::string::npos) {
-        cleanUri = uri.substr(0, nextCharPos);
-        if (nextCharPos < uri.size()) {
-          return uri.substr(nextCharPos);
+
+	size_t nextCharPos = pos + cgiExt.length();
+	if (nextCharPos == uri.length() || uri[nextCharPos] == '/') {
+     
+		size_t lastSlash = uri.rfind("/", pos);
+    	if (lastSlash != std::string::npos) {
+     	   cleanUri = uri.substr(0, nextCharPos);
+        
+		   if (nextCharPos < uri.size()) {   
+			return uri.substr(nextCharPos);
         }
-        return "";
+       
+		return "";
       }
     }
     pos += 1;
   }
   cleanUri = uri;
+  
   return "";
 }
 
@@ -104,7 +114,8 @@ HandlerResult Router::route(const Request &request,
   if (!loc) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_NOT_FOUND;
-    return result;
+
+	return result;
   }
 
   // Step 2: Check redirect
@@ -112,7 +123,8 @@ HandlerResult Router::route(const Request &request,
     result.type = HandlerResult::REDIRECT;
     result.redirect_code = loc->getReturnCode();
     result.redirect_url = loc->getReturnTarget();
-    return result;
+
+	return result;
   }
 
   result.location = loc;
@@ -120,7 +132,8 @@ HandlerResult Router::route(const Request &request,
   if (!loc->isMethodAllowed(request.getMethod())) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_METHOD_NOT_ALLOWED;
-    return result;
+
+	return result;
   }
 
   // Step 4: Check client_max_body_size
@@ -130,7 +143,8 @@ HandlerResult Router::route(const Request &request,
   if (maxBody > 0 && request.getBody().length() > maxBody) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_PAYLOAD_TOO_LARGE;
-    return result;
+
+	return result;
   }
 
   // Step 5: Handle POST upload specifically
@@ -149,7 +163,8 @@ HandlerResult Router::route(const Request &request,
     // if the client sends POST to "/upload/", without an specific name
     if (reminder.empty()) {
 		std::ostringstream oss;
-		oss << "upload_" << time(NULL);
+		static int upload_counter = 0;
+		oss << "_" << time(NULL) << ++upload_counter;
 		reminder = oss.str();
     }
 
@@ -165,7 +180,8 @@ HandlerResult Router::route(const Request &request,
 		locPathForUri += "/";
 	}
 	result.created_uri = locPathForUri + reminder;
-    return result;
+
+	return result;
   }
 
   // Step 6: Resolve filesystem path (added check if there are a cgi resquest with PATH_INFO)
@@ -181,7 +197,8 @@ HandlerResult Router::route(const Request &request,
   if (fs_path.empty()) {
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_BAD_REQUEST;
-    return result;
+
+	return result;
   }
 
   // Step 7: Check stat() and access()
@@ -190,6 +207,7 @@ HandlerResult Router::route(const Request &request,
   bool is_dir = exists && S_ISDIR(st.st_mode);
 
   if (loc->isCgi()) {
+
 	size_t extPos = fs_path.rfind(loc->getCgiExt());
 	if (extPos != std::string::npos && extPos == fs_path.length() - loc->getCgiExt().length() && !is_dir) {
 		result.type = HandlerResult::CGI_EXECUTE;
@@ -197,6 +215,7 @@ HandlerResult Router::route(const Request &request,
 		result.cgi_interpreter = loc->getCgiPath();
 		result.script_uri = cleanUri;
 		result.path_info = cgiPathInfo;
+
 		return result;
 	}
   }
@@ -204,12 +223,14 @@ HandlerResult Router::route(const Request &request,
   if (!exists) {
 	result.type = HandlerResult::ERROR_PAGE;
 	result.error_code = STATUS_NOT_FOUND;
+
 	return result;
   }
 
   if (access(fs_path.c_str(), R_OK) != 0) {
 	result.type = HandlerResult::ERROR_PAGE;
 	result.error_code = STATUS_FORBIDDEN;
+
 	return result;
   }
   // Step 8: Handle Directories
@@ -218,6 +239,7 @@ HandlerResult Router::route(const Request &request,
 	if (request.getMethod() == "DELETE") {
 		result.type = HandlerResult::ERROR_PAGE;
 		result.error_code = STATUS_FORBIDDEN;
+
 		return result;
 	}
     //    a. Check trailing slash (redirect if missing)
@@ -226,7 +248,8 @@ HandlerResult Router::route(const Request &request,
       result.type = HandlerResult::REDIRECT;
       result.redirect_code = 301;
       result.redirect_url = reqPath + "/";
-      return result;
+
+	  return result;
     }
     //    b. Check index file (if exists, return STATIC_FILE)
 	std::string indexFile = loc->getLocIndex();
@@ -247,11 +270,13 @@ HandlerResult Router::route(const Request &request,
 				if (request.getMethod() == "POST") {
 					result.type = HandlerResult::ERROR_PAGE;
 					result.error_code = STATUS_METHOD_NOT_ALLOWED;
+
 					return result;
 				}
         		result.type = HandlerResult::STATIC_FILE;
         		result.filesystem_path = indexPath;
-        		return result;
+
+				return result;
    	    	}
   		}
  	}
@@ -259,12 +284,14 @@ HandlerResult Router::route(const Request &request,
     if (loc->getAutoindex()) {
       result.type = HandlerResult::DIRECTORY_LISTING;
       result.filesystem_path = fs_path;
-      return result;
+
+	  return result;
     }
     //    d. Else return 403
     result.type = HandlerResult::ERROR_PAGE;
     result.error_code = STATUS_NOT_FOUND;
-    return result;
+
+	return result;
   }
 
   // Step 9: Handle Regular Files
@@ -273,21 +300,25 @@ HandlerResult Router::route(const Request &request,
     if (request.getMethod() == "DELETE") {
       result.type = HandlerResult::FILE_DELETE;
       result.filesystem_path = fs_path;
-      return result;
+
+	  return result;
     }
     //    b. Check POST method (return 405 - non-upload POSTs are invalid here)
     if (request.getMethod() == "POST") {
       result.type = HandlerResult::ERROR_PAGE;
       result.error_code = STATUS_METHOD_NOT_ALLOWED;
-      return result;
+
+	  return result;
     }
     //    c. Else return STATIC_FILE (for GET)
     result.type = HandlerResult::STATIC_FILE;
     result.filesystem_path = fs_path;
-    return result;
+
+	return result;
   }
 
   result.type = HandlerResult::ERROR_PAGE;
   result.error_code = STATUS_INTERNAL_SERVER_ERROR;
+
   return result;
 }
