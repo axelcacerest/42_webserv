@@ -268,6 +268,15 @@ void Request::parseRequestLine() {
   _method = line.substr(0, space1);
   _uri = line.substr(space1 + 1, space2 - space1 - 1);
 
+  if (_uri.find("http://") == 0 || _uri.find("https://") == 0) {
+	size_t pathStart = _uri.find('/', _uri.find("://") + 3);
+	if (pathStart != std::string::npos) {
+		_uri = _uri.substr(pathStart);
+	} else {
+		_uri = '/';
+	}
+  }
+
   if (_uri.empty()) {
     _statusCode = 400;
     _state = STATE_ERROR;
