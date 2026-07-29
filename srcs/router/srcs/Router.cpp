@@ -164,7 +164,7 @@ HandlerResult Router::route(const Request &request,
     if (reminder.empty()) {
 		std::ostringstream oss;
 		static int upload_counter = 0;
-		oss << "_" << time(NULL) << ++upload_counter;
+		oss << "upload_" << time(NULL) << "_" << ++upload_counter;
 		reminder = oss.str();
     }
 
