@@ -230,6 +230,14 @@ void Request::parseRequestLine() {
     return;
   }
 
+  // RFC 1945 validate no extra CR or LF
+  if (line.find('\r') != std::string::npos ||
+      line.find('\n') != std::string::npos) {
+    _statusCode = 400;
+    _state = STATE_ERROR;
+    return;
+  }
+
   size_t space1 = line.find(' ');
   size_t space2 = line.find(' ', space1 + 1);
 
@@ -278,8 +286,18 @@ void Request::parseRequestLine() {
   }
 
   _version = line.substr(space2 + 1);
-  if (_version != "HTTP/1.1" && _version != "HTTP/1.0") {
-    _statusCode = 505;
+  // check if the version is supported by the server
+  if (_version != "HTTP/1.0" && _version != "HTTP/1.1") {
+    // check if the invalid version of the request is not malformed
+    bool wellFormed = isWellFormedHttpVersion(_version);
+    if (wellFormed)
+    {
+      _statusCode = STATUS_HTTP_VERSION_NOT_SUPPORTED;
+    } else
+    {
+      // if is malformed
+      _statusCode = STATUS_BAD_REQUEST;
+    }
     _state = STATE_ERROR;
     return;
   }
@@ -412,6 +430,20 @@ void Request::parseChunkedData() {
   _body += _rawBuffer.substr(0, _chunkSize);
   _rawBuffer.erase(0, _chunkSize + 2);
   _state = STATE_CHUNKED_SIZE;
+}
+
+bool Request::isWellFormedHttpVersion(const std::string& version) const {
+  if (version.size() != 8)
+    return false;
+  if (version.compare(0, 5, "HTTP/") != 0)
+    return false;
+  if (version[6] != '.')
+    return false;
+  char major = version[5];
+  char minor = version[7];
+  if ((major < '0' || major > '9') || (minor < '0' || minor > '9'))
+    return false;
+  return true;
 }
 
 void Request::reset() {
