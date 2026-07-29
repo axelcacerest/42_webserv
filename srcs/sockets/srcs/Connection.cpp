@@ -29,6 +29,7 @@ void Connection::processReadyRequest() {
 
   if (_req.getState() == STATE_ERROR) {
 	buildError(_req.getStatusCode());
+	_res.setHeader("Connection", "close");
 	return ;
   }
 
