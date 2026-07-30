@@ -54,20 +54,6 @@ public:
   Request &operator=(const Request &other);
   ~Request();
 
-<<<<<<< HEAD
-    void feed(const std::string& chunk, const Server* config = NULL);
-    std::string  getPath() const;
-    std::string  getQueryString() const;
-    RequestState getState() const;
-    int          getStatusCode() const;
-    std::string  getMethod() const;
-    std::string  getUri() const;
-    std::string  getHeader(const std::string& key) const;
-    std::map<std::string, std::string> getHeaders() const;
-    std::string  getBody() const;
-    size_t       getMaxBodySize() const;
-	std::string getCookie(const std::string& key) const;
-=======
   void feed(const std::string &chunk, const Server *config = NULL);
   std::string getPath() const;
   std::string getQueryString() const;
@@ -81,10 +67,7 @@ public:
   const std::string& getBody() const;
   size_t getMaxBodySize() const;
   void setMaxBodySize(size_t size);
->>>>>>> f1a47e5d3885ffbce9a8f7d7166be02502ae39dc
-
-
-
+  std::string getCookie(const std::string& key) const;
   void reset();
 };
 
