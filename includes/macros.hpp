@@ -41,10 +41,6 @@
 #define IDLE_TIMEOUT_S 300
 #endif
 
-#ifndef CGI_MAX_OUTPUT
-#define CGI_MAX_OUTPUT 10485760 // 10 megabytes
-#endif
-
 #ifndef EPOLL_SIZE
 #define EPOLL_SIZE 10
 #endif
