@@ -1,7 +1,7 @@
 NAME = webserv
 
 CXX = c++
-CXX_FLAGS = -Wall -Wextra -Werror -std=c++98
+CXX_FLAGS = -Wall -Wextra -Werror -std=c++98 -MMD -MP
 
 SRCS_DIR = srcs/
 
@@ -61,6 +61,8 @@ OBJS = $(patsubst $(SRCS_DIR)%.cpp, $(OBJS_DIR)%.o, $(SRCS))
 $(OBJS_DIR)%.o: $(SRCS_DIR)%.cpp
 	mkdir -p $(@D)
 	$(CXX) $(CXX_FLAGS) $(INCLUDES) -c $< -o $@
+
+-include $(OBJS:.o=.d)
 
 $(NAME): $(OBJS)
 	$(CXX) $(CXX_FLAGS) $(INCLUDES) $(OBJS) -o $(NAME)
