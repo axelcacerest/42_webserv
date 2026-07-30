@@ -165,8 +165,13 @@ void  Location::setLocMaxSize(std::string value)
       _max_size = _max_size * 1024;
     else if (last == 'M')
       _max_size = _max_size * 1024 * 1024;
-    else if (last == 'G')
-      _max_size = _max_size * 1024 * 1024 * 1024;
+    else if (last == 'G') {
+		_max_size = _max_size * 1024 * 1024 * 1024;
+		if (_max_size <= 0) {
+			throw ConfigException("Invalid client max size");
+			return ;
+		}
+	}
     return ;
   }
   else if (std::isdigit(last))
