@@ -173,13 +173,6 @@ void CgiHandler::onReadable() {
     int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
     if (r > 0) {
         _output.append(buff, r);
-        if (_output.length() > CGI_MAX_OUTPUT) {
-            _output.clear();
-            if (_pid != -1) {
-                kill(_pid, SIGKILL);
-            }
-            _error = true;
-        }
     } else if (r == 0) {
         _eof = true;
     } else if (r == -1) {
