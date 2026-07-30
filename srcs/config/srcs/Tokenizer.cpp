@@ -376,5 +376,16 @@ std::vector<Server> Tokenizer::parseServers(void)
     setServerDefaults(server);
     servers.push_back(server);
   }
+
+  for (size_t i = 0; i < servers.size(); ++i) {
+    for (size_t j = i + 1; j < servers.size(); ++j) {
+      if (servers[i].getListen() == servers[j].getListen() &&
+          (servers[i].getHost() == servers[j].getHost() ||
+           servers[i].getHost() == DEFAULT_HOST || servers[j].getHost() == DEFAULT_HOST)) {
+        throw ConfigException("Duplicate listen host:port detected.");
+      }
+    }
+  }
+
   return (servers);
 }

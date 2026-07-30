@@ -11,11 +11,15 @@
 
 class HttpResponse {
 private:
+	void applyDefaultHeaders();
+	std::string emitHead();
     int _statusCode;
     std::string _reasonPhrase;
     std::map<std::string, std::string> _headers;
     std::string _body;
     std::string _serialized;
+	std::string _serialized_headers;
+	std::string _version;
 
 public:
     HttpResponse();
@@ -31,7 +35,7 @@ public:
     std::string getHeader(const std::string& key) const;
 
     const std::string& serialize();
-    size_t size() const;
+	const std::string& serializeHeaders();
 };
 
 #endif

@@ -75,7 +75,7 @@ void EventLoop::init() {
 void EventLoop::waitConnections() {
     _nfds = ::epoll_wait(_epoll_fd, _events, MAX_EVENTS, EPOLL_TIMEOUT_MS);
     if (_nfds == -1) {
-        std::cout << "epoll wait error: " << ::strerror(errno) << std::endl;
+        std::cout << "epoll wait error." << std::endl;
     }
 }
 
@@ -102,7 +102,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
         }
     }
 
-    if (conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
+    if (!conn->isResponseReady() && conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
         struct epoll_event ev;
         ::memset(&ev, 0, sizeof(ev));
         ev.events = EPOLLIN;
@@ -135,7 +135,7 @@ void EventLoop::registerCgiFds(Connection* conn) {
 void EventLoop::registerResponseReady(Connection* conn) {
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLOUT;
+    ev.events = EPOLLIN | EPOLLOUT;
     ev.data.fd = conn->getFd();
     ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &ev);
 }
@@ -196,11 +196,11 @@ void EventLoop::handleNewConnection(int server_fd) {
     
     if (!listener) return;
     
+    Server* current_server = _server_sockets[server_fd];
     int client_fd = listener->createClientSocket();
     if (client_fd == -1)
         return;
 
-    Server* current_server = _server_sockets[server_fd];
     Connection *new_connection = new Connection(client_fd, current_server, this);
 
     struct epoll_event ev;
@@ -274,12 +274,10 @@ void EventLoop::checkTimeOuts() {
 
     for (size_t j = 0; j < timed_out_idle.size(); ++j) {
         Connection* conn = timed_out_idle[j];
-        std::cout << "Client " << conn->getFd() << " idle timeout." << std::endl;
-        if (conn->isRequestCompleted() == false) {
+        if (conn->isRequestStarted() && !conn->isRequestCompleted()) {
             conn->handleIdleTimedOut();
             registerResponseReady(conn);
         } else {
-            std::cerr << "closing the connection" << std::endl;
             connectionToClose(*conn);
         }
     }

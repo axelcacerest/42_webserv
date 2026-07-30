@@ -10,7 +10,7 @@
 #endif
 
 #ifndef BACKLOG
-#define BACKLOG 16
+#define BACKLOG 1024
 #endif
 
 #ifndef MAX_EVENTS
@@ -23,10 +23,6 @@
 
 #ifndef RECV_CHUNK
 #define RECV_CHUNK 8192
-#endif
-
-#ifndef SEND_CHUNK
-#define SEND_CHUNK 8192
 #endif
 
 #ifndef CGI_PYTHON_PATH
@@ -45,17 +41,9 @@
 #define IDLE_TIMEOUT_S 300
 #endif
 
-
-
-#ifndef CGI_MAX_OUTPUT
-#define CGI_MAX_OUTPUT 10485760 // 10 megabytes
-#endif
-
 #ifndef EPOLL_SIZE
 #define EPOLL_SIZE 10
 #endif
-
-
 
 #ifndef HTTP_VERSION
 #define HTTP_VERSION "HTTP/1.1"
@@ -79,6 +67,10 @@
 
 #ifndef DEFAULT_MAX_BODY_SIZE
 #define DEFAULT_MAX_BODY_SIZE 1048576
+#endif
+
+#ifndef DEFAULT_HOST
+#define DEFAULT_HOST "0.0.0.0"
 #endif
 
 #endif

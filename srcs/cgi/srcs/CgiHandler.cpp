@@ -1,11 +1,12 @@
 #include "CgiHandler.hpp"
 #include "StatusCodes.hpp"
+#include "HttpUtils.hpp"
 #include <sstream>
 #include <unistd.h>
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _error(false), _start(time(NULL)) {}
+      _eof(false), _error(false), _start(time(NULL)), _timeout(CGI_TIMEOUT_S) {}
 
 CgiHandler::~CgiHandler() {
 	closeStdin();
@@ -21,6 +22,7 @@ void CgiHandler::reset() {
     _eof = false;
     _error = false;
     _start = time(NULL);
+    _timeout = CGI_TIMEOUT_S;
 }
 
 static void cgi_execve(std::string const &pathname,
@@ -59,7 +61,9 @@ static void close_pipe(int *pipe) {
 
 bool CgiHandler::start(const std::string &scriptPath,
                        const std::string &interp,
-                       std::map<std::string, std::string> &env) {
+                       std::map<std::string, std::string> &env,
+                       long timeout) {
+    _timeout = timeout;
     int pipeIn[2];
     int pipeOut[2];
 
@@ -154,6 +158,8 @@ void CgiHandler::onWritable(const std::string &body) {
         int w = ::write(_in_write, &body[_body_offset], to_write);
         if (w > 0) {
             _body_offset += w;
+        } else if (w == -1) {
+            closeStdin();
         }
     }
 }
@@ -167,13 +173,6 @@ void CgiHandler::onReadable() {
     int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
     if (r > 0) {
         _output.append(buff, r);
-        if (_output.length() > CGI_MAX_OUTPUT) {
-            _output.clear();
-            if (_pid != -1) {
-                kill(_pid, SIGKILL);
-            }
-            _error = true;
-        }
     } else if (r == 0) {
         _eof = true;
     } else if (r == -1) {
@@ -237,6 +236,9 @@ HttpResponse CgiHandler::buildResponse() const {
     response.setBody(bodyPart);
 
     size_t start = 0;
+    bool hasStatus = false;
+    bool hasLocation = false;
+
     while (start < headerPart.length()) {
         size_t end = headerPart.find('\n', start);
         if (end == std::string::npos) {
@@ -260,21 +262,36 @@ HttpResponse CgiHandler::buildResponse() const {
                 value = "";
             }
 
-            if (key == "Status") {
-                response.setStatus(std::atoi(value.c_str()));
+            std::string lowerKey = key;
+            HttpUtils::toLowerStr(lowerKey);
+            if (lowerKey == "status") {
+                int code = std::atoi(value.c_str());
+                if (code >= 100 && code <= 599) {
+                    response.setStatus(code);
+                    hasStatus = true;
+                } else {
+                    response.setStatus(STATUS_INTERNAL_SERVER_ERROR);
+                }
             } else {
                 response.setHeader(key, value);
+            }
+            if (lowerKey == "location") {
+                hasLocation = true;
             }
         }
 
         start = end + 1;
     }
 
+    if (hasLocation && !hasStatus) {
+        response.setStatus(STATUS_FOUND);
+    }
+
     return response;
 }
 
 bool CgiHandler::isTimedOut(time_t now) const {
-    return (now - _start) > CGI_TIMEOUT_S;
+    return (now - _start) >= _timeout;
 }
 
 bool CgiHandler::isWriteComplete(const std::string &body) const {
@@ -286,31 +303,58 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp, const std::string& pathTranslated,
-    const std::string& scriptUri) {
+    const std::string& clientIp,
+    const std::string& scriptUri, const std::string& documentRoot,
+	const std::string& httpVersion) {
     std::map<std::string, std::string> env;
     std::map<std::string, std::string>::const_iterator it;
 
     env["REQUEST_METHOD"] = method;
-    env["PATH_INFO"] = pathInfo;
+
+    // No RFC compliant, this solution works with the 42 intranet webserv tester
+    env["PATH_INFO"] = pathInfo.empty() ? scriptUri : pathInfo;
+
     env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
     env["QUERY_STRING"] = queryString;
 
-    std::cout << "Query string: " << env["QUERY_STRING"] << std::endl;
+    if (contentLength > 0) {
+        std::stringstream ss;
+        ss << contentLength;
+        env["CONTENT_LENGTH"] = ss.str();
+    }
 
-    std::stringstream ss;
-    ss << contentLength;
-    env["CONTENT_LENGTH"] = ss.str();
-
-    env["SERVER_PROTOCOL"] = HTTP_VERSION;
+    env["SERVER_PROTOCOL"] = httpVersion;
     env["SERVER_SOFTWARE"] = SERVER_SOFTWARE_VERSION;
     env["GATEWAY_INTERFACE"] = CGI_VERSION;
     env["REDIRECT_STATUS"] = CGI_REDIRECT_STATUS;
 
     env["SERVER_NAME"] = serverName;
     env["REMOTE_ADDR"] = clientIp;
-    env["PATH_TRANSLATED"] = pathTranslated;
+    std::string cleanDocRoot = documentRoot;
+    if (cleanDocRoot.length() > 1 && cleanDocRoot[cleanDocRoot.length() - 1] == '/') {
+        cleanDocRoot = cleanDocRoot.substr(0, cleanDocRoot.length() - 1);
+    }
+
+    if (!pathInfo.empty()) {
+        std::string cleanPathInfo = pathInfo;
+        if (cleanPathInfo[0] != '/') {
+            cleanPathInfo = "/" + cleanPathInfo;
+        }
+        env["PATH_TRANSLATED"] = cleanDocRoot + cleanPathInfo;
+    }
+
+    env["DOCUMENT_ROOT"] = cleanDocRoot;
+    env["SERVER_ADMIN"] = "admin@localhost";
+
+    std::string rawUri = scriptUri;
+    if (!pathInfo.empty()) {
+        rawUri += pathInfo;
+    }
+    if (!queryString.empty()) {
+        rawUri += "?" + queryString;
+    }
+    env["REQUEST_URI"] = rawUri;
 
     std::stringstream ss_port;
     ss_port << serverPort;
