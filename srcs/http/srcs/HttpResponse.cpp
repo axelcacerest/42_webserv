@@ -21,6 +21,7 @@ HttpResponse& HttpResponse::operator=(const HttpResponse& rhs) {
         this->_headers = rhs._headers;
         this->_body = rhs._body;
         this->_serialized = rhs._serialized;
+		this->_version = rhs._version;
     }
    
 	return *this;
@@ -45,10 +46,6 @@ void HttpResponse::setHeader(const std::string& key, const std::string& value) {
 void HttpResponse::setBody(const std::string& body) {
     _serialized.clear();
     _body = body;
-}
-
-void HttpResponse::setVersion(const std::string& version) {
-	_version = version;
 }
 
 bool HttpResponse::setBodyFromFile(const std::string& path) {
