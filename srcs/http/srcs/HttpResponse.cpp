@@ -87,7 +87,7 @@ std::string HttpResponse::getHeader(const std::string& key) const {
 void HttpResponse::applyDefaultHeaders() {
 	if (_statusCode / 100 != 1 && _statusCode != 204) {
 		std::ostringstream cl;
-		cl << body.length();
+		cl << _body.length();
 
 		setHeader("Content-Length", cl.str());
 		if (_headers.find("server") == _headers.end()) {
@@ -140,7 +140,7 @@ const std::string& HttpResponse::serializeHeaders() {
 	applyDefaultHeaders();
 	_serialized_headers = emitHead();
 
-	return _serialized_headers
+	return _serialized_headers;
 }
 
 const std::string& HttpResponse::serialize() {
