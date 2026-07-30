@@ -11,11 +11,14 @@
 
 class HttpResponse {
 private:
+	void applyDefaultHeaders();
+	std::string emitHead();
     int _statusCode;
     std::string _reasonPhrase;
     std::map<std::string, std::string> _headers;
     std::string _body;
     std::string _serialized;
+	std::string _serialized_headers;
 	std::string _version;
 
 public:
@@ -27,7 +30,6 @@ public:
     void setStatus(int code);
     void setHeader(const std::string& key, const std::string& value);
     void setBody(const std::string& body);
-	void setVersion(const std::string& version);
     bool setBodyFromFile(const std::string& path);
 
     std::string getHeader(const std::string& key) const;

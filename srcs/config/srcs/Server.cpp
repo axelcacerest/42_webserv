@@ -188,7 +188,10 @@ void  Server::setListen(std::string value)
     listen = value.substr(dots + 1);
     if (!isNumber(listen))
       throw ConfigException("Invalid listen port");
-    _listen = std::atoi(listen.c_str());
+	long port = std::strtol(listen.c_str(), NULL, 10);
+	if (port < 1 || port > 65535)
+		throw ConfigException("Invalid listen port");
+	_listen = port;
     return ;
   }
   else
@@ -197,7 +200,10 @@ void  Server::setListen(std::string value)
       throw ConfigException("Duplicated listen directive");
     if (!isNumber(value))
       throw ConfigException("Invalid listen port");
-    _listen = std::atoi(value.c_str());
+    long port = std::strtol(value.c_str(), NULL, 10);
+	if (port < 1 || port > 65535) 
+		throw ConfigException("Invalid listen port");
+	_listen = port;
   }
 }
 

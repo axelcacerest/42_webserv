@@ -15,12 +15,14 @@ HttpResponse::HttpResponse(const HttpResponse& src) {
 }
 
 HttpResponse& HttpResponse::operator=(const HttpResponse& rhs) {
-    if (this != &rhs) {
+	if (this != &rhs) {
         this->_statusCode = rhs._statusCode;
         this->_reasonPhrase = rhs._reasonPhrase;
         this->_headers = rhs._headers;
         this->_body = rhs._body;
         this->_serialized = rhs._serialized;
+		this->_serialized_headers = rhs._serialized_headers;
+		this->_version = rhs._version;
     }
    
 	return *this;
@@ -29,13 +31,15 @@ HttpResponse& HttpResponse::operator=(const HttpResponse& rhs) {
 HttpResponse::~HttpResponse() {}
 
 void HttpResponse::setStatus(int code) {
-    _serialized.clear();
+	_serialized_headers.clear();
+	_serialized.clear();
     _statusCode = code;
     _reasonPhrase = StatusCodes::reason(code);
 }
 
 void HttpResponse::setHeader(const std::string& key, const std::string& value) {
-    std::string lowerKey = key;
+	_serialized_headers.clear();
+	std::string lowerKey = key;
 
 	HttpUtils::toLowerStr(lowerKey);
 	_serialized.clear();
@@ -43,12 +47,9 @@ void HttpResponse::setHeader(const std::string& key, const std::string& value) {
 }
 
 void HttpResponse::setBody(const std::string& body) {
+	_serialized_headers.clear();
     _serialized.clear();
     _body = body;
-}
-
-void HttpResponse::setVersion(const std::string& version) {
-	_version = version;
 }
 
 bool HttpResponse::setBodyFromFile(const std::string& path) {
@@ -67,40 +68,6 @@ bool HttpResponse::setBodyFromFile(const std::string& path) {
 	return true;
 }
 
-const std::string& HttpResponse::serialize() {
-    if (!_serialized.empty()) {
-        return _serialized;
-    }
-
-	serializeHeaders();
-
-	std::ostringstream response;
-    response << _version << " " << _statusCode << " " << _reasonPhrase << "\r\n";
-
-    for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
-		std::string key = it->first;
-		bool capNext = true;
-
-		for (size_t i = 0; i < key.length(); i++) {
-
-			if (capNext && std::isalpha(key[i])) {
-				key[i] = std::toupper(key[i]);
-				capNext = false;
-			} else if (key[i] == '-') {
-				capNext = true;
-			}
-		}
-
-		response << key << ": " << it->second << "\r\n";
-    }
-
-    response << "\r\n";
-
-    _serialized = response.str() + _body;
-
-    return _serialized;
-}
-
 std::string HttpResponse::getHeader(const std::string& key) const {
     std::string lowerKey = key;
 
@@ -117,34 +84,37 @@ std::string HttpResponse::getHeader(const std::string& key) const {
 	return "";
 }
 
-const std::string& HttpResponse::serializeHeaders() {
+void HttpResponse::applyDefaultHeaders() {
 	if (_statusCode / 100 != 1 && _statusCode != 204) {
 		std::ostringstream cl;
 		cl << _body.length();
+
 		setHeader("Content-Length", cl.str());
-	}
+		if (_headers.find("server") == _headers.end()) {
+			setHeader("Server", "webserv/1.1");
+		}
+		
+		if (_headers.find("connection") == _headers.end()) {
+			setHeader("Connection", "keep-alive");
+		}
 
-	if (_headers.find("server") == _headers.end()) {
-		setHeader("Server", "webserv/1.0");
-	}
+		if (_headers.find("content-type") == _headers.end()) {
+			setHeader("Content-type", "text/plain");
+		}
 
-	if (_headers.find("connection") == _headers.end()) {
-		setHeader("Connection", "keep-alive");
+		if (_headers.find("date") == _headers.end()) {
+			char dateBuffer[128];
+			time_t now = time(NULL);
+			struct tm* tm_info = gmtime(&now);
+			strftime(dateBuffer, sizeof(dateBuffer), "%a, %d, %b %Y %H:%M:%S GMT", tm_info);
+			setHeader("Date", dateBuffer);
+		}
 	}
+}
 
-	if (_headers.find("content-type") == _headers.end()) {
-		setHeader("Content-type", "text/plain");
-	}
-
-	if (_headers.find("date") == _headers.end()) {
-		char dateBuffer[128];
-		time_t now = time(NULL);
-		struct tm* tm_info = gmtime(&now);
-		strftime(dateBuffer, sizeof(dateBuffer), "%a, %d %b %Y %H:%M:%S GMT", tm_info);
-		setHeader("Date", dateBuffer);
-	}
-
+std::string HttpResponse::emitHead() {
 	std::ostringstream response;
+
 	response << _version << " " << _statusCode << " " << _reasonPhrase << "\r\n";
 
 	for (std::map<std::string, std::string>::const_iterator it = _headers.begin(); it != _headers.end(); ++it) {
@@ -152,7 +122,6 @@ const std::string& HttpResponse::serializeHeaders() {
 		bool capNext = true;
 
 		for (size_t i = 0; i < key.length(); i++) {
-
 			if (capNext && std::isalpha(key[i])) {
 				key[i] = std::toupper(key[i]);
 				capNext = false;
@@ -160,12 +129,27 @@ const std::string& HttpResponse::serializeHeaders() {
 				capNext = true;
 			}
 		}
-
 		response << key << ": " << it->second << "\r\n";
 	}
-
 	response << "\r\n";
-	_serialized = response.str();
+
+	return response.str();
+}
+
+const std::string& HttpResponse::serializeHeaders() {
+	applyDefaultHeaders();
+	_serialized_headers = emitHead();
+
+	return _serialized_headers;
+}
+
+const std::string& HttpResponse::serialize() {
+	if (!_serialized.empty()) {
+		return _serialized;
+	}
+
+	applyDefaultHeaders();
+	_serialized = emitHead() + _body;
 
 	return _serialized;
 }

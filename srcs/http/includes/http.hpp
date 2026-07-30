@@ -10,4 +10,8 @@
 std::string decodePercent(const std::string& encoded);
 std::string normalizePath(const std::string& path);
 
+namespace PathUtils {
+    std::string extractPath(const std::string& uri);
+}
+
 #endif

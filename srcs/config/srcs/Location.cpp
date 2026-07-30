@@ -165,8 +165,13 @@ void  Location::setLocMaxSize(std::string value)
       _max_size = _max_size * 1024;
     else if (last == 'M')
       _max_size = _max_size * 1024 * 1024;
-    else if (last == 'G')
-      _max_size = _max_size * 1024 * 1024 * 1024;
+    else if (last == 'G') {
+		_max_size = _max_size * 1024 * 1024 * 1024;
+		if (_max_size <= 0) {
+			throw ConfigException("Invalid client max size");
+			return ;
+		}
+	}
     return ;
   }
   else if (std::isdigit(last))
@@ -231,14 +236,6 @@ void  Location::setDefaultCGITimeout(void)
 {
   if (_cgi_timeout == 0)
     _cgi_timeout = 5;
-}
-
-void Location::setAlias(std::string value) {
-	_alias = value;
-}
-
-std::string Location::getAlias(void) const {
-	return _alias;
 }
 
 void  Location::printMethods(void) const
