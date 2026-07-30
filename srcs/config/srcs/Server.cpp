@@ -1,6 +1,6 @@
 #include "../includes/webserv.hpp"
 
-Server::Server(): _listen(0), _host("0.0.0.0"), _root_dir(""), _max_size(0),
+Server::Server(): _listen(0), _host(DEFAULT_HOST), _root_dir(""), _max_size(0),
                   _index(""), _server_name(""), _idle_timeout(0), _cgi_timeout(0)
 {
 }
@@ -180,7 +180,7 @@ void  Server::setListen(std::string value)
   dots = value.rfind(':');
   if ((unsigned long)dots != std::string::npos)
   {
-    if (_host != "0.0.0.0")
+    if (_host != DEFAULT_HOST)
       throw ConfigException("Duplicated host directive");
     if (_listen != 0)
       throw ConfigException("Duplicated listen directive");
@@ -188,7 +188,10 @@ void  Server::setListen(std::string value)
     listen = value.substr(dots + 1);
     if (!isNumber(listen))
       throw ConfigException("Invalid listen port");
-    _listen = std::atoi(listen.c_str());
+	long port = std::strtol(listen.c_str(), NULL, 10);
+	if (port < 1 || port > 65535)
+		throw ConfigException("Invalid listen port");
+	_listen = port;
     return ;
   }
   else
@@ -197,7 +200,10 @@ void  Server::setListen(std::string value)
       throw ConfigException("Duplicated listen directive");
     if (!isNumber(value))
       throw ConfigException("Invalid listen port");
-    _listen = std::atoi(value.c_str());
+    long port = std::strtol(value.c_str(), NULL, 10);
+	if (port < 1 || port > 65535) 
+		throw ConfigException("Invalid listen port");
+	_listen = port;
   }
 }
 

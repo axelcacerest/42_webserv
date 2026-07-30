@@ -19,6 +19,7 @@ public:
 
   int getFd() const;
   size_t getWriteOffset() const;
+  bool isRequestStarted() const;
   bool isRequestCompleted() const;
   bool handleRead(int fd);
   bool handleWrite(int fd);
@@ -45,7 +46,8 @@ private:
 
   bool handleRequest(void);
   bool handleResponse(void);
-  void clearCgi();
+  void clearCgi(void);
+  void processReadyRequest(void);
   void buildError(int code);
   int _fd;
   std::string _write_buff;

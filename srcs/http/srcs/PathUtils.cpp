@@ -93,3 +93,13 @@ std::string normalizePath(const std::string& path) {
 
     return normalized;
 }
+
+namespace PathUtils {
+    std::string extractPath(const std::string& uri) {
+        size_t pos = uri.find('?');
+        if (pos != std::string::npos) {
+            return uri.substr(0, pos);
+        }
+        return uri;
+    }
+}

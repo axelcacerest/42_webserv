@@ -13,7 +13,7 @@ class CgiHandler {
     ~CgiHandler();
 
     bool start(const std::string &scriptPath, const std::string &interp,
-               std::map<std::string, std::string> &env);
+               std::map<std::string, std::string> &env, long timeout);
 
     bool isTimedOut(time_t now) const;
 
@@ -22,8 +22,9 @@ class CgiHandler {
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
     size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp, const std::string& pathTranslated,
-    const std::string& scriptUri);
+    const std::string& clientIp,
+    const std::string& scriptUri, const std::string& documentRoot,
+	const std::string& htppVersion);
 
     void onWritable(const std::string &body);
     void onReadable();
@@ -55,6 +56,7 @@ class CgiHandler {
     bool _eof;
     bool _error;
     time_t _start;
+    long _timeout;
 };
 
 #endif
