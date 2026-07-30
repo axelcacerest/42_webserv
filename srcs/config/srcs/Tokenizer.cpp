@@ -312,7 +312,7 @@ Location  Tokenizer::parseLocations(void)
   {
     if (current().getValue() == "root")
       parseLocRootDir(location);
-	else if (current().getValue() == "alias")
+	else if (current().getValue() == "")
 		parseAlias(location);
     else if (current().getValue() == "index")
       parseLocIndex(location);
@@ -390,13 +390,4 @@ std::vector<Server> Tokenizer::parseServers(void)
   }
 
   return (servers);
-}
-
-void Tokenizer::parseAlias(Location &location) {
-	_curr++;
-
-	location.setAlias(current().getValue());
-	_curr++;
-	
-	expect(";");
 }
