@@ -312,8 +312,6 @@ Location  Tokenizer::parseLocations(void)
   {
     if (current().getValue() == "root")
       parseLocRootDir(location);
-	else if (current().getValue() == "")
-		parseAlias(location);
     else if (current().getValue() == "index")
       parseLocIndex(location);
     else if (current().getValue() == "methods")

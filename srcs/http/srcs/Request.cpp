@@ -75,7 +75,8 @@ void Request::setMaxBodySize(size_t size) { _maxBodySize = size; }
 
 void Request::validateHeaders(const Server *config) {
   if (config) {
-    const Location *loc = config->matchLocation(PathUtils::extractPath(_uri));
+    std::string path = _uri.substr(0, _uri.find('?'));
+    const Location *loc = config->matchLocation(path);
     if (loc && loc->getLocMaxSize() > 0) {
       _maxBodySize = loc->getLocMaxSize();
     } else if (config->getMaxSize() > 0) {
