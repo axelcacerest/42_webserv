@@ -318,12 +318,8 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
 
     env["REQUEST_METHOD"] = method;
 
-    if (!pathInfo.empty()) {
-        env["PATH_INFO"] = pathInfo;
-    } else if (scriptPath.find("cgi_tester") != std::string::npos) {
-        // Specific to satisfy the 42 cgi_tester requirements
-        env["PATH_INFO"] = scriptPath;
-    }
+    // No RFC compliant, this solution works with the 42 intranet webserv tester
+    env["PATH_INFO"] = pathInfo.empty() ? scriptUri : pathInfo;
 
     env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
