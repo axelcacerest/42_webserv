@@ -62,7 +62,6 @@ $(OBJS_DIR)%.o: $(SRCS_DIR)%.cpp
 	mkdir -p $(@D)
 	$(CXX) $(CXX_FLAGS) $(INCLUDES) -c $< -o $@
 
--include $(OBJS:.o=.d)
 
 $(NAME): $(OBJS)
 	$(CXX) $(CXX_FLAGS) $(INCLUDES) $(OBJS) -o $(NAME)
@@ -86,3 +85,5 @@ asan: fclean
 asan: all
 
 .PHONY: all clean fclean re g asan
+
+-include $(OBJS:.o=.d)
