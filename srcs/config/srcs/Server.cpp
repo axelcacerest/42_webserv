@@ -200,7 +200,7 @@ void  Server::setListen(std::string value)
       throw ConfigException("Duplicated listen directive");
     if (!isNumber(value))
       throw ConfigException("Invalid listen port");
-    long port = std::strtol(listen.c_str(), NULL, 10);
+    long port = std::strtol(value.c_str(), NULL, 10);
 	if (port < 1 || port > 65535) 
 		throw ConfigException("Invalid listen port");
 	_listen = port;
