@@ -15,10 +15,7 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 	// 1. Determine root (if alias is defined, the root point to it).
 	std::string root = loc.getLocRootDir();
 
-	std::string alias = loc.getAlias();
-	if (!alias.empty()) {
-		root = alias;
-	} else if (root.empty()) {
+	if (root.empty()) {
 		root = server.getRootDir();
 	}
 
