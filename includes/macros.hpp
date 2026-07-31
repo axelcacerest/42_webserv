@@ -73,4 +73,12 @@
 #define DEFAULT_HOST "0.0.0.0"
 #endif
 
+#ifndef MAX_SESSIONS
+#define MAX_SESSIONS 50000
+#endif
+
+#ifndef SESSION_CLEANUP_INTERVAL_S
+#define SESSION_CLEANUP_INTERVAL_S 60
+#endif
+
 #endif

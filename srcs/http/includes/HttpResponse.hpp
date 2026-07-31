@@ -8,6 +8,7 @@
 #include <ctime>
 #include <fcntl.h>
 #include <unistd.h>
+#include <vector>
 
 class HttpResponse {
 private:
@@ -20,6 +21,7 @@ private:
     std::string _serialized;
 	std::string _serialized_headers;
 	std::string _version;
+	std::vector<std::string> _setCookies;
 
 public:
     HttpResponse();
@@ -29,7 +31,8 @@ public:
 
     void setStatus(int code);
     void setHeader(const std::string& key, const std::string& value);
-    void setBody(const std::string& body);
+	void addSetCookie(const std::string& cookie);
+	void setBody(const std::string& body);
     bool setBodyFromFile(const std::string& path);
 
     std::string getHeader(const std::string& key) const;

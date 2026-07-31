@@ -277,7 +277,9 @@ HttpResponse CgiHandler::buildResponse() const {
                 } else {
                     response.setStatus(STATUS_INTERNAL_SERVER_ERROR);
                 }
-            } else {
+            } else if (lowerKey == "set-cookie") {
+				response.addSetCookie(value);
+			} else {
                 response.setHeader(key, value);
             }
             if (lowerKey == "location") {

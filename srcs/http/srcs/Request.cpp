@@ -518,3 +518,26 @@ void Request::reset() {
   _headers.clear();
   _body.clear();
 }
+
+std::string Request::getCookie(const std::string& key) const {
+	std::string header = getHeader("Cookie");
+	size_t pos = 0;
+
+	while (pos < header.length()) {
+		size_t end = header.find(';', pos);
+		if (end == std::string::npos)
+			end = header.length();
+
+		std::string pair = header.substr(pos, end - pos);
+		HttpUtils::trimStr(pair);
+		
+		size_t eq = pair.find('=');
+		if (eq != std::string::npos && pair.substr(0, eq) == key) {
+			return pair.substr(eq + 1);
+		}
+
+		pos = end + 1;
+	}
+
+	return "";
+}

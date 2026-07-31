@@ -23,6 +23,7 @@ HttpResponse& HttpResponse::operator=(const HttpResponse& rhs) {
         this->_serialized = rhs._serialized;
 		this->_serialized_headers = rhs._serialized_headers;
 		this->_version = rhs._version;
+		this->_setCookies = rhs._setCookies;
     }
    
 	return *this;
@@ -44,6 +45,10 @@ void HttpResponse::setHeader(const std::string& key, const std::string& value) {
 	HttpUtils::toLowerStr(lowerKey);
 	_serialized.clear();
     _headers[lowerKey] = value;
+}
+
+void HttpResponse::addSetCookie(const std::string& cookie) {
+	_setCookies.push_back(cookie);
 }
 
 void HttpResponse::setBody(const std::string& body) {
@@ -131,8 +136,13 @@ std::string HttpResponse::emitHead() {
 		}
 		response << key << ": " << it->second << "\r\n";
 	}
-	response << "\r\n";
 
+	for (size_t i = 0; i < _setCookies.size(); i++) {
+		response << "Set-cookie: " << _setCookies[i] << "\r\n";
+	}
+
+	response << "\r\n";
+	
 	return response.str();
 }
 
