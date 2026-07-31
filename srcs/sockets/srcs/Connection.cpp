@@ -98,29 +98,24 @@ void Connection::processReadyRequest() {
 }
 
 bool Connection::handleResponse(void) {
-  if (_write_offset == 0 && _write_buff.empty()) {
+	if (_write_offset == 0 && _write_buff.empty()) {
 			std::string sessionId = _req.getCookie("session_id");
 		if (!SessionManager::getInstance().isValidSession(sessionId)) {
 			// session is missing or expired, create a new one
 			sessionId = SessionManager::getInstance().createSession();
 		
-			std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
-
-			_res.setHeader("Set-Cookie", cookieStr);
-			std::cout << "[Session] New visitor, Assigned session ID: "
-			<< sessionId << std::endl;
-
-		} else {
-			// session is valid
-			std::cout << "[Session] Returning visitor, Valid session ID: "
-			<< sessionId << std::endl;
+			if (!sessionId.empty()) {
+				std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
+				_res.addSetCookie(cookieStr);
+			}
 		}
+		
+	if (_req.getMethod() == "HEAD") {
+		_write_buff = _res.serializeHeaders();
+	} else {
+		_write_buff = _res.serialize();
+	}
 
-		if (_req.getMethod() == "HEAD") {
-			_write_buff = _res.serializeHeaders();
-		} else {
-			_write_buff = _res.serialize();
-		}
 	if (_req.getMethod() == "HEAD") {
 		_write_buff = _res.serializeHeaders();
 	} else {
