@@ -135,7 +135,10 @@ void EventLoop::registerCgiFds(Connection* conn) {
 void EventLoop::registerResponseReady(Connection* conn) {
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN | EPOLLOUT;
+    ev.events = EPOLLOUT;
+    if (conn->getReadClosed() == false) {
+        ev.events |= EPOLLIN;
+    }
     ev.data.fd = conn->getFd();
     ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &ev);
 }
