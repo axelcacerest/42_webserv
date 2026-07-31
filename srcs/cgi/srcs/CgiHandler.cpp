@@ -392,3 +392,20 @@ int CgiHandler::getInWriteFd() const {
 int CgiHandler::getOutReadFd() const {
     return _out_read;
 }
+
+bool CgiHandler::isValidResponse() const
+{
+    if (_output.empty())
+    {
+        return false;
+    }
+    if (_output.find("\r\n\r\n") != std::string::npos)
+    {
+        return true;
+    }
+    if (_output.find("\n\n") != std::string::npos)
+    {
+        return true;
+    }
+    return false;
+}
