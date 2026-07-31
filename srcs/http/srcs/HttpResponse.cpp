@@ -111,7 +111,7 @@ void HttpResponse::applyDefaultHeaders() {
 			char dateBuffer[128];
 			time_t now = time(NULL);
 			struct tm* tm_info = gmtime(&now);
-			strftime(dateBuffer, sizeof(dateBuffer), "%a, %d, %b %Y %H:%M:%S GMT", tm_info);
+			strftime(dateBuffer, sizeof(dateBuffer), "%a, %d %b %Y %H:%M:%S GMT", tm_info);
 			setHeader("Date", dateBuffer);
 		}
 	}
