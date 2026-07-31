@@ -48,6 +48,9 @@ void HttpResponse::setHeader(const std::string& key, const std::string& value) {
 }
 
 void HttpResponse::addSetCookie(const std::string& cookie) {
+	_serialized_headers.clear();
+	_serialized.clear();
+
 	_setCookies.push_back(cookie);
 }
 
