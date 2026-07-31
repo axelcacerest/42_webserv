@@ -8,6 +8,7 @@
 class SessionManager {
 	private:
 		std::map<std::string, time_t> _sessions;
+		time_t _lastCleanup;
 		SessionManager();
 		~SessionManager();
 		SessionManager(const SessionManager& src);
@@ -17,7 +18,8 @@ class SessionManager {
 			static SessionManager& getInstance();
 			std::string createSession();
 			bool isValidSession(const std::string& sessionId);
-			void cleanup();
+			void cleanup(bool force);
+			void touchSession(const std::string& sessionId);
 };
 
 #endif

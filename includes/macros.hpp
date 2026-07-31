@@ -74,7 +74,7 @@
 #endif
 
 #ifndef MAX_SESSIONS
-#define MAX_SESSIONS
+#define MAX_SESSIONS 50000
 #endif
 
 #ifndef SESSION_CLEANUP_INTERVAL_S

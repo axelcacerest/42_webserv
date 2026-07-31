@@ -1,4 +1,5 @@
 #include "SessionManager.hpp"
+#include "macros.hpp"
 #include <cstddef>
 #include <ctime>
 #include <fstream>
@@ -7,7 +8,7 @@
 #include <sstream>
 #include <vector>
 
-SessionManager::SessionManager() {}
+SessionManager::SessionManager() : _lastCleanup(time(NULL)) {}
 
 SessionManager::~SessionManager() {}
 
@@ -18,6 +19,7 @@ SessionManager::SessionManager(const SessionManager& src) {
 SessionManager& SessionManager::operator=(const SessionManager& rhs) {
 	if (this != &rhs) {
 		this->_sessions = rhs._sessions;
+		this->_lastCleanup = rhs._lastCleanup;
 	}
 	return *this;
 }
@@ -28,6 +30,14 @@ SessionManager& SessionManager::getInstance() {
 }
 
 std::string SessionManager::createSession() {
+	if (_sessions.size() >= MAX_SESSIONS) {
+		cleanup(true);
+		
+		if (_sessions.size() >= MAX_SESSIONS) {
+			return "";
+		}
+	}
+
 	char buffer[16];
 
 	std::ifstream urandom("/dev/urandom", std::ios::in | std::ios::binary);
@@ -56,30 +66,43 @@ bool SessionManager::isValidSession(const std::string& sessionId) {
 		return false;
 	}
 
-	cleanup();
+	cleanup(false);
 
 	std::map<std::string, time_t>::iterator it = _sessions.find(sessionId);
 	if (it != _sessions.end()) {
 		if (time(NULL) > it->second) {
 			_sessions.erase(it);
+
 			return false;
 		}
+		
+		touchSession(sessionId);
+		
 		return true;
 	}
+
 	return false;
 }
 
-void SessionManager::cleanup() {
-	time_t now = time(NULL);
-
-	std::vector<std::string>to_delete;
-	for (std::map<std::string, time_t>::iterator it = _sessions.begin();
-			it != _sessions.end(); it++) {
-		if (now > it->second) {
-			to_delete.push_back(it->first);	
-		}
+void SessionManager::touchSession(const std::string& sessionId) {
+	std::map<std::string, time_t>::iterator it = _sessions.find(sessionId);
+	if (it != _sessions.end()) {
+		it->second = time(NULL) + 3600;
 	}
-	for (size_t i = 0; i < to_delete.size(); i++) {
-		_sessions.erase(to_delete[i]);
+}
+
+void SessionManager::cleanup(bool force) {
+	time_t now = time(NULL);
+	if (!force && now < _lastCleanup + SESSION_CLEANUP_INTERVAL_S)
+		return ;
+
+	_lastCleanup = now;
+
+	for (std::map<std::string, time_t>::iterator it = _sessions.begin(); it != _sessions.end(); ) {
+		if (now > it->second) {
+			_sessions.erase(it++);
+		} else {
+			++it;
+		}
 	}
 }
