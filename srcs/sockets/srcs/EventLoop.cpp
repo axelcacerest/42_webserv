@@ -41,6 +41,7 @@ void EventLoop::init() {
     if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
+    ::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC);
 
     for (size_t i = 0; i < _servers.size(); i++) {
         Server* config = _servers[i];
@@ -135,7 +136,10 @@ void EventLoop::registerCgiFds(Connection* conn) {
 void EventLoop::registerResponseReady(Connection* conn) {
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN | EPOLLOUT;
+    ev.events = EPOLLOUT;
+    if (conn->getReadClosed() == false) {
+        ev.events |= EPOLLIN;
+    }
     ev.data.fd = conn->getFd();
     ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &ev);
 }
