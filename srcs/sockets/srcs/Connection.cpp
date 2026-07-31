@@ -115,12 +115,6 @@ bool Connection::handleResponse(void) {
 	} else {
 		_write_buff = _res.serialize();
 	}
-
-	if (_req.getMethod() == "HEAD") {
-		_write_buff = _res.serializeHeaders();
-	} else {
-		_write_buff = _res.serialize();
-	}
   }
 
   size_t remaining = _write_buff.size() - _write_offset;
