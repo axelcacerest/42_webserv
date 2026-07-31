@@ -17,8 +17,9 @@
 #include <fstream>
 #include <sstream>
 
+#include "utils.hpp"
+
 std::string fileReading(std::ifstream &open_file);
-bool	isNumber(std::string &str);
 void	checkFile(const std::string &file, std::ifstream &open_file);
 void	runServer(int ac, char *av[]);
 

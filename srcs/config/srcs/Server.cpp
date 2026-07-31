@@ -59,10 +59,7 @@ void  Server::setCGITimeout(std::string value)
 {
   if (_cgi_timeout != 0)
     throw ConfigException("Duplicated cgi_timeout directive");
-  if (!isNumber(value))
-    throw ConfigException("Invalid cgi_timeout value");
-  _cgi_timeout = std::atol(value.c_str());
-  if (_cgi_timeout <= 0)
+  if (!Utils::isNumber(value) || !Utils::safeStrToLong(value, _cgi_timeout) || _cgi_timeout <= 0)
     throw ConfigException("Invalid cgi_timeout value");
 }
 
@@ -75,10 +72,7 @@ void  Server::setIdleTimeout(std::string value)
 {
   if (_idle_timeout != 0)
     throw ConfigException("Duplicated idle_timeout directive");
-  if (!isNumber(value))
-    throw ConfigException("Invalid idle_timeout value");
-  _idle_timeout = std::atol(value.c_str());
-  if (_idle_timeout <= 0)
+  if (!Utils::isNumber(value) || !Utils::safeStrToLong(value, _idle_timeout) || _idle_timeout <= 0)
     throw ConfigException("Invalid idle_timeout value");
 }
 
@@ -91,37 +85,7 @@ void  Server::setMaxSize(std::string value)
 {
   if (_max_size != 0)
     throw ConfigException("Duplicated client_max_size directive");
-  char  last = value[value.size() - 1];
-  std::string number;
-
-  if (last == 'K' || last == 'M' || last == 'G')
-  {
-    number = value.substr(0, value.size() - 1);
-    if (!isNumber(number))
-      throw ConfigException("Invalid client max size");
-    _max_size = std::atol(number.c_str());
-    if (_max_size <= 0)
-      throw ConfigException("Invalid client max size");
-    if (last == 'K')
-      _max_size = _max_size * 1024;
-    else if (last == 'M')
-      _max_size = _max_size * 1024 * 1024;
-    else if (last == 'G')
-      _max_size = _max_size * 1024 * 1024 * 1024;
-    if (_max_size <= 0)
-      throw ConfigException("Invalid client max size");
-    return ;
-  }
-  else if (std::isdigit(last))
-  {
-    if (!isNumber(value))
-      throw ConfigException("Invalid client max size");
-    _max_size = std::atol(value.c_str());
-    if (_max_size <= 0)
-      throw ConfigException("Invalid client max size");
-    return ;
-  }
-  else
+  if (!Utils::parseSizeWithSuffix(value, _max_size) || _max_size <= 0)
     throw ConfigException("Invalid client max size");
 }
 
@@ -186,11 +150,9 @@ void  Server::setListen(std::string value)
       throw ConfigException("Duplicated listen directive");
     _host = value.substr(0, dots);
     listen = value.substr(dots + 1);
-    if (!isNumber(listen))
+    long port;
+    if (!Utils::isNumber(listen) || !Utils::safeStrToLong(listen, port) || port < 1 || port > 65535)
       throw ConfigException("Invalid listen port");
-	long port = std::strtol(listen.c_str(), NULL, 10);
-	if (port < 1 || port > 65535)
-		throw ConfigException("Invalid listen port");
 	_listen = port;
     return ;
   }
@@ -198,11 +160,9 @@ void  Server::setListen(std::string value)
   {
     if (_listen != 0)
       throw ConfigException("Duplicated listen directive");
-    if (!isNumber(value))
+    long port;
+    if (!Utils::isNumber(value) || !Utils::safeStrToLong(value, port) || port < 1 || port > 65535)
       throw ConfigException("Invalid listen port");
-    long port = std::strtol(value.c_str(), NULL, 10);
-	if (port < 1 || port > 65535) 
-		throw ConfigException("Invalid listen port");
 	_listen = port;
   }
 }

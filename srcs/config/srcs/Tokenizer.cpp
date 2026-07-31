@@ -133,10 +133,7 @@ void  Tokenizer::parseErrorPage(Server &server)
 
   _curr++;
   number = current().getValue();
-  if (!isNumber(number))
-    throw ConfigException("Invalid error code");
-  error_code = std::atoi(number.c_str());
-  if (error_code < 100 || error_code > 599)
+  if (!Utils::isNumber(number) || !Utils::safeStrToInt(number, error_code) || error_code < 100 || error_code > 599)
     throw ConfigException("Invalid error code");
   _curr++;
   server.setErrorPages(current().getValue(), error_code);
@@ -214,10 +211,7 @@ void  Tokenizer::parseReturn(Location &location)
   if (location.getReturnCode() != 0 || location.getReturnTarget() != "")
     throw ConfigException("Duplicated return directive");
   number = current().getValue();
-  if (!isNumber(number))
-    throw ConfigException("Invalid return code");
-  ret_code = std::atoi(number.c_str());
-  if (ret_code < 300 || ret_code > 400)
+  if (!Utils::isNumber(number) || !Utils::safeStrToInt(number, ret_code) || ret_code < 300 || ret_code > 400)
     throw ConfigException("Invalid return code");
   _curr++;
   location.setReturn(current().getValue(), ret_code);
