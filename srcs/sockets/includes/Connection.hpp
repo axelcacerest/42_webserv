@@ -6,9 +6,6 @@
 #include "Request.hpp"
 #include "Server.hpp"
 #include "headers.hpp"
-#include "macros.hpp"
-#include "ResponseFactory.hpp"
-#include <ctime>
 
 class EventLoop;
 
@@ -38,6 +35,7 @@ public:
   void reset();
   void forceKillCgi();
   void handleCgiError();
+  bool getReadClosed() const;
 
 private:
   Connection();
@@ -61,6 +59,7 @@ private:
   std::vector<int> _registered_fds;
   time_t _last_activity;
   EventLoop *_loop;
+  bool _read_closed;
 };
 
 #endif
