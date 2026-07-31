@@ -1,6 +1,7 @@
 #include "CgiHandler.hpp"
 #include "StatusCodes.hpp"
 #include "HttpUtils.hpp"
+#include "utils.hpp"
 #include <sstream>
 #include <unistd.h>
 #include <stdexcept>
@@ -270,8 +271,8 @@ HttpResponse CgiHandler::buildResponse() const {
             std::string lowerKey = key;
             HttpUtils::toLowerStr(lowerKey);
             if (lowerKey == "status") {
-                int code = std::atoi(value.c_str());
-                if (code >= 100 && code <= 599) {
+                int code = 0;
+                if (Utils::safeStrToInt(value, code, 10, true) && code >= 100 && code <= 599) {
                     response.setStatus(code);
                     hasStatus = true;
                 } else {
