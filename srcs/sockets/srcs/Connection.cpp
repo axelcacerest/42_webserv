@@ -168,7 +168,14 @@ bool Connection::handleRead(int fd) {
     }
     if (_cgi.outputComplete() == true) {
       clearCgi();
-      _res = _cgi.buildResponse();
+        if (_cgi.isValidResponse() == true)
+        {
+            _res = _cgi.buildResponse();
+        } else
+        {
+            buildError(STATUS_BAD_GATEWAY);
+            _res.setHeader("Connection", "close");
+        }
     }
   }
   return true;
