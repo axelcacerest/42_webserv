@@ -8,13 +8,18 @@
 
 bool Connection::handleRequest(void) {
   char buffer[RECV_CHUNK];
-  int bytes_read = ::recv(_fd, buffer, sizeof(buffer), 0);
+  ssize_t bytes_read = ::recv(_fd, buffer, sizeof(buffer), 0);
 
   if (bytes_read == -1) {
     return (false);
   }
+
   if (bytes_read == 0) {
-    return (false);
+    _read_closed = true;
+    if (!isRequestCompleted()) {
+      return (false);
+    }
+    return (true);
   }
 
   _req.feed(std::string(buffer, bytes_read), _config);
@@ -125,7 +130,7 @@ bool Connection::handleResponse(void) {
 
   size_t remaining = _write_buff.size() - _write_offset;
 
-  int bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
+  ssize_t bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
 
   if (bytes_sent == -1) {
     std::cerr << "send error" << std::endl;
@@ -141,7 +146,7 @@ bool Connection::handleResponse(void) {
 
 Connection::Connection(int fd, Server const *config, EventLoop *loop)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config), _last_activity(time(NULL)), _loop(loop) {
+      _config(config), _last_activity(time(NULL)), _loop(loop), _read_closed(false) {
 	_req.setMaxBodySize(_config->getMaxSize());
 	_registered_fds.push_back(_fd);
 }
@@ -186,7 +191,14 @@ bool Connection::handleRead(int fd) {
     }
     if (_cgi.outputComplete() == true) {
       clearCgi();
-      _res = _cgi.buildResponse();
+        if (_cgi.isValidResponse() == true)
+        {
+            _res = _cgi.buildResponse();
+        } else
+        {
+            buildError(STATUS_BAD_GATEWAY);
+            _res.setHeader("Connection", "close");
+        }
     }
   }
   return true;
@@ -199,7 +211,7 @@ bool Connection::handleWrite(int fd) {
       return false;
     }
     if (_write_offset >= _write_buff.size()) {
-      if (_req.getHeader("Connection") == "close" ||
+      if (_read_closed || _req.getHeader("Connection") == "close" ||
           _res.getHeader("Connection") == "close") {
         return false;
       }
@@ -267,15 +279,20 @@ void Connection::reset() {
   _req.setMaxBodySize(_config->getMaxSize());
   _registered_fds.clear();
   _registered_fds.push_back(_fd);
+  _read_closed = false;
 }
 
 void Connection::forceKillCgi() {
-  _cgi.killCgi();
+_cgi.killCgi();
 }
 
 void Connection::handleCgiError() {
   clearCgi();
   buildError(STATUS_BAD_GATEWAY);
+}
+
+bool Connection::getReadClosed() const {
+  return (_read_closed);
 }
 
 void Connection::clearCgi() {

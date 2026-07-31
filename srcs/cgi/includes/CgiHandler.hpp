@@ -43,6 +43,7 @@ class CgiHandler {
     bool getHasError() const;
     int getInWriteFd() const;
     int getOutReadFd() const;
+    bool isValidResponse() const;
 
   private:
     CgiHandler(CgiHandler const &obj);
