@@ -35,6 +35,7 @@ int main(int argc, char **argv) {
         Parser parser;
         parser.setTokenizer(file);
         parser.createServers();
+        file.close();
 
         std::vector<Server*> server_ptrs;
         std::vector<Server>& servers = parser.getServers();
