@@ -520,32 +520,24 @@ void Request::reset() {
 }
 
 std::string Request::getCookie(const std::string& key) const {
-    std::string cookieHeader = getHeader("Cookie");
-    if (cookieHeader.empty()) {
-        return "";
-    }
+	std::string header = getHeader("Cookie");
+	size_t pos = 0;
 
-    std::string searchKey = key + "=";
-    size_t startPos = 0;
-    
-    while ((startPos = cookieHeader.find(searchKey, startPos)) != std::string::npos) {
-        if (startPos == 0 || cookieHeader[startPos - 1] == ' ') {
-            break;
-        }
-        startPos += searchKey.length(); 
-    }
+	while (pos < header.length()) {
+		size_t end = header.find(';', pos);
+		if (end == std::string::npos)
+			end = header.length();
 
-    if (startPos == std::string::npos) {
-        return ""; 
-    }
+		std::string pair = header.substr(pos, end - pos);
+		HttpUtils::trimStr(pair);
+		
+		size_t eq = pair.find('=');
+		if (eq != std::string::npos && pair.substr(0, eq) == key) {
+			return pair.substr(eq + 1);
+		}
 
-    size_t valueStart = startPos + searchKey.length();
+		pos = end + 1;
+	}
 
-    size_t valueEnd = cookieHeader.find(';', valueStart);
-
-    if (valueEnd == std::string::npos) {
-        valueEnd = cookieHeader.length();
-    }
-
-    return cookieHeader.substr(valueStart, valueEnd - valueStart);
+	return "";
 }
