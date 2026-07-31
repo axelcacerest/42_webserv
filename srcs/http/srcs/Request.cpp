@@ -3,6 +3,7 @@
 #include "StatusCodes.hpp"
 #include "http.hpp"
 #include "macros.hpp"
+#include "utils.hpp"
 #include <cstddef>
 #include <cstdlib>
 
@@ -105,14 +106,11 @@ void Request::validateHeaders(const Server *config) {
       return;
     }
   } else if (!cl.empty()) {
-    for (size_t i = 0; i < cl.length(); ++i) {
-      if (!std::isdigit(cl[i])) {
-        _statusCode = 400;
-        _state = STATE_ERROR;
-        return;
-      }
+    if (!Utils::isNumber(cl) || !Utils::safeStrToUnsignedLong(cl, _contentLength)) {
+      _statusCode = 400;
+      _state = STATE_ERROR;
+      return;
     }
-    _contentLength = std::strtoul(cl.c_str(), NULL, 10);
     if (_maxBodySize > 0 && _contentLength > _maxBodySize) {
       _statusCode = 413;
       _state = STATE_ERROR;
@@ -435,17 +433,13 @@ void Request::parseChunkedSize() {
 	return;
   }
 
-  for (size_t i = 0; i < hexStr.length(); ++i) {
-
-	if (!std::isxdigit(hexStr[i])) {
-      _statusCode = 400;
-      _state = STATE_ERROR;
-
-	  return;
-    }
+  unsigned long chunk_size = 0;
+  if (!Utils::isHexNumber(hexStr) || !Utils::safeStrToUnsignedLong(hexStr, chunk_size, 16)) {
+    _statusCode = 400;
+    _state = STATE_ERROR;
+    return;
   }
-
-  _chunkSize = std::strtol(hexStr.c_str(), NULL, 16);
+  _chunkSize = chunk_size;
 
   if (_maxBodySize > 0 && _body.length() + _chunkSize > _maxBodySize) {
     _statusCode = 413;

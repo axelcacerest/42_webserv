@@ -40,10 +40,7 @@ void  Location::setCGITimeout(std::string value)
 {
   if (_cgi_timeout != 0)
     throw ConfigException("Duplicated cgi_timeout directive");
-  if (!isNumber(value))
-    throw ConfigException("Invalid cgi_timeout value");
-  _cgi_timeout = std::atol(value.c_str());
-  if (_cgi_timeout <= 0)
+  if (!Utils::isNumber(value) || !Utils::safeStrToLong(value, _cgi_timeout) || _cgi_timeout <= 0)
     throw ConfigException("Invalid cgi_timeout value");
 }
 
@@ -150,40 +147,7 @@ void  Location::setLocMaxSize(std::string value)
 {
   if (_max_size != 0)
     throw ConfigException("Duplicated client_max_size directive");
-  char  last = value[value.size() -1];
-  std::string number;
-
-  if (last == 'K' || last == 'M' || last == 'G')
-  {
-    number = value.substr(0, value.size() - 1);
-    if (!isNumber(number))
-      throw ConfigException("Invalid client max size");
-    _max_size = std::atol(number.c_str());
-    if (_max_size <= 0)
-      throw ConfigException("Invalid client max size");
-    if (last == 'K')
-      _max_size = _max_size * 1024;
-    else if (last == 'M')
-      _max_size = _max_size * 1024 * 1024;
-    else if (last == 'G') {
-		_max_size = _max_size * 1024 * 1024 * 1024;
-		if (_max_size <= 0) {
-			throw ConfigException("Invalid client max size");
-			return ;
-		}
-	}
-    return ;
-  }
-  else if (std::isdigit(last))
-  {
-    if (!isNumber(value))
-      throw ConfigException("Invalid client max size");
-    _max_size = std::atol(value.c_str());
-    if (_max_size <= 0)
-      throw ConfigException("Invalid client max size");
-    return ;
-  }
-  else
+  if (!Utils::parseSizeWithSuffix(value, _max_size) || _max_size <= 0)
     throw ConfigException("Invalid client max size");
 }
 

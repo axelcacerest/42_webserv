@@ -49,6 +49,7 @@ INCLUDES_DIR = includes/
 INCLUDES = -I $(INCLUDES_DIR) $(HTTP_INCLUDES) $(SOCKETS_INCLUDES) $(CGI_INCLUDES) $(ROUTER_INCLUDES) $(CONFIG_INCLUDES)
 
 SRCS_FILES = main.cpp \
+			 utils.cpp \
              $(HTTP_SRCS) \
              $(SOCKETS_SRCS) \
              $(CGI_SRCS) \
