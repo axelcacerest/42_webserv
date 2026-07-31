@@ -2,7 +2,7 @@
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
-		      _ret_target(""), _cgi_ext(""), _cgi_path(""), _cgi_timeout(0)
+		      _ret_target(""), _alias(""), _cgi_timeout(0)
 {
 }
 
@@ -24,8 +24,8 @@ Location  &Location::operator=(const Location &copy)
     this->_upload_dir = copy._upload_dir;
     this->_ret_code = copy._ret_code;
     this->_ret_target = copy._ret_target;
-    this->_cgi_ext = copy._cgi_ext;
-    this->_cgi_path = copy._cgi_path;
+    this->_cgi = copy._cgi;
+    this->_alias = copy._alias;
     this->_cgi_timeout = copy._cgi_timeout;
     this->_methods = copy._methods;
   }
@@ -52,24 +52,17 @@ long  Location::getCGITimeout(void) const
   return (_cgi_timeout);
 }
 
-void  Location::setCgi(std::string path, std::string extension)
+void  Location::setCgis(std::vector<std::string> exts, std::vector<std::string> paths)
 {
-  if (_cgi_path != "" || _cgi_ext != "")
-    throw ConfigException("Duplicated cgi directive");
-  if (path == ";" || path == "{" || path == "}")
-    throw ConfigException("Unexpected token found");
-  _cgi_path = path;
-  _cgi_ext = extension;
+  if (exts.size() != paths.size())
+    throw ConfigException("Missing CGI extensions or paths");
+  for (size_t i = 0; i < exts.size(); i++)
+    _cgi[exts[i]] = paths[i];
 }
 
-std::string Location::getCgiExt(void) const
+std::map<std::string, std::string>  Location::getCgis(void) const
 {
-  return (_cgi_ext);
-}
-
-std::string Location::getCgiPath(void) const
-{
-  return (_cgi_path);
+  return (_cgi);
 }
 
 void  Location::setReturn(std::string value, int ret_code)
@@ -234,7 +227,11 @@ void  Location::setDefaultCGITimeout(void)
 }
 
 void Location::setAlias(std::string value) {
-	_alias = value;
+  if (_alias != "")
+    throw ConfigException("Duplicated alias directive");
+  if (value == ";" || value == "{" || value == "}")
+    throw ConfigException("Unexpected token found");
+  _alias = value;
 }
 
 std::string Location::getAlias(void) const {
@@ -247,6 +244,14 @@ void  Location::printMethods(void) const
     std::cout << *it << std::endl;
 }
 
+void  Location::printCgi(void) const
+{
+  for (std::map<std::string, std::string>::const_iterator it = _cgi.begin();
+        it != _cgi.end(); ++it)
+  {
+    std::cout << "CGI extension: " << it->first << " path is: " << it->second << std::endl;
+  }
+}
 void  Location::print(void)
 {
   std::cout << "Location path: " << _path << std::endl;
@@ -257,11 +262,11 @@ void  Location::print(void)
   std::cout << "Upload dir: " << _upload_dir << std::endl;
   std::cout << "Return code: " << _ret_code << std::endl;
   std::cout << "Return target: " << _ret_target << std::endl;
-  std::cout << "CGI extension: " << _cgi_ext << std::endl;
-  std::cout << "CGI path: " << _cgi_path << std::endl;
   std::cout << "CGI timeout: " << _cgi_timeout << std::endl;
   std::cout << "Methods: " << std::endl;
   printMethods();
+  std::cout << "CGI: " << std::endl;
+  printCgi();
 }
 
 bool Location::isMethodAllowed(const std::string& method) const {
@@ -284,7 +289,7 @@ bool Location::isRedirect() const {
 }
 
 bool Location::isCgi() const {
-	return !_cgi_ext.empty();
+	return !_cgi.empty();
 }
 
 bool Location::hasUpload() const {
