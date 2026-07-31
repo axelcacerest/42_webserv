@@ -3,6 +3,7 @@
 #include "HttpUtils.hpp"
 #include <sstream>
 #include <unistd.h>
+#include <stdexcept>
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
@@ -70,11 +71,15 @@ bool CgiHandler::start(const std::string &scriptPath,
     if (::pipe(pipeIn) == -1) {
         return false;
     }
+    ::fcntl(pipeIn[0], F_SETFD, FD_CLOEXEC);
+    ::fcntl(pipeIn[1], F_SETFD, FD_CLOEXEC);
 
     if (::pipe(pipeOut) == -1) {
         close_pipe(pipeIn);
         return false;
     }
+    ::fcntl(pipeOut[0], F_SETFD, FD_CLOEXEC);
+    ::fcntl(pipeOut[1], F_SETFD, FD_CLOEXEC);
 
     _pid = ::fork();
 
@@ -120,12 +125,12 @@ bool CgiHandler::start(const std::string &scriptPath,
                 rawScriptPath = scriptPath.substr(0, lastSlashPath);
             }
             if (chdir(rawScriptPath.c_str()) == -1) {
-                ::_exit(1);
+                throw std::runtime_error("chdir err");
             }
         }
 
         cgi_execve(interp, av, env);
-        ::_exit(1);
+        throw std::runtime_error("execve err");
     } else {
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
