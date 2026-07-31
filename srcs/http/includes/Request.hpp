@@ -67,9 +67,7 @@ public:
   const std::string& getBody() const;
   size_t getMaxBodySize() const;
   void setMaxBodySize(size_t size);
-
-
-
+  std::string getCookie(const std::string& key) const;
   void reset();
 };
 

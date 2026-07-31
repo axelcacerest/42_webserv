@@ -3,6 +3,7 @@
 #include "ResponseFactory.hpp"
 #include "Router.hpp"
 #include "StatusCodes.hpp"
+#include "SessionManager.hpp"
 #include <cstddef>
 
 bool Connection::handleRequest(void) {
@@ -97,7 +98,18 @@ void Connection::processReadyRequest() {
 }
 
 bool Connection::handleResponse(void) {
-  if (_write_offset == 0 && _write_buff.empty()) {
+	if (_write_offset == 0 && _write_buff.empty()) {
+			std::string sessionId = _req.getCookie("session_id");
+		if (!SessionManager::getInstance().isValidSession(sessionId)) {
+			// session is missing or expired, create a new one
+			sessionId = SessionManager::getInstance().createSession();
+		
+			if (!sessionId.empty()) {
+				std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
+				_res.addSetCookie(cookieStr);
+			}
+		}
+		
 	if (_req.getMethod() == "HEAD") {
 		_write_buff = _res.serializeHeaders();
 	} else {
