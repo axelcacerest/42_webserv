@@ -188,17 +188,40 @@ void  Tokenizer::setServerDefaults(Server &server)
   server.setDefaultIdleTimeout();
 }
 
-void  Tokenizer::parseCgi(Location &location)
+void  Tokenizer::parseCgiExtensions(std::vector<std::string> &exts)
 {
-  std::string extension;
-
   _curr++;
   if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}")
     throw ConfigException("Unexpected token found");
-  extension = current().getValue();
+  while (current().getValue() != ";")
+  {
+    if (current().getValue() == "{" || current().getValue() == "}")
+      throw ConfigException("Unexpected token found");
+    for (size_t i = 0; i < exts.size(); i++)
+    {
+      if (exts[i] == current().getValue())
+        throw ConfigException("Duplicated CGI extension found");
+    }
+    if (current().getValue()[0] != '.' || current().getValue().size() <= 1)
+      throw ConfigException("Invalid CGI extension found");
+    exts.push_back(current().getValue());
+    _curr++;
+  }
+  expect(";");
+}
+
+void  Tokenizer::parseCgiPaths(std::vector<std::string> &paths)
+{
   _curr++;
-  location.setCgi(current().getValue(), extension);
-  _curr++;
+  if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}")
+    throw ConfigException("Unexpected token found");
+  while (current().getValue() != ";")
+  {
+    if (current().getValue() == "{" || current().getValue() == "}")
+      throw ConfigException("Unexpected token found");
+    paths.push_back(current().getValue());
+    _curr++;
+  }
   expect(";");
 }
 
@@ -290,14 +313,18 @@ void  Tokenizer::parseCGITimeout(Location &location)
   expect(";");
 }
 
-void  Tokenizer::setLocationDefaults(Location &location)
+void  Tokenizer::setLocationValues(Location &location,
+  std::vector<std::string> exts, std::vector<std::string> paths)
 {
+  location.setCgis(exts, paths);
   location.setDefaultCGITimeout();
 }
 
 Location  Tokenizer::parseLocations(void)
 {
   Location  location;
+  std::vector<std::string>  exts;
+  std::vector<std::string>  paths;
 
   expect("location");
   parseLocPath(location);
@@ -318,15 +345,17 @@ Location  Tokenizer::parseLocations(void)
       parseUpload(location);
     else if (current().getValue() == "return")
       parseReturn(location);
-    else if (current().getValue() == "cgi_extension")
-      parseCgi(location);
+    else if (current().getValue() == "cgi_extensions")
+      parseCgiExtensions(exts);
+    else if (current().getValue() == "cgi_paths")
+      parseCgiPaths(paths);
     else if (current().getValue() == "cgi_timeout")
       parseCGITimeout(location);
     else
         throw ConfigException("Unexpected location value in config");
   }
   expect("}");
-  setLocationDefaults(location);
+  setLocationValues(location, exts, paths);
   return (location);
 }
 
