@@ -141,7 +141,7 @@ std::string HttpResponse::emitHead() {
 	}
 
 	for (size_t i = 0; i < _setCookies.size(); i++) {
-		response << "Set-cookie: " << _setCookies[i] << "\r\n";
+		response << "Set-Cookie: " << _setCookies[i] << "\r\n";
 	}
 
 	response << "\r\n";
