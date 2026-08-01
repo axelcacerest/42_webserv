@@ -105,7 +105,7 @@ bool Connection::handleResponse(void) {
 			sessionId = SessionManager::getInstance().createSession();
 		
 			if (!sessionId.empty()) {
-				std::string cookieStr = "session_id=" + sessionId + "; HttpOnly; SameSite=Strict; Max-Age=3600";
+				std::string cookieStr = "session_id=" + sessionId + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600";
 				_res.addSetCookie(cookieStr);
 			}
 		}
