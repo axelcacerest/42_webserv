@@ -9,7 +9,8 @@
 EventLoop::EventLoop(std::vector<Server*> servers)
     : _servers(servers),
       _nfds(0),
-      _epoll_fd(-1) {}
+      _epoll_fd(-1),
+      _exhaustion_fd(-1) {}
 
 EventLoop::~EventLoop() {
 	std::set<Connection*> deleted_conns;
@@ -25,6 +26,9 @@ EventLoop::~EventLoop() {
     _connections.clear();
 
     while (::waitpid(-1, NULL, 0) > 0);
+    
+    if (_exhaustion_fd != -1)
+        ::close(_exhaustion_fd);
     
     if (_epoll_fd != -1)
         ::close(_epoll_fd);
@@ -42,6 +46,11 @@ void EventLoop::init() {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
     ::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC);
+
+    _exhaustion_fd = ::open("/dev/null", O_RDONLY);
+    if (_exhaustion_fd < 0) {
+        throw std::runtime_error("Failed to open /dev/null for emergency exhaustion descriptor reservation");
+    }
 
     for (size_t i = 0; i < _servers.size(); i++) {
         Server* config = _servers[i];
@@ -213,8 +222,15 @@ void EventLoop::handleNewConnection(int server_fd) {
     
     Server* current_server = _server_sockets[server_fd];
     int client_fd = listener->createClientSocket();
-    if (client_fd == -1)
+    if (client_fd == -1) {
+        if (_exhaustion_fd != -1) {
+            ::close(_exhaustion_fd);
+            _exhaustion_fd = -1;
+            listener->dropPendingConnection();
+            _exhaustion_fd = ::open("/dev/null", O_RDONLY);
+        }
         return;
+    }
 
     Connection *new_connection = new Connection(client_fd, current_server, this);
 
