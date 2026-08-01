@@ -120,7 +120,7 @@ bool  Location::getAutoindex(void) const
 
 void  Location::setMethod(std::string str)
 {
-  if (str != "GET" && str != "POST" && str != "DELETE" && str != "HEAD")
+  if (str != "GET" && str != "POST" && str != "DELETE")
     throw ConfigException("Invalid method");
   for (std::vector<std::string>::iterator it = _methods.begin(); it != _methods.end(); ++it)
   {
@@ -233,13 +233,6 @@ bool Location::isMethodAllowed(const std::string& method) const {
 	for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it) {
 		if (*it == method) {
 			return true;
-		}
-	}
-	if (method == "HEAD") {
-		for (std::vector<std::string>::const_iterator it = _methods.begin(); it != _methods.end(); ++it) {
-			if (*it == "GET") {
-				return true;
-			}
 		}
 	}
 	return false;
