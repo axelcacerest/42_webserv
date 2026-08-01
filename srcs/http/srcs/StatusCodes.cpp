@@ -12,6 +12,13 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[STATUS_MOVED_PERMANENTLY] = "Moved Permanently";
     codes[STATUS_FOUND] = "Found";
     codes[STATUS_NOT_MODIFIED] = "Not Modified";
+    codes[STATUS_MULTIPLE_CHOICES] = "Multiple Choices";
+    codes[STATUS_FOUND] = "Found";
+    codes[STATUS_SEE_OTHER] = "See Other";
+    codes[STATUS_NOT_MODIFIED] = "Not Modified";
+    codes[STATUS_USE_PROXY] = "Use Proxy";
+    codes[STATUS_TEMPORARY_REDIRECT] = "Temporary Redirect";
+    codes[STATUS_PERMANENT_REDIRECT] = "Permanent Redirect";
     // 4xx Client Error
     codes[STATUS_BAD_REQUEST] = "Bad Request";
     codes[STATUS_UNAUTHORIZED] = "Unauthorized";
