@@ -157,34 +157,45 @@ void EventLoop::run() {
         for (int n = 0; n < _nfds; ++n) {
             current_event = _events[n];
             current_fd = current_event.data.fd;
-
-            if (_to_close.count(current_fd) || _unregistered_fds.count(current_fd)) {
-                continue;
-            }
-
-            if (_server_sockets.count(current_fd)) {
-                handleNewConnection(current_fd);
-            } else {
-                std::map<int, Connection *>::iterator it = _connections.find(current_fd);
-               
-                if (it == _connections.end()) {
-                    std::cerr << "missing epoll event fd " << current_fd << std::endl;
-                    continue ;
+            try {
+                if (_to_close.count(current_fd) || _unregistered_fds.count(current_fd)) {
+                    continue;
                 }
 
-                Connection *conn = it->second;
-                if (processClientEvent(conn, current_fd, current_event.events) == true) {
-                    if (conn->hasNewCgiFds() == true) {
-                        registerCgiFds(conn);
+                if (_server_sockets.count(current_fd)) {
+                    handleNewConnection(current_fd);
+                } else {
+                    std::map<int, Connection *>::iterator it = _connections.find(current_fd);
+                
+                    if (it == _connections.end()) {
+                        std::cerr << "missing epoll event fd " << current_fd << std::endl;
+                        continue ;
                     }
-                    if (conn->isResponseReady() == true) {
-                        registerResponseReady(conn);
+
+                    Connection *conn = it->second;
+                    if (processClientEvent(conn, current_fd, current_event.events) == true) {
+                        if (conn->hasNewCgiFds() == true) {
+                            registerCgiFds(conn);
+                        }
+                        if (conn->isResponseReady() == true) {
+                            registerResponseReady(conn);
+                        }
                     }
                 }
+            } catch (const std::exception &e) {
+                std::cerr << "webserv: recovered, dropping fd " << current_fd << ": " << e.what() << std::endl;
+                dropConnection(current_fd);
+            } catch (...) {
+                std::cerr << "webserv: recovered, dropping fd " << current_fd << std::endl;
+                dropConnection(current_fd);
             }
         }
-		checkTimeOuts();
-        closeConnection();
+        try {
+            checkTimeOuts();
+            closeConnection();
+        } catch (const std::exception &e) {
+            std::cerr << "webserv: recovered in cleanup: " << e.what() << std::endl;
+        }
         sweepZombies();
     }
 }
@@ -222,6 +233,16 @@ void EventLoop::handleNewConnection(int server_fd) {
 
 void EventLoop::connectionToClose(Connection &conn) {
     _to_close.insert(conn.getFd());
+}
+
+void EventLoop::dropConnection(int fd) {
+    std::map<int, Connection *>::iterator it = _connections.find(fd);
+    if (it == _connections.end())
+        return;
+    try {
+        connectionToClose(*it->second);
+    } catch (...) {
+    }
 }
 
 void EventLoop::closeConnection() {
