@@ -190,13 +190,13 @@ void  Server::setLocation(Location &location)
 void  Server::setDefaultCGITimeout(void)
 {
   if (_cgi_timeout == 0)
-    _cgi_timeout = 5;
+    _cgi_timeout = CGI_TIMEOUT_S;
 }
 
 void  Server::setDefaultIdleTimeout(void)
 {
   if (_idle_timeout == 0)
-    _idle_timeout = 10;
+    _idle_timeout = IDLE_TIMEOUT_S;
 }
 
 void  Server::setDefaultSize(void)
