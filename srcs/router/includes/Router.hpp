@@ -3,6 +3,7 @@
 
 #include "Request.hpp"
 #include "Server.hpp"
+#include <map>
 #include <string>
 
 // Defines the decision outcome returned by the Router
@@ -47,6 +48,8 @@ public:
 private:
   static std::string splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
                                std::string &cleanUri);
+  static std::string findCgiExtension(const std::string &uri,
+                               const std::map<std::string, std::string> &cgis);
 };
 
 #endif

@@ -92,7 +92,32 @@ std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &
     pos += 1;
   }
   cleanUri = uri;
-  
+
+  return "";
+}
+
+// Finds which registered CGI extension appears in the URI
+// Change applied after mutilple cgi extensions available in
+// the webserv config file
+std::string Router::findCgiExtension(const std::string &uri,
+                                     const std::map<std::string, std::string> &cgis) {
+  for (std::map<std::string, std::string>::const_iterator it = cgis.begin();
+       it != cgis.end(); ++it) {
+    const std::string &ext = it->first;
+    size_t pos = 0;
+    while (true) {
+      pos = uri.find(ext, pos);
+      if (pos == std::string::npos) {
+        break;
+      }
+      size_t nextCharPos = pos + ext.length();
+      if ((nextCharPos == uri.length() || uri[nextCharPos] == '/')
+          && uri.rfind("/", pos) != std::string::npos) {
+        return ext;
+      }
+      pos += 1;
+    }
+  }
   return "";
 }
 
@@ -185,9 +210,14 @@ HandlerResult Router::route(const Request &request,
   std::string requestUri = request.getPath();
   std::string cleanUri = requestUri;
   std::string cgiPathInfo = "";
+  std::map<std::string, std::string> cgis = loc->getCgis();
+  std::string cgiExt;
 
-  if (loc->isCgi() && !loc->getCgiExt().empty()) {
-    cgiPathInfo = splitCgiPathInfo(requestUri, loc->getCgiExt(), cleanUri);
+  if (loc->isCgi()) {
+    cgiExt = findCgiExtension(requestUri, cgis);
+    if (!cgiExt.empty()) {
+      cgiPathInfo = splitCgiPathInfo(requestUri, cgiExt, cleanUri);
+    }
   }
 
   std::string fs_path = resolvePath(cleanUri, *loc, config);
@@ -203,13 +233,13 @@ HandlerResult Router::route(const Request &request,
   bool exists = (stat(fs_path.c_str(), &st) == 0);
   bool is_dir = exists && S_ISDIR(st.st_mode);
 
-  if (loc->isCgi()) {
+  if (loc->isCgi() && !cgiExt.empty()) {
 
-	size_t extPos = fs_path.rfind(loc->getCgiExt());
-	if (extPos != std::string::npos && extPos == fs_path.length() - loc->getCgiExt().length() && !is_dir) {
+	size_t extPos = fs_path.rfind(cgiExt);
+	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length() && !is_dir) {
 		result.type = HandlerResult::CGI_EXECUTE;
 		result.filesystem_path = fs_path;
-		result.cgi_interpreter = loc->getCgiPath();
+		result.cgi_interpreter = cgis[cgiExt];
 		result.script_uri = cleanUri;
 		result.path_info = cgiPathInfo;
 

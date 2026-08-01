@@ -35,7 +35,8 @@ server {
     location /cgi-bin {
         root /var/www/cgi;
         methods GET POST;
-        cgi_extension .py /usr/bin/python3;
+        cgi_extensions .py;
+        cgi_paths /usr/bin/python3;
     }
 
     location /old-page {
@@ -60,7 +61,8 @@ There can be **multiple `server` blocks**, each listening on a different `host:p
 | `autoindex` | location | `on` / `off` — directory listing |
 | `redirect` | location | Code + destination URL |
 | `upload_dir` | location | Directory where uploaded files are saved |
-| `cgi_extension` | location | Extension + path to interpreter |
+| `cgi_extensions` | location | One or more extensions (matched by position with `cgi_paths`) |
+| `cgi_paths` | location | One or more interpreter paths (matched by position with `cgi_extensions`) |
 
 > These are the minimum directives covered by the subject. If you find you need any more, mention it before implementing it.
 
