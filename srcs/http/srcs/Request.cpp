@@ -542,3 +542,7 @@ std::string Request::getCookie(const std::string& key) const {
 
 	return "";
 }
+
+void Request::setHeader(const std::string& key, const std::string& value) {
+	_headers[key] = value;
+}
