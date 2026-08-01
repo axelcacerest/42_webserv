@@ -220,7 +220,6 @@ HandlerResult Router::route(const Request &request,
 
 		return result;
 	}
-  }
 
   std::string fs_path = resolvePath(cleanUri, *loc, config);
   if (fs_path.empty()) {
