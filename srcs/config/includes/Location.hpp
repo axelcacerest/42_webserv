@@ -2,6 +2,7 @@
 #define LOCATION_HPP
 
 #include <vector>
+#include <map>
 #include <string>
 
 class   Location
@@ -16,8 +17,7 @@ class   Location
                 std::string     _upload_dir;
                 int             _ret_code;
                 std::string     _ret_target;
-                std::string     _cgi_ext;
-                std::string     _cgi_path;
+                std::map<std::string, std::string>      _cgi;
                 long            _cgi_timeout;
                 std::vector<std::string>        _methods;
         public:
@@ -27,9 +27,8 @@ class   Location
                 ~Location();
                 void    setCGITimeout(std::string value);
                 long    getCGITimeout(void) const;
-                void    setCgi(std::string path, std::string extension);
-                std::string     getCgiExt(void) const;
-                std::string     getCgiPath(void) const;
+                void    setCgis(std::vector<std::string> exts, std::vector<std::string> paths);
+                std::map<std::string, std::string>      getCgis(void) const;
                 void    setReturn(std::string value, int ret_code);
                 int     getReturnCode(void) const;
                 std::string     getReturnTarget(void) const;
@@ -49,6 +48,7 @@ class   Location
                 std::string     getLocPath(void) const;
                 void    setDefaultCGITimeout(void);
                 void    printMethods(void) const;
+                void    printCgi(void) const;
                 void    print(void);
                 bool    isMethodAllowed(const std::string& method) const;
                 bool    isRedirect() const;
