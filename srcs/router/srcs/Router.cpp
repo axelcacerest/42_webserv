@@ -317,7 +317,7 @@ HandlerResult Router::route(const Request &request,
     }
     //    d. Else return 403
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = STATUS_FORBIDDEN;
+    result.error_code = STATUS_NOT_FOUND;
 
 	return result;
   }
