@@ -183,6 +183,8 @@ void  Tokenizer::parseListen(Server &server)
 
 void  Tokenizer::setServerDefaults(Server &server)
 {
+	if (server.getListen() == 0)
+		throw ConfigException("Missing listen directive in server block");
   server.setDefaultSize();
   server.setDefaultCGITimeout();
   server.setDefaultIdleTimeout();
@@ -234,8 +236,12 @@ void  Tokenizer::parseReturn(Location &location)
   if (location.getReturnCode() != 0 || location.getReturnTarget() != "")
     throw ConfigException("Duplicated return directive");
   number = current().getValue();
-  if (!Utils::isNumber(number) || !Utils::safeStrToInt(number, ret_code) || ret_code < 300 || ret_code > 400)
-    throw ConfigException("Invalid return code");
+    if (!Utils::isNumber(number) || !Utils::safeStrToInt(number, ret_code) ||
+      (ret_code != 301 && ret_code != 302 && ret_code != 303 &&
+       ret_code != 307 && ret_code != 308)) {
+ 	  	 throw ConfigException("Invalid return code (allowed: 301, 302, 303, 307, 308)");
+	}
+
   _curr++;
   location.setReturn(current().getValue(), ret_code);
   _curr++;
