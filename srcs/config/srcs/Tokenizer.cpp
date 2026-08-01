@@ -426,5 +426,5 @@ void Tokenizer::parseSession(Location& location) {
 
 	location.setSessionEnabled(current().getValue());
 	_curr++;
-	expect(';');
+	expect(";");
 }
