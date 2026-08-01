@@ -131,6 +131,13 @@ bool Request::processHeaderLine(const std::string &line) {
 	return false;
   }
 
+  if (colonPos == 0) {
+	_statusCode = 400;
+	_state = STATE_ERROR;
+
+	return false;
+  }
+
   std::string key = line.substr(0, colonPos);
   if (!key.empty() &&
       (key[key.length() - 1] == ' ' || key[key.length() - 1] == '\t')) {
