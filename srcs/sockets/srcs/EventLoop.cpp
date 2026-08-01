@@ -75,8 +75,8 @@ void EventLoop::init() {
 
 void EventLoop::waitConnections() {
     _nfds = ::epoll_wait(_epoll_fd, _events, MAX_EVENTS, EPOLL_TIMEOUT_MS);
-    if (_nfds == -1) {
-        std::cout << "epoll wait error." << std::endl;
+    if (_nfds == -1 && g_running == true) {
+        std::cerr << "epoll wait error." << std::endl;
     }
 }
 
