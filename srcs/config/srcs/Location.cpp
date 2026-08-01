@@ -191,7 +191,7 @@ std::string Location::getLocPath(void) const
 void  Location::setDefaultCGITimeout(void)
 {
   if (_cgi_timeout == 0)
-    _cgi_timeout = 5;
+    _cgi_timeout = CGI_TIMEOUT_S;
 }
 
 void  Location::printMethods(void) const
