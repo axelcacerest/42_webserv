@@ -184,9 +184,8 @@ HandlerResult Router::route(const Request &request,
     }
   }
 
+	// Step 6: Handle POST upload specifically
   if (request.getMethod() == "POST" && loc->hasUpload() && cgiExt.empty()) {
-	  // Step 6: Handle POST upload specifically
-	  if (request.getMethod() == "POST" && loc->hasUpload()) {
 	    std::string locPath = loc->getLocPath();
 	    std::string reminder = request.getPath();
 
@@ -221,6 +220,7 @@ HandlerResult Router::route(const Request &request,
 
 		return result;
 	}
+  }
 
   std::string fs_path = resolvePath(cleanUri, *loc, config);
   if (fs_path.empty()) {

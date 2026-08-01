@@ -13,7 +13,6 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[STATUS_FOUND] = "Found";
     codes[STATUS_NOT_MODIFIED] = "Not Modified";
     codes[STATUS_MULTIPLE_CHOICES] = "Multiple Choices";
-    codes[STATUS_FOUND] = "Found";
     codes[STATUS_SEE_OTHER] = "See Other";
     codes[STATUS_NOT_MODIFIED] = "Not Modified";
     codes[STATUS_USE_PROXY] = "Use Proxy";
