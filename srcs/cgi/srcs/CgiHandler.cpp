@@ -27,6 +27,15 @@ void CgiHandler::reset() {
     _timeout = CGI_TIMEOUT_S;
 }
 
+static void cgi_child_fail(const char *msg) {
+    size_t len = 0;
+    while (msg[len])
+        ++len;
+    ssize_t ret = ::write(STDERR_FILENO, msg, len);
+    (void)ret;
+    ::_exit(1);
+}
+
 static void cgi_execve(std::string const &pathname,
                        std::vector<std::string> const &argv,
                        std::map<std::string, std::string> const &env) {
@@ -50,8 +59,7 @@ static void cgi_execve(std::string const &pathname,
     }
     c_argv.push_back(NULL);
 
-    if (::execve(pathname.c_str(), &c_argv[0], &c_env[0]) == -1)
-        std::cerr << "execve err" << std::endl;
+    ::execve(pathname.c_str(), &c_argv[0], &c_env[0]);
 }
 
 static void close_pipe(int *pipe) {
@@ -59,6 +67,20 @@ static void close_pipe(int *pipe) {
         ::close(pipe[0]);
     if (pipe[1] != -1)
         ::close(pipe[1]);
+}
+
+static bool split_cgi_headers(const std::string &output, std::string &headers, std::string &body) {
+    size_t pos = output.find("\r\n\r\n");
+    size_t sepLen = 4;
+    if (pos == std::string::npos) {
+        pos = output.find("\n\n");
+        sepLen = 2;
+    }
+    if (pos == std::string::npos)
+        return false;
+    headers = output.substr(0, pos);
+    body = output.substr(pos + sepLen);
+    return true;
 }
 
 bool CgiHandler::start(const std::string &scriptPath,
@@ -126,12 +148,12 @@ bool CgiHandler::start(const std::string &scriptPath,
                 rawScriptPath = scriptPath.substr(0, lastSlashPath);
             }
             if (chdir(rawScriptPath.c_str()) == -1) {
-                throw std::runtime_error("chdir err");
+                cgi_child_fail("webserv: CGI chdir failed\n");
             }
         }
 
         cgi_execve(interp, av, env);
-        throw std::runtime_error("execve err");
+        cgi_child_fail("webserv: CGI exec failed\n");
     } else {
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
@@ -146,7 +168,7 @@ bool CgiHandler::start(const std::string &scriptPath,
             closeStdin();
             closeStdout();
             ::kill(_pid, SIGKILL);
-            ::waitpid(_pid, NULL, 0);
+            ::waitpid(_pid, NULL, WNOHANG);
             _pid = -1;
             return false;
         }
@@ -164,7 +186,7 @@ void CgiHandler::onWritable(const std::string &body) {
         int w = ::write(_in_write, &body[_body_offset], to_write);
         if (w > 0) {
             _body_offset += w;
-        } else if (w == -1) {
+        } else if (w == 0 || w == -1) {
             closeStdin();
         }
     }
@@ -223,21 +245,10 @@ HttpResponse CgiHandler::buildResponse() const {
         return response;
     }
 
-    size_t headerEnd = _output.find("\r\n\r\n");
-    size_t sepLen = 4;
-
-    if (headerEnd == std::string::npos) {
-        headerEnd = _output.find("\n\n");
-        sepLen = 2;
-    }
-
     std::string headerPart = "";
     std::string bodyPart = "";
 
-    if (headerEnd != std::string::npos) {
-        headerPart = _output.substr(0, headerEnd);
-        bodyPart = _output.substr(headerEnd + sepLen);
-    } else {
+    if (!split_cgi_headers(_output, headerPart, bodyPart)) {
         response.setStatus(STATUS_BAD_GATEWAY);
 		response.setHeader("Connection", "close");
         return response;
@@ -407,17 +418,25 @@ int CgiHandler::getOutReadFd() const {
 
 bool CgiHandler::isValidResponse() const
 {
-    if (_output.empty())
-    {
+    std::string headerPart = "";
+    std::string bodyPart = "";
+
+    if (_output.empty() || !split_cgi_headers(_output, headerPart, bodyPart))
         return false;
-    }
-    if (_output.find("\r\n\r\n") != std::string::npos)
-    {
-        return true;
-    }
-    if (_output.find("\n\n") != std::string::npos)
-    {
-        return true;
+    size_t start = 0;
+    while (start <= headerPart.length()) {
+        size_t end = headerPart.find('\n', start);
+        if (end == std::string::npos)
+            end = headerPart.length();
+        std::string line = headerPart.substr(start, end - start);
+        if (!line.empty() && line[line.length() - 1] == '\r')
+            line.erase(line.length() - 1);
+        size_t colon = line.find(':');
+        if (colon != std::string::npos && colon > 0 &&
+            line.find_first_of(" \t") > colon) {
+            return true;
+        }
+        start = end + 1;
     }
     return false;
 }
