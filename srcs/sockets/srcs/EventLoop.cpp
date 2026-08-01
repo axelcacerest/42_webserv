@@ -212,7 +212,7 @@ void EventLoop::handleNewConnection(int server_fd) {
     ev.events = EPOLLIN;
     ev.data.fd = client_fd;
     if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, client_fd, &ev) == -1) {
-        std::cout << "epoll_ctl client error: " << ::strerror(errno)
+        std::cerr << "epoll_ctl client error: " << ::strerror(errno)
                   << std::endl;
         delete new_connection;
         return;
