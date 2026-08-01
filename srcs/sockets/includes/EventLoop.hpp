@@ -25,6 +25,7 @@ private:
   void waitConnections();
   void handleNewConnection(int server_fd);
   void connectionToClose(Connection &conn);
+  void dropConnection(int fd);
   void closeConnection();
   void checkTimeOuts();
 

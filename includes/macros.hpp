@@ -53,6 +53,10 @@
 #define SERVER_SOFTWARE_VERSION "webserv/1.0"
 #endif
 
+#ifndef MAX_CGI_OUTPUT
+#define MAX_CGI_OUTPUT 10485760 /* 10 MB */
+#endif
+
 #ifndef CGI_VERSION
 #define CGI_VERSION "CGI/1.1"
 #endif
