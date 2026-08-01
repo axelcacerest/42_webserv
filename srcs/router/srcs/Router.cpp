@@ -169,44 +169,8 @@ HandlerResult Router::route(const Request &request,
 	return result;
   }
 
-  // Step 5: Handle POST upload specifically
-  if (request.getMethod() == "POST" && loc->hasUpload()) {
-    std::string locPath = loc->getLocPath();
-    std::string reminder = request.getPath();
 
-    if (reminder.find(locPath) == 0) {
-      reminder = reminder.substr(locPath.length());
-    }
-
-    while (!reminder.empty() && reminder[0] == '/') {
-      reminder.erase(0, 1);
-    }
-
-    // if the client sends POST to "/upload/", without an specific name
-    if (reminder.empty()) {
-		std::ostringstream oss;
-		static int upload_counter = 0;
-		oss << "upload_" << time(NULL) << "_" << ++upload_counter;
-		reminder = oss.str();
-    }
-
-    std::string uploadDir = loc->getUpload();
-    if (!uploadDir.empty() && uploadDir[uploadDir.length() - 1] != '/') {
-      uploadDir += "/";
-    }
-
-    result.type = HandlerResult::FILE_UPLOAD;
-    result.filesystem_path = uploadDir + reminder;
-	std::string locPathForUri = loc->getLocPath();
-	if (locPathForUri[locPathForUri.length() - 1] != '/') {
-		locPathForUri += "/";
-	}
-	result.created_uri = locPathForUri + reminder;
-
-	return result;
-  }
-
-  // Step 6: Resolve filesystem path (added check if there are a cgi resquest with PATH_INFO)
+  // Step 5: Resolve filesystem path (added check if there are a cgi resquest with PATH_INFO)
   std::string requestUri = request.getPath();
   std::string cleanUri = requestUri;
   std::string cgiPathInfo = "";
@@ -219,6 +183,44 @@ HandlerResult Router::route(const Request &request,
       cgiPathInfo = splitCgiPathInfo(requestUri, cgiExt, cleanUri);
     }
   }
+
+  if (request.getMethod() == "POST" && loc->hasUpload() && cgiExt.empty()) {
+	  // Step 6: Handle POST upload specifically
+	  if (request.getMethod() == "POST" && loc->hasUpload()) {
+	    std::string locPath = loc->getLocPath();
+	    std::string reminder = request.getPath();
+
+	    if (reminder.find(locPath) == 0) {
+	      reminder = reminder.substr(locPath.length());
+	    }
+
+	    while (!reminder.empty() && reminder[0] == '/') {
+	      reminder.erase(0, 1);
+	    }
+
+	    // if the client sends POST to "/upload/", without an specific name
+	    if (reminder.empty()) {
+			std::ostringstream oss;
+			static int upload_counter = 0;
+			oss << "upload_" << time(NULL) << "_" << ++upload_counter;
+			reminder = oss.str();
+	    }
+
+	    std::string uploadDir = loc->getUpload();
+	    if (!uploadDir.empty() && uploadDir[uploadDir.length() - 1] != '/') {
+	      uploadDir += "/";
+	    }
+
+	    result.type = HandlerResult::FILE_UPLOAD;
+	    result.filesystem_path = uploadDir + reminder;
+		std::string locPathForUri = loc->getLocPath();
+		if (locPathForUri[locPathForUri.length() - 1] != '/') {
+			locPathForUri += "/";
+		}
+		result.created_uri = locPathForUri + reminder;
+
+		return result;
+	}
 
   std::string fs_path = resolvePath(cleanUri, *loc, config);
   if (fs_path.empty()) {
