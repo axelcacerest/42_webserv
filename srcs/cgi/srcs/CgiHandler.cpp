@@ -19,7 +19,7 @@ void CgiHandler::reset() {
     _pid = -1;
     _in_write = -1;
     _out_read = -1;
-    _output.clear();
+    std::string().swap(_output);
     _body_offset = 0;
     _eof = false;
     _error = false;
@@ -178,6 +178,10 @@ void CgiHandler::onReadable() {
 
     int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
     if (r > 0) {
+        if (_output.size() + static_cast<size_t>(r) > MAX_CGI_OUTPUT) {
+            _error = true;
+            return;
+        }
         _output.append(buff, r);
     } else if (r == 0) {
         _eof = true;
