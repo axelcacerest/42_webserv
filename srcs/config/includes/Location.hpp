@@ -14,6 +14,7 @@ class   Location
                 std::string     _index;
                 bool            _autoindex;
                 bool            _has_autoindex;
+				bool			_session_enabled;
                 std::string     _upload_dir;
                 int             _ret_code;
                 std::string     _ret_target;
@@ -46,6 +47,8 @@ class   Location
                 std::string     getLocRootDir(void) const;
                 void    setLocPath(std::string value);
                 std::string     getLocPath(void) const;
+				void	setSessionEnabled(std::string value);
+				bool	getSessionEnabled(void) const;
                 void    setDefaultCGITimeout(void);
                 void    printMethods(void) const;
                 void    printCgi(void) const;
