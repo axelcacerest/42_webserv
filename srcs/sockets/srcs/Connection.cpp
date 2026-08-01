@@ -22,9 +22,10 @@ bool Connection::handleRequest(void) {
     return (true);
   }
 
+  bool was_complete = isRequestCompleted();
   _req.feed(std::string(buffer, bytes_read), _config);
 
-  if (isRequestCompleted() && _cgi_active == false) {
+  if (!was_complete && isRequestCompleted() && _cgi_active == false) {
 	processReadyRequest();
   }
 
@@ -205,8 +206,9 @@ bool Connection::handleWrite(int fd) {
         return false;
       }
       reset();
+      bool was_complete = isRequestCompleted();
 	  _req.feed("", _config);
-	  if (isRequestCompleted() && _cgi_active == false) {
+	  if (!was_complete && isRequestCompleted() && _cgi_active == false) {
 		processReadyRequest();
 	  }
       return true;

@@ -18,11 +18,11 @@
 #endif
 
 #ifndef EPOLL_TIMEOUT_MS
-#define EPOLL_TIMEOUT_MS 1000
+#define EPOLL_TIMEOUT_MS 100 /* 0.1 s */
 #endif
 
 #ifndef RECV_CHUNK
-#define RECV_CHUNK 8192
+#define RECV_CHUNK 131072 /* 128 KB */
 #endif
 
 #ifndef CGI_PYTHON_PATH
@@ -30,15 +30,15 @@
 #endif
 
 #ifndef CGI_CHUNK_SIZE
-#define CGI_CHUNK_SIZE 1024
+#define CGI_CHUNK_SIZE 65536 /* 64 KB */
 #endif
 
 #ifndef CGI_TIMEOUT_S
-#define CGI_TIMEOUT_S 5
+#define CGI_TIMEOUT_S 5 /* 5 s */
 #endif
 
 #ifndef IDLE_TIMEOUT_S
-#define IDLE_TIMEOUT_S 300
+#define IDLE_TIMEOUT_S 65 /* 65 s */
 #endif
 
 #ifndef EPOLL_SIZE
@@ -62,11 +62,11 @@
 #endif
 
 #ifndef MAX_HEADER_SIZE
-#define MAX_HEADER_SIZE 8192
+#define MAX_HEADER_SIZE 8192 /* 8 KB */
 #endif
 
 #ifndef DEFAULT_MAX_BODY_SIZE
-#define DEFAULT_MAX_BODY_SIZE 1048576
+#define DEFAULT_MAX_BODY_SIZE 1048576 /* 1024 KB */
 #endif
 
 #ifndef DEFAULT_HOST
@@ -78,7 +78,7 @@
 #endif
 
 #ifndef SESSION_CLEANUP_INTERVAL_S
-#define SESSION_CLEANUP_INTERVAL_S 60
+#define SESSION_CLEANUP_INTERVAL_S 60 /* 60 s */
 #endif
 
 #endif
