@@ -34,7 +34,8 @@ class	Tokenizer
 		void	parseListen(Server &server);
 		void	setServerDefaults(Server &server);
 		void	parseCGITimeout(Location &location);
-		void	parseCgi(Location &location);
+		void	parseCgiExtensions(std::vector<std::string> &exts);
+		void	parseCgiPaths(std::vector<std::string> &paths);
 		void	parseReturn(Location &location);
 		void	parseUpload(Location &location);
 		void	parseAutoindex(Location &location);
@@ -43,7 +44,8 @@ class	Tokenizer
 		void	parseLocIndex(Location &location);
 		void	parseLocRootDir(Location &location);
 		void	parseLocPath(Location &location);
-                void    setLocationDefaults(Location &location);
+		void	setLocationValues(Location &location,
+			 std::vector<std::string> exts, std::vector<std::string> paths);
 		std::vector<Server>	parseServers(void);
 		Location	parseLocations(void);
 };
