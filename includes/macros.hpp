@@ -54,7 +54,7 @@
 #endif
 
 #ifndef MAX_CGI_OUTPUT
-#define MAX_CGI_OUTPUT 10485760 /* 10 MB */
+#define MAX_CGI_OUTPUT 125829120 /* 120 MB */
 #endif
 
 #ifndef CGI_VERSION
