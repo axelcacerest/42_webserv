@@ -14,12 +14,12 @@ class   Location
                 std::string     _index;
                 bool            _autoindex;
                 bool            _has_autoindex;
-				bool			_session_enabled;
                 std::string     _upload_dir;
                 int             _ret_code;
                 std::string     _ret_target;
                 std::map<std::string, std::string>      _cgi;
                 long            _cgi_timeout;
+				bool			_session_enabled;
                 std::vector<std::string>        _methods;
         public:
                 Location();
