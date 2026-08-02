@@ -42,6 +42,16 @@ void Connection::processReadyRequest() {
 
   HandlerResult res = Router::route(_req, *_config);
 
+	if (res.location && res.location->getSessionEnabled()) {
+		std::string sessionId = _req.getCookie("session_id");
+		if (!SessionManager::getInstance().isValidSession(sessionId)) {
+			sessionId = SessionManager::getInstance().createSession();
+			if (!sessionId.empty()) {
+				_new_session_cookie = "session_id=" + sessionId + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600";
+			}
+		}
+	}
+
   if (res.type == HandlerResult::CGI_EXECUTE) {
 	std::string scriptPath = res.filesystem_path;
 	std::string interpreter = res.cgi_interpreter.empty() ?
@@ -100,23 +110,21 @@ void Connection::processReadyRequest() {
 
 bool Connection::handleResponse(void) {
 	if (_write_offset == 0 && _write_buff.empty()) {
+		if (!_new_session_cookie.empty()) {
+			_res.addSetCookie(_new_session_cookie);
+			_new_session_cookie.clear();
+		} else {
 			std::string sessionId = _req.getCookie("session_id");
-		if (!SessionManager::getInstance().isValidSession(sessionId)) {
-			// session is missing or expired, create a new one
-			sessionId = SessionManager::getInstance().createSession();
-		
 			if (!sessionId.empty()) {
-				std::string cookieStr = "session_id=" + sessionId + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600";
-				_res.addSetCookie(cookieStr);
+				SessionManager::getInstance().isValidSession(sessionId);
 			}
 		}
-		
-	_write_buff = _res.serialize();
-  }
+		_write_buff = _res.serialize();
+	}
 
-  size_t remaining = _write_buff.size() - _write_offset;
+	size_t remaining = _write_buff.size() - _write_offset;
 
-  ssize_t bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
+	ssize_t bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
 
   if (bytes_sent == -1) {
     return (false);
@@ -125,8 +133,8 @@ bool Connection::handleResponse(void) {
     return (false);
   }
 
-  _write_offset += bytes_sent;
-  return (true);
+	_write_offset += bytes_sent;
+	return (true);
 }
 
 Connection::Connection(int fd, Server const *config, EventLoop *loop)
@@ -134,6 +142,7 @@ Connection::Connection(int fd, Server const *config, EventLoop *loop)
       _config(config), _last_activity(time(NULL)), _loop(loop), _read_closed(false) {
 	_req.setMaxBodySize(_config->getMaxSize());
 	_registered_fds.push_back(_fd);
+	_new_session_cookie = "";
 }
 
 Connection::~Connection() {
@@ -266,6 +275,7 @@ void Connection::reset() {
   _registered_fds.clear();
   _registered_fds.push_back(_fd);
   _read_closed = false;
+  _new_session_cookie.clear();
 }
 
 void Connection::forceKillCgi() {

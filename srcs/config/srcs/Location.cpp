@@ -2,7 +2,7 @@
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
-		      _ret_target(""), _cgi_timeout(0)
+		      _ret_target(""), _cgi_timeout(0), _session_enabled(true)
 {
 }
 
@@ -27,6 +27,7 @@ Location  &Location::operator=(const Location &copy)
     this->_cgi = copy._cgi;
     this->_cgi_timeout = copy._cgi_timeout;
     this->_methods = copy._methods;
+	this->_session_enabled = copy._session_enabled;
   }
   return (*this);
 }
@@ -192,6 +193,20 @@ void  Location::setDefaultCGITimeout(void)
 {
   if (_cgi_timeout == 0)
     _cgi_timeout = CGI_TIMEOUT_S;
+}
+
+void Location::setSessionEnabled(std::string value) {
+	if (value == "on") {
+		_session_enabled = true;
+	} else if (value == "off") {
+		_session_enabled = false;
+	} else {
+		throw ConfigException("Invalid session directive value");
+	}
+}
+
+bool Location::getSessionEnabled() const {
+	return _session_enabled;
 }
 
 void  Location::printMethods(void) const
