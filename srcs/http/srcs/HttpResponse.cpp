@@ -150,6 +150,10 @@ std::string HttpResponse::emitHead() {
 }
 
 const std::string& HttpResponse::serializeHeaders() {
+	if (!_serialized_headers.empty()) {
+		return _serialized_headers;
+	}
+
 	applyDefaultHeaders();
 	_serialized_headers = emitHead();
 
