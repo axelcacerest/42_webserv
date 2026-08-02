@@ -71,7 +71,7 @@ void Connection::processReadyRequest() {
 		_config->getListen(), SERVER_ADDRESS, res.script_uri, docRoot,
 		_req.getVersion()
 	);
-	long timeout = res.location ? res.location->getCGITimeout() : _config->getCGITimeout();
+	long timeout = (res.location && res.location->hasCGITimeout()) ? res.location->getCGITimeout() : _config->getCGITimeout();
 	if (_cgi.start(scriptPath, interpreter, env, timeout) == false) {
 		buildError(STATUS_INTERNAL_SERVER_ERROR);
 	} else {

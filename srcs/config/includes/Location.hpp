@@ -19,6 +19,7 @@ class   Location
                 std::string     _ret_target;
                 std::map<std::string, std::string>      _cgi;
                 long            _cgi_timeout;
+                bool            _has_cgi_timeout;
 				bool			_session_enabled;
                 std::vector<std::string>        _methods;
         public:
@@ -28,6 +29,7 @@ class   Location
                 ~Location();
                 void    setCGITimeout(std::string value);
                 long    getCGITimeout(void) const;
+                bool    hasCGITimeout(void) const;
                 void    setCgis(std::vector<std::string> exts, std::vector<std::string> paths);
                 std::map<std::string, std::string>      getCgis(void) const;
                 void    setReturn(std::string value, int ret_code);
@@ -49,7 +51,6 @@ class   Location
                 std::string     getLocPath(void) const;
 				void	setSessionEnabled(std::string value);
 				bool	getSessionEnabled(void) const;
-                void    setDefaultCGITimeout(void);
                 void    printMethods(void) const;
                 void    printCgi(void) const;
                 void    print(void);
