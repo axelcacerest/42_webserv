@@ -5,6 +5,7 @@
 #include <cstring>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <fcntl.h>
 
 EventLoop::EventLoop(std::vector<Server*> servers)
     : _servers(servers),
@@ -45,10 +46,20 @@ void EventLoop::init() {
     if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
+    if (::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC) < 0) {
+        ::close(_epoll_fd);
+        throw std::runtime_error(std::string("fcntl(_epoll_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
+    }
 
     _exhaustion_fd = ::open("/dev/null", O_RDONLY);
     if (_exhaustion_fd < 0) {
+        ::close(_epoll_fd);
         throw std::runtime_error("Failed to open /dev/null for emergency exhaustion descriptor reservation");
+    }
+    if (::fcntl(_exhaustion_fd, F_SETFD, FD_CLOEXEC) < 0) {
+        ::close(_exhaustion_fd);
+        ::close(_epoll_fd);
+        throw std::runtime_error(std::string("fcntl(_exhaustion_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
 
     for (size_t i = 0; i < _servers.size(); i++) {
@@ -225,6 +236,9 @@ void EventLoop::handleNewConnection(int server_fd) {
             _exhaustion_fd = -1;
             listener->dropPendingConnection();
             _exhaustion_fd = ::open("/dev/null", O_RDONLY);
+            if (_exhaustion_fd != -1) {
+                ::fcntl(_exhaustion_fd, F_SETFD, FD_CLOEXEC);
+            }
         }
         return;
     }
