@@ -250,14 +250,6 @@ bool Location::isMethodAllowed(const std::string& method) const {
 			return true;
 		}
 	}
-	if (method == "HEAD") {
-		for (std::vector<std::string>::const_iterator it = _methods.begin();
-          it != _methods.end(); ++it) {
-			if (*it == "GET") {
-				return true;
-			}
-		}
-	}
 	return false;
 }
 
