@@ -1,5 +1,7 @@
 #include "EventLoop.hpp"
 #include "Parser.hpp"
+#include "SessionManager.hpp"
+#include "http/includes/SessionManager.hpp"
 #include <fstream>
 #include <vector>
 #include <iostream>
@@ -44,6 +46,7 @@ int main(int argc, char **argv) {
             std::cout << "Listening on http://" << servers[i].getHost() << ":" << servers[i].getListen() << std::endl;
         }
 
+		SessionManager::getInstance();
         EventLoop event_loop(server_ptrs);
         event_loop.run();
     } catch (const std::exception& e) {

@@ -9,6 +9,8 @@ class SessionManager {
 	private:
 		std::map<std::string, time_t> _sessions;
 		time_t _lastCleanup;
+		unsigned int _rng_state;
+		unsigned int getRandomInt();
 		SessionManager();
 		~SessionManager();
 		SessionManager(const SessionManager& src);

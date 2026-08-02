@@ -19,6 +19,7 @@ class   Location
                 std::string     _ret_target;
                 std::map<std::string, std::string>      _cgi;
                 long            _cgi_timeout;
+				bool			_session_enabled;
                 std::vector<std::string>        _methods;
         public:
                 Location();
@@ -46,6 +47,8 @@ class   Location
                 std::string     getLocRootDir(void) const;
                 void    setLocPath(std::string value);
                 std::string     getLocPath(void) const;
+				void	setSessionEnabled(std::string value);
+				bool	getSessionEnabled(void) const;
                 void    setDefaultCGITimeout(void);
                 void    printMethods(void) const;
                 void    printCgi(void) const;

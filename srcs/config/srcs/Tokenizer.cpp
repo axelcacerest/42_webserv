@@ -347,6 +347,8 @@ Location  Tokenizer::parseLocations(void)
       parseLocMaxSize(location);
     else if (current().getValue() == "autoindex")
       parseAutoindex(location);
+	else if (current().getValue() == "session")
+		parseSession(location);
     else if (current().getValue() == "upload_dir")
       parseUpload(location);
     else if (current().getValue() == "return")
@@ -417,4 +419,12 @@ std::vector<Server> Tokenizer::parseServers(void)
   }
 
   return (servers);
+}
+
+void Tokenizer::parseSession(Location& location) {
+	_curr++;
+
+	location.setSessionEnabled(current().getValue());
+	_curr++;
+	expect(";");
 }
