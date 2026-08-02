@@ -323,7 +323,6 @@ void  Tokenizer::setLocationValues(Location &location,
   std::vector<std::string> exts, std::vector<std::string> paths)
 {
   location.setCgis(exts, paths);
-  location.setDefaultCGITimeout();
 }
 
 Location  Tokenizer::parseLocations(void)
