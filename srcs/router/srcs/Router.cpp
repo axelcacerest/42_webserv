@@ -23,14 +23,6 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 		root = "./";
 	}
 
-	if (!root.empty() && root[0] != '/') {
-
-		char cwd[4096];	
-		if (getcwd(cwd, sizeof(cwd)) != NULL) {
-			root = std::string(cwd) + "/" + root;
-		}
-	}
-
 	// 2. Strip the matched location prefix from the URI.
 	std::string locPath = loc.getLocPath();
 	std::string remainder = uri;
