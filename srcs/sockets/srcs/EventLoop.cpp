@@ -45,7 +45,6 @@ void EventLoop::init() {
     if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
-    ::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC);
 
     _exhaustion_fd = ::open("/dev/null", O_RDONLY);
     if (_exhaustion_fd < 0) {
@@ -103,9 +102,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
             connectionToClose(*conn);
             return false;
         }
-    }
-
-    if (events & EPOLLOUT) {
+    } else if (events & EPOLLOUT) {
         if (conn->handleWrite(current_fd) == false) {
             connectionToClose(*conn);
             return false;
