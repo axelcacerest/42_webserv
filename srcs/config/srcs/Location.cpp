@@ -2,7 +2,7 @@
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
-		      _ret_target(""), _cgi_timeout(0), _session_enabled(true)
+		      _ret_target(""), _cgi_timeout(0), _has_cgi_timeout(false), _session_enabled(true)
 {
 }
 
@@ -26,6 +26,7 @@ Location  &Location::operator=(const Location &copy)
     this->_ret_target = copy._ret_target;
     this->_cgi = copy._cgi;
     this->_cgi_timeout = copy._cgi_timeout;
+    this->_has_cgi_timeout = copy._has_cgi_timeout;
     this->_methods = copy._methods;
 	this->_session_enabled = copy._session_enabled;
   }
@@ -38,15 +39,21 @@ Location::~Location()
 
 void  Location::setCGITimeout(std::string value)
 {
-  if (_cgi_timeout != 0)
+  if (_has_cgi_timeout)
     throw ConfigException("Duplicated cgi_timeout directive");
   if (!Utils::isNumber(value) || !Utils::safeStrToLong(value, _cgi_timeout) || _cgi_timeout <= 0)
     throw ConfigException("Invalid cgi_timeout value");
+  _has_cgi_timeout = true;
 }
 
 long  Location::getCGITimeout(void) const
 {
   return (_cgi_timeout);
+}
+
+bool  Location::hasCGITimeout(void) const
+{
+  return (_has_cgi_timeout);
 }
 
 void  Location::setCgis(std::vector<std::string> exts, std::vector<std::string> paths)
@@ -187,12 +194,6 @@ void  Location::setLocPath(std::string value)
 std::string Location::getLocPath(void) const
 {
   return (_path);
-}
-
-void  Location::setDefaultCGITimeout(void)
-{
-  if (_cgi_timeout == 0)
-    _cgi_timeout = CGI_TIMEOUT_S;
 }
 
 void Location::setSessionEnabled(std::string value) {
