@@ -37,3 +37,21 @@ namespace HttpUtils {
         return escaped;
     }
 }
+
+
+std::string HttpUtils::urlEncode(const std::string& s) {
+	static const char *hex = "0123456789ABCDEF";
+	std::string out;
+
+	for (size_t i = 0; i < s.length(); ++i) {
+		unsigned char c = static_cast<unsigned char>(s[i]);
+		if (std::isalnum(c) || c == '-' || c == '.' || c == '_' || c == '~' || c == '/') {
+			out += static_cast<char>(c);
+		} else {
+			out += '%';
+			out += hex[c >> 4];
+			out += hex[c & 0x0F];
+		}
+	}
+	return out;
+}
