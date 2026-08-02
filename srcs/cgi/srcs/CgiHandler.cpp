@@ -5,6 +5,7 @@
 #include <sstream>
 #include <unistd.h>
 #include <stdexcept>
+#include <dirent.h>
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
@@ -138,6 +139,28 @@ bool CgiHandler::start(const std::string &scriptPath,
 
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
+
+        DIR *dir = ::opendir("/proc/self/fd");
+        if (dir != NULL) {
+            std::vector<int> fds_to_close;
+            struct dirent *ent;
+            while ((ent = ::readdir(dir)) != NULL) {
+                if (ent->d_name[0] == '.')
+                    continue;
+                int fd = 0;
+                if (Utils::safeStrToInt(ent->d_name, fd) && fd > 2) {
+                    fds_to_close.push_back(fd);
+                }
+            }
+            ::closedir(dir);
+            for (size_t i = 0; i < fds_to_close.size(); ++i) {
+                ::close(fds_to_close[i]);
+            }
+        } else {
+            for (int fd = 3; fd < 4096; ++fd) {
+                ::close(fd);
+            }
+        }
 
         size_t lastSlashPath = scriptPath.find_last_of('/');
         if (lastSlashPath != std::string::npos) {
