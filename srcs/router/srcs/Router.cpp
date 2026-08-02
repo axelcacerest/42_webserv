@@ -237,7 +237,7 @@ HandlerResult Router::route(const Request &request,
   if (loc->isCgi() && !cgiExt.empty()) {
 
 	size_t extPos = fs_path.rfind(cgiExt);
-	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length() && !isDir) {
+	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length() && !is_dir) {
 		if (!exists) {
 			result.type = HandlerResult::ERROR_PAGE;
 			result.error_code = STATUS_NOT_FOUND;
