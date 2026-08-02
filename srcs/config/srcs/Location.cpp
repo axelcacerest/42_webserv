@@ -2,7 +2,7 @@
 
 Location::Location(): _path(""), _root_dir(""), _max_size(0), _index(""),
                       _autoindex(false), _has_autoindex(false), _upload_dir(""), _ret_code(0),
-		      _ret_target(""), _cgi_timeout(0), _session_enabled(false)
+		      _ret_target(""), _cgi_timeout(0), _session_enabled(true)
 {
 }
 
