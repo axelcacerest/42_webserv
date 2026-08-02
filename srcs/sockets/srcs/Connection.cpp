@@ -32,6 +32,45 @@ bool Connection::handleRequest(void) {
   return (true);
 }
 
+std::string Connection::resolveDocRoot(const HandlerResult &res) const {
+  std::string docRoot;
+
+  if (res.location && !res.location->getLocRootDir().empty()) {
+	docRoot = res.location->getLocRootDir();
+  } else {
+	docRoot = _config->getRootDir();
+  }
+  if (docRoot.empty()) {
+	docRoot = "./";
+  }
+  return (docRoot);
+}
+
+void Connection::startCgi(const HandlerResult &res) {
+  if (res.cgi_interpreter.empty()) {
+	buildError(STATUS_INTERNAL_SERVER_ERROR);
+	return ;
+  }
+
+  std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
+	_req.getMethod(), res.path_info, res.filesystem_path, _req.getQueryString(),
+	_req.getHeaders(), _req.getBody().length(), _config->getName(),
+	_config->getListen(), SERVER_ADDRESS, res.script_uri, resolveDocRoot(res),
+	_req.getVersion()
+  );
+  long timeout = (res.location && res.location->hasCGITimeout()) ?
+			res.location->getCGITimeout() : _config->getCGITimeout();
+
+  if (_cgi.start(res.filesystem_path, res.cgi_interpreter, env, timeout) == false) {
+	buildError(STATUS_INTERNAL_SERVER_ERROR);
+	return ;
+  }
+  _registered_fds.push_back(getCgiReadFd());
+  _registered_fds.push_back(getCgiWriteFd());
+  _cgi_active = true;
+  _new_cgi_fds = true;
+}
+
 void Connection::processReadyRequest() {
 
   if (_req.getState() == STATE_ERROR) {
@@ -53,33 +92,7 @@ void Connection::processReadyRequest() {
 	}
 
   if (res.type == HandlerResult::CGI_EXECUTE) {
-	std::string scriptPath = res.filesystem_path;
-	std::string interpreter = res.cgi_interpreter.empty() ?
-				CGI_PYTHON_PATH : res.cgi_interpreter;
-	std::string docRoot = "";
-	if (res.location && !res.location->getLocRootDir().empty()) {
-		docRoot = res.location->getLocRootDir();
-	} else {
-		docRoot = _config->getRootDir();
-	}
-	if (docRoot.empty()) {
-		docRoot = "./";
-	}
-	std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
-		_req.getMethod(), res.path_info, scriptPath, _req.getQueryString(),
-		_req.getHeaders(), _req.getBody().length(), _config->getName(),
-		_config->getListen(), SERVER_ADDRESS, res.script_uri, docRoot,
-		_req.getVersion()
-	);
-	long timeout = (res.location && res.location->hasCGITimeout()) ? res.location->getCGITimeout() : _config->getCGITimeout();
-	if (_cgi.start(scriptPath, interpreter, env, timeout) == false) {
-		buildError(STATUS_INTERNAL_SERVER_ERROR);
-	} else {
-		_registered_fds.push_back(getCgiReadFd());
-		_registered_fds.push_back(getCgiWriteFd());
-		_cgi_active = true;
-		_new_cgi_fds = true;
-	}
+	startCgi(res);
   } else if (res.type == HandlerResult::STATIC_FILE) {
 	_res = ResponseFactory::buildFileResponse(res.filesystem_path);
   } else if (res.type == HandlerResult::DIRECTORY_LISTING) {
