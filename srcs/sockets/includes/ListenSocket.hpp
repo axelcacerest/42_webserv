@@ -12,6 +12,7 @@ class ListenSocket {
 
     int getServerSocket() const;
     int createClientSocket() const;
+    void dropPendingConnection() const;
 
     bool setup(void);
 

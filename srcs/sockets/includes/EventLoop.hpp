@@ -41,6 +41,7 @@ private:
   struct epoll_event _events[MAX_EVENTS];
   int _nfds;
   int _epoll_fd;
+  int _exhaustion_fd;
   
   std::map<int, Connection *> _connections;
   std::set<int> _to_close;

@@ -126,13 +126,12 @@ bool Connection::handleResponse(void) {
 
 	ssize_t bytes_sent = ::send(_fd, _write_buff.c_str() + _write_offset, remaining, 0);
 
-	if (bytes_sent == -1) {
-		std::cerr << "send error" << std::endl;
-		return (false);
-	}
-	if (bytes_sent == 0) {
-		return (false);
-	}
+  if (bytes_sent == -1) {
+    return (false);
+  }
+  if (bytes_sent == 0) {
+    return (false);
+  }
 
 	_write_offset += bytes_sent;
 	return (true);

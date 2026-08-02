@@ -124,3 +124,11 @@ int ListenSocket::createClientSocket() const {
     }
     return (client_socket);
 }
+
+void ListenSocket::dropPendingConnection() const {
+    int client_socket = ::accept(_listen_fd, NULL, NULL);
+
+    if (client_socket != -1) {
+        ::close(client_socket);
+    }
+}
