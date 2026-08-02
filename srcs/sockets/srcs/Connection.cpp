@@ -209,7 +209,7 @@ bool Connection::handleWrite(int fd) {
       return false;
     }
     if (_write_offset >= _write_buff.size()) {
-      if (_read_closed || _req.getHeader("Connection") == "close" ||
+      if (_req.getHeader("Connection") == "close" ||
           _res.getHeader("Connection") == "close") {
         return false;
       }
@@ -219,6 +219,9 @@ bool Connection::handleWrite(int fd) {
 	  if (!was_complete && isRequestCompleted() && _cgi_active == false) {
 		processReadyRequest();
 	  }
+      if (_read_closed && !isRequestCompleted() && !_cgi_active) {
+        return false;
+      }
       return true;
     }
     return true;
@@ -278,7 +281,6 @@ void Connection::reset() {
   _req.setMaxBodySize(_config->getMaxSize());
   _registered_fds.clear();
   _registered_fds.push_back(_fd);
-  _read_closed = false;
   _new_session_cookie.clear();
 }
 
