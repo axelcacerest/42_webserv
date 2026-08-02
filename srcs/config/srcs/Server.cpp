@@ -138,11 +138,11 @@ std::string Server::getRootDir(void) const
 
 void  Server::setListen(std::string value)
 {
-  std::string listen;
-  int dots = 0;
+	std::string listen;
+	size_t dots = 0;
 
   dots = value.rfind(':');
-  if ((unsigned long)dots != std::string::npos)
+  if (dots != std::string::npos)
   {
     if (_host != DEFAULT_HOST)
       throw ConfigException("Duplicated host directive");
