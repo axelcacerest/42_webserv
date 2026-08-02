@@ -305,7 +305,12 @@ HandlerResult Router::route(const Request &request,
         		result.filesystem_path = indexPath;
 
 				return result;
-   	    	}
+   	    	} else {
+				result.type = HandlerResult::ERROR_PAGE;
+				result.error_code = STATUS_FORBIDDEN;
+
+				return result;
+			}
   		}
  	}
     //    c. Check autoindex (if on, return DIRECTORY_LISTING)
@@ -315,9 +320,9 @@ HandlerResult Router::route(const Request &request,
 
 	  return result;
     }
-    //    d. Else return 403
+    //    d. Else return 404
     result.type = HandlerResult::ERROR_PAGE;
-    result.error_code = STATUS_FORBIDDEN;
+    result.error_code = STATUS_NOT_FOUND;
 
 	return result;
   }
