@@ -126,7 +126,7 @@ HandlerResult Router::route(const Request &request,
   HandlerResult result;
 
   const std::string& method = request.getMethod();
-  if (method != "GET" && method != "POST" && method != "DELETE") {
+  if (method != "GET" && method != "POST" && method != "DELETE" && method != "HEAD") {
 	result.type = HandlerResult::ERROR_PAGE;
 	result.error_code = STATUS_NOT_IMPLEMENTED;
 	return result;
