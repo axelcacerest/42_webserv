@@ -60,6 +60,7 @@ private:
   time_t _last_activity;
   EventLoop *_loop;
   bool _read_closed;
+  std::string _new_session_cookie;
 };
 
 #endif

@@ -39,7 +39,7 @@ SessionManager& SessionManager::operator=(const SessionManager& rhs) {
 
 unsigned int SessionManager::getRandomInt() {
 	_rng_state ^= _rng_state << 13;
-	_rng_state ^= _rng_state << 17;
+	_rng_state ^= _rng_state >> 17;
 	_rng_state ^= _rng_state << 5;
 
 	return _rng_state;
