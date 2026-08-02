@@ -121,7 +121,7 @@ bool  Location::getAutoindex(void) const
 
 void  Location::setMethod(std::string str)
 {
-  if (str != "GET" && str != "POST" && str != "DELETE")
+  if (str != "GET" && str != "POST" && str != "DELETE" && str != "HEAD")
     throw ConfigException("Invalid method");
   for (std::vector<std::string>::iterator it = _methods.begin(); it != _methods.end(); ++it)
   {
