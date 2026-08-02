@@ -20,7 +20,5 @@
 #include "utils.hpp"
 
 std::string fileReading(std::ifstream &open_file);
-void	checkFile(const std::string &file, std::ifstream &open_file);
-void	runServer(int ac, char *av[]);
 
 #endif
