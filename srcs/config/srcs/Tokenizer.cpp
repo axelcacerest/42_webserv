@@ -1,4 +1,19 @@
 #include "../includes/webserv.hpp"
+#include "Tokenizer.hpp"
+#include <cstdlib>
+#include <limits.h>
+
+static std::string resolveRootAtParse(const std::string& path) {
+	if (path.empty() || path[0] == '/')
+		return path;
+
+	char buffer[PATH_MAX];
+	if (realpath(path.c_str(), buffer) != NULL) {
+		return std::string(buffer);
+	}
+
+	return path;
+}
 
 Tokenizer::Tokenizer(): _saved_file(""), _curr(0)
 {
@@ -168,7 +183,7 @@ void  Tokenizer::parseIndex(Server &server)
 void  Tokenizer::parseRootDir(Server &server)
 {
   _curr++;
-  server.setRootDir(current().getValue());
+  server.setRootDir(resolveRootAtParse(current().getValue()));
   _curr++;
   expect(";");
 }
@@ -300,7 +315,7 @@ void  Tokenizer::parseLocIndex(Location &location)
 void  Tokenizer::parseLocRootDir(Location &location)
 {
   _curr++;
-  location.setLocRootDir(current().getValue());
+  location.setLocRootDir(resolveRootAtParse(current().getValue()));
   _curr++;
   expect(";");
 }

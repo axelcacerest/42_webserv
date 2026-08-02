@@ -25,6 +25,7 @@ std::map<int, std::string> StatusCodes::initCodes() {
     codes[STATUS_NOT_FOUND] = "Not Found";
     codes[STATUS_METHOD_NOT_ALLOWED] = "Method Not Allowed";
     codes[STATUS_REQUEST_TIMEOUT] = "Request Timeout";
+	codes[STATUS_LENGTH_REQUIRED] = "Length Required";
     codes[STATUS_PAYLOAD_TOO_LARGE] = "Payload Too Large";
     codes[STATUS_URI_TOO_LONG] = "URI Too Long";
     codes[STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE] = "Request Header Fields Too Large";
