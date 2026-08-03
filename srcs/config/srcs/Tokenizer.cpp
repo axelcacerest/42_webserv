@@ -1,5 +1,6 @@
 #include "../includes/webserv.hpp"
 #include "Tokenizer.hpp"
+#include "HttpUtils.hpp"
 #include <cstdlib>
 #include <limits.h>
 
@@ -177,10 +178,10 @@ void  Tokenizer::parseName(Server &server)
 			throw ConfigException("Unexpected token found");
 		}
 
-		std::name = current().getValue();
-		HttpUtils::tolowerStr(name);
+		std::string name = current().getValue();
+		HttpUtils::toLowerStr(name);
 		server.addName(name);
-		_curr++
+		_curr++;
 	}
   	expect(";");
 }
