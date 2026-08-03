@@ -1,7 +1,8 @@
 #include "../includes/webserv.hpp"
+#include <cstddef>
 
 Server::Server(): _listen(0), _host(DEFAULT_HOST), _root_dir(""), _max_size(0),
-                  _index(""), _server_name(""), _idle_timeout(0), _cgi_timeout(0)
+                  _index(""), _server_names(), _idle_timeout(0), _cgi_timeout(0)
 {
 }
 
@@ -17,7 +18,7 @@ Server  &Server::operator=(const Server &copy)
     this->_listen = copy._listen;
     this->_host = copy._host;
     this->_index = copy._index;
-    this->_server_name = copy._server_name;
+    this->_server_names = copy._server_names;
     this->_max_size = copy._max_size;
     this->_root_dir = copy._root_dir;
     this->_locations = copy._locations;
@@ -94,18 +95,11 @@ long  Server::getMaxSize(void) const
   return (_max_size);
 }
 
-void  Server::setName(std::string value)
-{
-  if (_server_name != "")
-    throw ConfigException("Duplicated server_name directive");
-  if (value == ";" || value == "{" || value == "}")
-    throw ConfigException("Unexpected token found");
-  _server_name = value;
+const std::vector<std::string>& Server::getNames(void) const {
+  return (_server_names);
 }
-
-std::string Server::getName(void) const
-{
-  return (_server_name);
+void Server::addName(const std::string& name) {
+  _server_names.push_back(name);
 }
 
 void  Server::setIndex(std::string value)
@@ -138,11 +132,11 @@ std::string Server::getRootDir(void) const
 
 void  Server::setListen(std::string value)
 {
-  std::string listen;
-  int dots = 0;
+	std::string listen;
+	size_t dots = 0;
 
   dots = value.rfind(':');
-  if ((unsigned long)dots != std::string::npos)
+  if (dots != std::string::npos)
   {
     if (_host != DEFAULT_HOST)
       throw ConfigException("Duplicated host directive");
@@ -216,7 +210,9 @@ void  Server::printErrors(void)
 
 void  Server::print(void)
 {
-  std::cout << "Server name: " << _server_name << std::endl;
+	for (size_t i = 0; i < _server_names.size(); ++i) {
+		std::cout << "Server name: " << _server_names[i] << std::endl;
+	}
   std::cout << "Host: " << _host << std::endl;
   std::cout << "Listen: " << _listen << std::endl;
   std::cout << "Max size: " << _max_size << std::endl;

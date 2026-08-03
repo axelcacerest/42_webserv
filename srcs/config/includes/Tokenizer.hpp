@@ -3,7 +3,6 @@
 
 #include "Token.hpp"
 #include "Server.hpp"
-
 #include <vector>
 #include <string>
 

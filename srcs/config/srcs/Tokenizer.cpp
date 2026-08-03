@@ -1,4 +1,20 @@
 #include "../includes/webserv.hpp"
+#include "Tokenizer.hpp"
+#include "HttpUtils.hpp"
+#include <cstdlib>
+#include <limits.h>
+
+static std::string resolveRootAtParse(const std::string& path) {
+	if (path.empty() || path[0] == '/')
+		return path;
+
+	char buffer[PATH_MAX];
+	if (realpath(path.c_str(), buffer) != NULL) {
+		return std::string(buffer);
+	}
+
+	return path;
+}
 
 Tokenizer::Tokenizer(): _saved_file(""), _curr(0)
 {
@@ -151,10 +167,23 @@ void  Tokenizer::parseMaxSize(Server &server)
 
 void  Tokenizer::parseName(Server &server)
 {
-  _curr++;
-  server.setName(current().getValue());
-  _curr++;
-  expect(";");
+  	_curr++;
+
+	if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}") {
+		throw ConfigException("Unexpected token found");
+	}
+
+	while (current().getValue() != ";") {
+		if (current().getValue() == "{" || current().getValue() == "}") {
+			throw ConfigException("Unexpected token found");
+		}
+
+		std::string name = current().getValue();
+		HttpUtils::toLowerStr(name);
+		server.addName(name);
+		_curr++;
+	}
+  	expect(";");
 }
 
 void  Tokenizer::parseIndex(Server &server)
@@ -168,7 +197,7 @@ void  Tokenizer::parseIndex(Server &server)
 void  Tokenizer::parseRootDir(Server &server)
 {
   _curr++;
-  server.setRootDir(current().getValue());
+  server.setRootDir(resolveRootAtParse(current().getValue()));
   _curr++;
   expect(";");
 }
@@ -300,7 +329,7 @@ void  Tokenizer::parseLocIndex(Location &location)
 void  Tokenizer::parseLocRootDir(Location &location)
 {
   _curr++;
-  location.setLocRootDir(current().getValue());
+  location.setLocRootDir(resolveRootAtParse(current().getValue()));
   _curr++;
   expect(";");
 }
@@ -405,16 +434,6 @@ std::vector<Server> Tokenizer::parseServers(void)
     expect("}");
     setServerDefaults(server);
     servers.push_back(server);
-  }
-
-  for (size_t i = 0; i < servers.size(); ++i) {
-    for (size_t j = i + 1; j < servers.size(); ++j) {
-      if (servers[i].getListen() == servers[j].getListen() &&
-          (servers[i].getHost() == servers[j].getHost() ||
-           servers[i].getHost() == DEFAULT_HOST || servers[j].getHost() == DEFAULT_HOST)) {
-        throw ConfigException("Duplicate listen host:port detected.");
-      }
-    }
   }
 
   return (servers);

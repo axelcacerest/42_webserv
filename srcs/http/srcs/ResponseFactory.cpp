@@ -5,6 +5,9 @@
 #include <fstream>
 #include <sstream>
 #include <dirent.h>
+#include <vector>
+#include <algorithm>
+#include <sys/stat.h>
 
 HttpResponse ResponseFactory::buildErrorResponse(int code, const std::string& customPagePath) {
     HttpResponse res;
@@ -79,13 +82,31 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
         baseUri += "/";
     }
 
-    std::string filename;
-    while ((entry = readdir(dir))) {
-        filename = entry->d_name;
-		std::string escapedFilename = HttpUtils::escapeHtml(filename);
-		std::string escapedUri = HttpUtils::escapeHtml(baseUri + filename);
-        html << "<a href=\"" << escapedUri << "\">" << escapedFilename << "</a>\n";
-    }
+	std::vector<std::string> entries;
+	while ((entry = readdir(dir))) {
+		std::string filename = entry->d_name;
+		if (filename == ".") {
+			continue ;
+		}
+		struct stat st;
+		if (stat((path + "/" + filename).c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+			filename += "/";
+		}
+		entries.push_back(filename);
+	}
+
+	std::sort(entries.begin(), entries.end());
+	for (size_t i = 0; i < entries.size(); ++i) {
+		std::string filename = entries[i];
+		if (filename == "../") {
+			html << "<a href=\"../\">../</a>\n";
+		} else {
+			std::string escapedFilename = HttpUtils::escapeHtml(filename);
+			std::string escapedUri = HttpUtils::escapeHtml(baseUri + filename);
+			html << "<a href=\"" << escapedUri << "\">" << escapedFilename << "</a>\n";
+		}
+	}
+
     closedir(dir);
 
     res.setStatus(STATUS_OK);
