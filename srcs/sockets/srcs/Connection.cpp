@@ -83,7 +83,7 @@ void Connection::processReadyRequest() {
       std::string host_header = _req.getHeader("Host");
       size_t colonPos = host_header.find(':');
       std::string server_name = (colonPos != std::string::npos) ? host_header.substr(0, colonPos) : host_header;
-      
+	  HttpUtils::tolowerStr(server_name);
       for (size_t i = 0; i < _configs->size(); ++i) {
           if (_configs->at(i)->getName() == server_name) {
               _config = _configs->at(i);

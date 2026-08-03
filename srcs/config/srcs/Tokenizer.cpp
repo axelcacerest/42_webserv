@@ -166,10 +166,23 @@ void  Tokenizer::parseMaxSize(Server &server)
 
 void  Tokenizer::parseName(Server &server)
 {
-  _curr++;
-  server.setName(current().getValue());
-  _curr++;
-  expect(";");
+  	_curr++;
+
+	if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}") {
+		throw ConfigException("Unexpected token found");
+	}
+
+	while (current().getValue() != ";") {
+		if (current().getValue() == "{" || current().getValue() == "}") {
+			throw ConfigException("Unexpected token found");
+		}
+
+		std::name = current().getValue();
+		HttpUtils::tolowerStr(name);
+		server.addName(name);
+		_curr++
+	}
+  	expect(";");
 }
 
 void  Tokenizer::parseIndex(Server &server)
