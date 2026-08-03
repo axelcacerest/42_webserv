@@ -129,7 +129,7 @@ void Connection::processReadyRequest() {
 
   HandlerResult res = Router::route(_req, *_config);
 
-	if (res.location && res.location->getSessionEnabled()) {
+	if (res.type != HandlerResult::ERROR_PAGE && res.location && res.location->getSessionEnabled()) {
 		std::string sessionId = _req.getCookie("session_id");
 		if (!SessionManager::getInstance().isValidSession(sessionId)) {
 			sessionId = SessionManager::getInstance().createSession();

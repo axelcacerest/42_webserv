@@ -226,19 +226,28 @@ HandlerResult Router::route(const Request &request,
 	return result;
   }
 
-  if (loc->isCgi() && !cgiExt.empty()) {
-		result.type = HandlerResult::CGI_EXECUTE;
-		result.filesystem_path = fs_path;
-		result.cgi_interpreter = cgis[cgiExt];
-		result.script_uri = cleanUri;
-		result.path_info = cgiPathInfo;
-
-		return result;
-	}
-
-	struct stat st;
+  	struct stat st;
 	bool exists = (stat(fs_path.c_str(), &st) == 0);
 	bool is_dir = exists && S_ISDIR(st.st_mode);
+
+	if (loc->isCgi() && !cgiExt.empty()) {
+		bool endsWithExt = fs_path.size() >= cgiExt.size() && 
+											fs_path.compare(fs_path.size() - cgiExt.size(),
+											 cgiExt.size(), cgiExt) == 0;
+		if (endsWithExt) {
+			if (is_dir) {
+				result.type = HandlerResult::ERROR_PAGE;
+				result.error_code = STATUS_NOT_FOUND;
+				return result;
+			}
+			result.type = HandlerResult::CGI_EXECUTE;
+			result.filesystem_path = fs_path;
+			result.cgi_interpreter = cgis[cgiExt];
+			result.script_uri = cleanUri;
+			result.path_info = cgiPathInfo;
+			return result;
+		}
+	}
 
 	if (!exists) {
 		result.type = HandlerResult::ERROR_PAGE;
@@ -253,6 +262,7 @@ HandlerResult Router::route(const Request &request,
 
 		return result;
 	}
+
 	  // Step 8: Handle Directories
  	if (is_dir) {
 	//	 new check added to avoid undefined behavior of DELETE over a directory
