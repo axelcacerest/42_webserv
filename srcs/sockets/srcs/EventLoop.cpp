@@ -120,6 +120,7 @@ void EventLoop::setupListeners() {
 			}
         } else {
             delete listener;
+			throw std::runtime_error("Server setup error: failed to bind and listen on " + config->getHost() + ":" + ss.str());
         }
     }
 
