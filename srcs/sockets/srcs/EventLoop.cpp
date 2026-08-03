@@ -1,4 +1,5 @@
 #include "EventLoop.hpp"
+#include <cstddef>
 #include <stdexcept>
 #include <sys/epoll.h>
 #include <sstream>
@@ -6,6 +7,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <vector>
+#include <algorithm>
 
 EventLoop::EventLoop(std::vector<Server*> servers)
     : _servers(servers),
@@ -16,7 +19,7 @@ EventLoop::EventLoop(std::vector<Server*> servers)
 EventLoop::~EventLoop() {
 	std::set<Connection*> deleted_conns;
     std::map<int, Connection *>::iterator it = _connections.begin();
-    
+
     for (; it != _connections.end(); ++it) {
         if (deleted_conns.find(it->second) == deleted_conns.end()) {
             it->second->forceKillCgi();
@@ -27,7 +30,7 @@ EventLoop::~EventLoop() {
     _connections.clear();
 
     while (::waitpid(-1, NULL, 0) > 0);
-    
+
     if (_exhaustion_fd != -1)
         ::close(_exhaustion_fd);
     
@@ -40,8 +43,6 @@ EventLoop::~EventLoop() {
     _listeners.clear();
 }
 
-// Every epoll registration in this class goes through these two helpers, so the
-// event mask asked for is always visible at the call site.
 bool EventLoop::epollAdd(int fd, uint32_t events) {
     struct epoll_event ev;
 
@@ -60,60 +61,92 @@ bool EventLoop::epollMod(int fd, uint32_t events) {
     return (::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) == 0);
 }
 
-// Creates the single epoll instance every socket of the server multiplexes on.
-// On failure the descriptors already opened are left to the destructor.
 void EventLoop::createEpoll() {
     _epoll_fd = ::epoll_create(EPOLL_SIZE);
+
     if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
     if (::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC) < 0) {
+        ::close(_epoll_fd);
         throw std::runtime_error(std::string("fcntl(_epoll_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
 }
 
-// Holds one descriptor in reserve. When accept() fails because the process hit
-// its descriptor limit, this one is released so the pending connection can be
-// accepted and immediately dropped; otherwise the unaccepted client would keep
-// the listening socket readable and spin the loop forever.
 void EventLoop::reserveExhaustionFd() {
     _exhaustion_fd = ::open("/dev/null", O_RDONLY);
     if (_exhaustion_fd < 0) {
+        ::close(_epoll_fd);
         throw std::runtime_error("Failed to open /dev/null for emergency exhaustion descriptor reservation");
     }
     if (::fcntl(_exhaustion_fd, F_SETFD, FD_CLOEXEC) < 0) {
+        ::close(_exhaustion_fd);
+        ::close(_epoll_fd);
         throw std::runtime_error(std::string("fcntl(_exhaustion_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
 }
 
-// Binds one listening socket per server block and watches it for readability;
-// a readable listening socket means a client is waiting to be accepted.
 void EventLoop::setupListeners() {
     for (size_t i = 0; i < _servers.size(); i++) {
         Server* config = _servers[i];
-
+        
         std::stringstream ss;
         ss << config->getListen();
 
+		bool already_listening = false;
+		int existing_fd = -1;
+		for (size_t j = 0; j < _listeners.size(); ++j) {
+			if (_listeners[j]->getHost() == config->getHost() && _listeners[j]->getPort() == ss.str()) {
+				already_listening = true;
+				existing_fd = _listeners[j]->getServerSocket();
+				break ;
+			}
+		}
+
+		if (already_listening) {
+			const std::vector<std::string>& new_names = config->getNames();
+			std::vector<Server*>& old_servers = _server_sockets[existing_fd];
+
+			for (size_t k = 0; k < old_servers.size(); ++k) {
+				const std::vector<std::string>& old_names = old_servers[k]->getNames();
+
+				// Reject if both blocks have no server_name (duplicate default servers)
+				if (new_names.empty() && old_names.empty()) {
+					throw std::runtime_error("Duplicate default server on the same port");
+				}
+
+				// Reject if any server_name in the new block already exists in the old block
+				for (size_t n = 0; n < new_names.size(); ++n) {
+					if (std::find(old_names.begin(), old_names.end(), new_names[n]) != old_names.end()) {
+						throw std::runtime_error("Duplicate server_name on the same port");
+					}
+				}
+			}
+			old_servers.push_back(config);
+			continue ;
+		}
+
+
         ListenSocket* listener = new ListenSocket(config->getHost(), ss.str());
+        
+        if (listener->setup()) {
+            int fd = listener->getServerSocket();
+            _listeners.push_back(listener);
 
-        if (listener->setup() == false) {
+			_server_sockets[fd].push_back(config);
+
+			if (epollAdd(fd, EPOLLIN) == false) {
+				throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
+			}
+        } else {
             delete listener;
-            continue ;
-        }
-
-        int fd = listener->getServerSocket();
-        _listeners.push_back(listener);
-        _server_sockets[fd] = config;
-
-        if (epollAdd(fd, EPOLLIN) == false) {
-            throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
+			throw std::runtime_error("Server setup error: failed to bind and listen on " + config->getHost() + ":" + ss.str());
         }
     }
 
-    if (_listeners.empty() == true) {
-        throw std::runtime_error("No listeners.");
-    }
+	if (_listeners.empty() == true) {
+		throw std::runtime_error("No listeners.");
+	}
 }
 
 void EventLoop::init() {
@@ -137,7 +170,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
             return true;
         }
     }
-    
+
     if ((events & EPOLLIN) || (events & EPOLLHUP) || (events & EPOLLERR)) {
         if (conn->handleRead(current_fd) == false) {
             connectionToClose(*conn);
@@ -150,17 +183,12 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
         }
     }
 
-    // Request still incomplete: keep waiting for the rest of it instead of
-    // asking for writability we have nothing to write to yet.
     if (!conn->isResponseReady() && conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
         epollMod(current_fd, EPOLLIN);
     }
     return true;
 }
 
-// Both ends of the CGI are pipes, so they go through the same epoll as the
-// sockets: we read the script's output and write its body only when told to.
-// Both map back to the owning Connection, which is how dispatchEvent() finds it.
 void EventLoop::registerCgiFds(Connection* conn) {
     int read_fd = conn->getCgiReadFd();
     int write_fd = conn->getCgiWriteFd();
@@ -174,34 +202,19 @@ void EventLoop::registerCgiFds(Connection* conn) {
     conn->clearNewCgiFds();
 }
 
-// The response is ready: start watching the client socket for writability.
-// EPOLLIN stays on unless the peer already closed its side, so a pipelined
-// request can keep arriving while this response is still being sent.
 void EventLoop::registerResponseReady(Connection* conn) {
     uint32_t events = EPOLLOUT;
-
     if (conn->getReadClosed() == false) {
         events |= EPOLLIN;
     }
     epollMod(conn->getFd(), events);
 }
 
-// The heart of the server. Each turn of the loop performs the same four steps:
-//
-//   1. waitConnections()   block on the single epoll_wait() until at least one
-//                          descriptor is ready, or the timeout expires
-//   2. dispatchEvents()    serve every descriptor epoll reported as ready
-//   3. expireConnections() time out stalled clients/CGIs, then destroy the
-//                          connections marked for closing during step 2
-//   4. sweepZombies()      reap the CGI children that already exited
-//
-// Nothing outside of step 1 ever blocks, so a slow client can never stall the
-// others: every read and write happens only on a descriptor epoll just said
-// was ready.
 void EventLoop::run() {
+    _nfds = -1;
     g_running = true;
-    init();
 
+    init();
     while (g_running) {
         waitConnections();
         dispatchEvents();
@@ -210,18 +223,12 @@ void EventLoop::run() {
     }
 }
 
-// Step 2: walk the batch epoll_wait() filled in, one descriptor at a time.
-// A failure while serving one client drops that client only; the loop and every
-// other connection survive.
 void EventLoop::dispatchEvents() {
     _unregistered_fds.clear();
 
     for (int n = 0; n < _nfds; ++n) {
         int fd = _events[n].data.fd;
 
-        // Serving an earlier descriptor of this same batch may have closed or
-        // unregistered this one: its event is stale, the Connection behind it
-        // may already be gone.
         if (_to_close.count(fd) || _unregistered_fds.count(fd)) {
             continue ;
         }
@@ -237,9 +244,6 @@ void EventLoop::dispatchEvents() {
     }
 }
 
-// A ready descriptor is one of three things: a listening socket with a client
-// waiting, or one of the three descriptors a connection owns (its client
-// socket, the CGI pipe it reads from, the CGI pipe it writes to).
 void EventLoop::dispatchEvent(int fd, uint32_t events) {
     if (_server_sockets.count(fd)) {
         handleNewConnection(fd);
@@ -253,23 +257,16 @@ void EventLoop::dispatchEvent(int fd, uint32_t events) {
     }
 
     Connection *conn = it->second;
-    if (processClientEvent(conn, fd, events) == false) {
-        return ;
-    }
-
-    // Serving the event may have forked a CGI, whose pipes now need watching,
-    // and may have completed the response, so the client socket has to be
-    // switched over to EPOLLOUT.
-    if (conn->hasNewCgiFds() == true) {
-        registerCgiFds(conn);
-    }
-    if (conn->isResponseReady() == true) {
-        registerResponseReady(conn);
+    if (processClientEvent(conn, fd, events) == true) {
+        if (conn->hasNewCgiFds() == true) {
+            registerCgiFds(conn);
+        }
+        if (conn->isResponseReady() == true) {
+            registerResponseReady(conn);
+        }
     }
 }
 
-// Step 3: closing is always deferred to here. Destroying a Connection while its
-// events are still being dispatched would leave dangling pointers in the batch.
 void EventLoop::expireConnections() {
     try {
         checkTimeOuts();
@@ -290,7 +287,8 @@ void EventLoop::handleNewConnection(int server_fd) {
     
     if (!listener) return;
     
-    Server* current_server = _server_sockets[server_fd];
+	const std::vector<Server*>&current_servers = _server_sockets[server_fd];
+
     int client_fd = listener->createClientSocket();
     if (client_fd == -1) {
         if (_exhaustion_fd != -1) {
@@ -305,7 +303,7 @@ void EventLoop::handleNewConnection(int server_fd) {
         return;
     }
 
-    Connection *new_connection = new Connection(client_fd, current_server, this);
+    Connection *new_connection = new Connection(client_fd, &current_servers, this);
 
     if (epollAdd(client_fd, EPOLLIN) == false) {
         std::cerr << "epoll_ctl client error: " << ::strerror(errno)

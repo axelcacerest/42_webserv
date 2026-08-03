@@ -149,6 +149,7 @@ bool Request::processHeaderLine(const std::string &line) {
 
   HttpUtils::toLowerStr(key);
   std::string value = line.substr(colonPos + 1);
+
   HttpUtils::trimStr(value);
 
   if (_headers.find(key) != _headers.end()) {

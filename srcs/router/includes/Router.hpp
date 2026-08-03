@@ -46,10 +46,11 @@ public:
                           const Server &server);
                           
 private:
-  static std::string splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
-                               std::string &cleanUri);
-  static std::string findCgiExtension(const std::string &uri,
-                               const std::map<std::string, std::string> &cgis);
+  static bool findCgiScript(const std::string &uri,
+                            const std::map<std::string, std::string> &cgis,
+                            const Location &loc, const Server &server,
+                            std::string &cgiExt, std::string &cleanUri,
+                            std::string &pathInfo);
 };
 
 #endif

@@ -12,7 +12,7 @@ struct HandlerResult;
 
 class Connection {
 public:
-  Connection(int fd, Server const *config, EventLoop *loop);
+  Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop);
   ~Connection();
 
   int getFd() const;
@@ -47,6 +47,9 @@ private:
   bool handleResponse(void);
   void clearCgi(void);
   void processReadyRequest(void);
+  void selectVirtualHost(void);
+  std::string getHostName(void) const;
+  bool hasServerName(const Server *server, const std::string& host) const;
   void startCgi(const HandlerResult &res);
   std::string resolveDocRoot(const HandlerResult &res) const;
   void buildError(int code);
@@ -58,6 +61,7 @@ private:
   CgiHandler _cgi;
   bool _cgi_active;
   bool _new_cgi_fds;
+  const std::vector<Server*> *_configs;
   const Server *_config;
   std::vector<int> _registered_fds;
   time_t _last_activity;

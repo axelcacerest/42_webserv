@@ -54,7 +54,8 @@ void Connection::startCgi(const HandlerResult &res) {
 
   std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
 	_req.getMethod(), res.path_info, res.filesystem_path, _req.getQueryString(),
-	_req.getHeaders(), _req.getBody().length(), _config->getName(),
+		_req.getHeaders(), _req.getBody().length(), 
+    (!_config->getNames().empty() ? _config->getNames()[0] : ""),
 	_config->getListen(), SERVER_ADDRESS, res.script_uri, resolveDocRoot(res),
 	_req.getVersion()
   );
@@ -71,6 +72,46 @@ void Connection::startCgi(const HandlerResult &res) {
   _new_cgi_fds = true;
 }
 
+std::string Connection::getHostName(void) const
+{
+    std::string host = _req.getHeader("Host");
+    size_t colon = host.find(':');
+
+    if (colon != std::string::npos)
+        host.erase(colon);
+
+    HttpUtils::toLowerStr(host);
+    return host;
+}
+
+bool Connection::hasServerName(const Server *server, const std::string& host) const
+{
+    const std::vector<std::string>& names = server->getNames();
+
+    for (size_t i = 0; i < names.size(); ++i) {
+        if (names[i] == host)
+            return true;
+    }
+    return false;
+}
+
+void Connection::selectVirtualHost(void)
+{
+    if (_configs == NULL)
+        return;
+
+    std::string host = getHostName();
+
+    for (size_t i = 0; i < _configs->size(); ++i) {
+        const Server *server = _configs->at(i);
+
+        if (hasServerName(server, host)) {
+            _config = server;
+            return;
+        }
+    }
+}
+
 void Connection::processReadyRequest() {
 
   if (_req.getState() == STATE_ERROR) {
@@ -78,6 +119,7 @@ void Connection::processReadyRequest() {
 	_res.setHeader("Connection", "close");
 	return ;
   }
+  selectVirtualHost();
 
   HandlerResult res = Router::route(_req, *_config);
 
@@ -154,9 +196,15 @@ bool Connection::handleResponse(void) {
 	return (true);
 }
 
-Connection::Connection(int fd, Server const *config, EventLoop *loop)
-    : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config), _last_activity(time(NULL)), _loop(loop), _read_closed(false) {
+Connection::Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop)
+    : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false), _configs(configs),
+	_last_activity(time(NULL)), _loop(loop), _read_closed(false) {
+	if (_configs && !_configs->empty()) {
+		_config = _configs->at(0);
+	} else {
+		_config = NULL;
+	}
+	
 	_req.setMaxBodySize(_config->getMaxSize());
 	_registered_fds.push_back(_fd);
 	_new_session_cookie = "";
