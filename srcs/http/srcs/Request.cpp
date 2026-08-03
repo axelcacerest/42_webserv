@@ -154,6 +154,10 @@ bool Request::processHeaderLine(const std::string &line) {
 
   HttpUtils::trimStr(value);
 
+  if (key == "host" && hasTrailingSpace) {
+	value += " ";
+  }
+
   if (_headers.find(key) != _headers.end()) {
 
 	if (key == "content-length" && _headers[key] != value) {
