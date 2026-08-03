@@ -1,18 +1,84 @@
 #include "../includes/webserv.hpp"
 #include "Tokenizer.hpp"
 #include "HttpUtils.hpp"
-#include <cstdlib>
+#include <cstddef>
 #include <limits.h>
+#include <linux/limits.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#include <dirent.h>
+#include <cstdlib>
 
-static std::string resolveRootAtParse(const std::string& path) {
-	if (path.empty() || path[0] == '/')
-		return path;
+static std::string getCwdCompliant() {
+	struct stat dot_stat, parent_stat;
 
-	char buffer[PATH_MAX];
-	if (realpath(path.c_str(), buffer) != NULL) {
-		return std::string(buffer);
+	if (stat(".", &dot_stat) != 0) {
+		return "";
 	}
 
+	std::string path = "";
+	DIR* dir;
+	struct dirent *entry;
+
+	char current_dir[PATH_MAX] = ".";
+	char parent_dir[PATH_MAX] = "..";
+
+	while (true) {
+		if (stat(current_dir, &dot_stat) != 0 || stat(parent_dir, &parent_stat) != 0) {
+			break ;
+		}
+
+		if (dot_stat.st_ino == parent_stat.st_ino && dot_stat.st_dev == parent_stat.st_dev) {
+			break ;
+		}
+
+		dir = opendir(parent_dir);
+		if (!dir) {
+			break;
+		}
+
+		std::string dir_name = "";
+		while ((entry = readdir(dir)) != NULL) {
+			std::string entry_path = std::string(parent_dir) + "/" + entry->d_name;
+			struct stat entry_stat;
+
+			if (stat(entry_path.c_str(), &entry_stat) == 0) {
+				if (entry_stat.st_ino == dot_stat.st_ino && entry_stat.st_dev == dot_stat.st_dev) {
+					dir_name = entry->d_name;
+					break ;
+				}
+			}
+		}
+		closedir(dir);
+		if (dir_name.empty()) {
+			break ;
+		}
+
+		path = "/" + dir_name + path;
+		std::string next_curr = std::string(parent_dir) + "/..";
+		for (int i = 0; i < PATH_MAX; i++) {
+			current_dir[i] = (i < next_curr.length()) ? next_curr[i] : '\0';
+
+			parent_dir[i] = (i < next_parent.length()) ? next_parent[i] : '\0';
+		}
+	}
+	return path.empty() ? "/" : path;
+}
+
+static std::resolveRootAtParse(const std::string& path) {
+	if (path.empty() || path[0] == '/') {
+		return path;
+	}
+
+	std::string cwd = getCwdCompliant();
+	if (!cwd.empty()) {
+		if (cwd[cwd.length() - 1] != '/') {
+			cwd += "/";
+		}
+		
+		return cwd + path;
+	}
+	
 	return path;
 }
 
