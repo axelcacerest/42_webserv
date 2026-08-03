@@ -16,7 +16,6 @@ HttpResponse ResponseFactory::buildErrorResponse(int code, const std::string& cu
 	if (!customPagePath.empty()) {
         if (res.setBodyFromFile(customPagePath)) {
             res.setHeader("Content-Type", "text/html");
-            res.setHeader("Connection", "close");
             return res;
         }
 	}
@@ -26,7 +25,6 @@ HttpResponse ResponseFactory::buildErrorResponse(int code, const std::string& cu
     
     res.setBody(body.str());
     res.setHeader("Content-Type", "text/html");
-    res.setHeader("Connection", "close");
     
     return res;
 }
