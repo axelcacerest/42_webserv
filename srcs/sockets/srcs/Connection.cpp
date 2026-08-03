@@ -79,6 +79,19 @@ void Connection::processReadyRequest() {
 	return ;
   }
 
+  if (_configs != NULL) {
+      std::string host_header = _req.getHeader("Host");
+      size_t colonPos = host_header.find(':');
+      std::string server_name = (colonPos != std::string::npos) ? host_header.substr(0, colonPos) : host_header;
+      
+      for (size_t i = 0; i < _configs->size(); ++i) {
+          if (_configs->at(i)->getName() == server_name) {
+              _config = _configs->at(i);
+              break;
+          }
+      }
+  }
+
   HandlerResult res = Router::route(_req, *_config);
 
 	if (res.location && res.location->getSessionEnabled()) {
@@ -154,9 +167,15 @@ bool Connection::handleResponse(void) {
 	return (true);
 }
 
-Connection::Connection(int fd, Server const *config, EventLoop *loop)
-    : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false),
-      _config(config), _last_activity(time(NULL)), _loop(loop), _read_closed(false) {
+Connection::Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop)
+    : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false), _configs(configs),
+	_last_activity(time(NULL)), _loop(loop), _read_closed(false) {
+	if (_configs && !_configs->empty()) {
+		_config = _configs->at(0);
+	} else {
+		_config = NULL;
+	}
+	
 	_req.setMaxBodySize(_config->getMaxSize());
 	_registered_fds.push_back(_fd);
 	_new_session_cookie = "";

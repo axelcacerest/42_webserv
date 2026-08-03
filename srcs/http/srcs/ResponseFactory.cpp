@@ -102,8 +102,8 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
 			html << "<a href=\"../\">../</a>\n";
 		} else {
 			std::string escapedFilename = HttpUtils::escapeHtml(filename);
-			std::string encodeUri = HttpUtils::urlEncode(baseUri + filename);
-			html << "<a href=\"" << encodeUri << "\">" << escapedFilename << "</a>\n";
+			std::string escapedUri = HttpUtils::escapeHtml(baseUri + filename);
+			html << "<a href=\"" << escapedUri << "\">" << escapedFilename << "</a>\n";
 		}
 	}
 
