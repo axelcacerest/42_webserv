@@ -22,7 +22,16 @@ private:
   EventLoop &operator=(EventLoop const &obj);
 
   void init();
+  void createEpoll();
+  void reserveExhaustionFd();
+  void setupListeners();
+  bool epollAdd(int fd, uint32_t events);
+  bool epollMod(int fd, uint32_t events);
+
   void waitConnections();
+  void dispatchEvents();
+  void expireConnections();
+  void dispatchEvent(int fd, uint32_t events);
   void handleNewConnection(int server_fd);
   void connectionToClose(Connection &conn);
   void dropConnection(int fd);

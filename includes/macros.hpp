@@ -25,10 +25,6 @@
 #define RECV_CHUNK 131072 /* 128 KB */
 #endif
 
-#ifndef CGI_PYTHON_PATH
-#define CGI_PYTHON_PATH "/usr/bin/python3"
-#endif
-
 #ifndef CGI_CHUNK_SIZE
 #define CGI_CHUNK_SIZE 65536 /* 64 KB */
 #endif
