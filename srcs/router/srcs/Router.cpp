@@ -230,91 +230,94 @@ HandlerResult Router::route(const Request &request,
 
 	size_t extPos = fs_path.rfind(cgiExt);
 	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length() && !is_dir) {
+		
 		if (!exists) {
 			result.type = HandlerResult::ERROR_PAGE;
 			result.error_code = STATUS_NOT_FOUND;
 			return result;
 		}
+		
 		if (access(fs_path.c_str(), R_OK) != 0) {
 			result.type = HandlerResult::ERROR_PAGE;
 			result.error_code = STATUS_FORBIDDEN;
 			return result;
 		}
-	}
-		result.type = HandlerResult::CGI_EXECUTE;
-		result.filesystem_path = fs_path;
-		result.cgi_interpreter = cgis[cgiExt];
-		result.script_uri = cleanUri;
-		result.path_info = cgiPathInfo;
+
+			result.type = HandlerResult::CGI_EXECUTE;
+			result.filesystem_path = fs_path;
+			result.cgi_interpreter = cgis[cgiExt];
+			result.script_uri = cleanUri;
+			result.path_info = cgiPathInfo;
+
+			return result;
+		}
+	} 
+
+	if (!exists) {
+		result.type = HandlerResult::ERROR_PAGE;
+		result.error_code = STATUS_NOT_FOUND;
 
 		return result;
-	}
-  
-  if (!exists) {
-	result.type = HandlerResult::ERROR_PAGE;
-	result.error_code = STATUS_NOT_FOUND;
+ 	}
 
-	return result;
-  }
-
-  if (access(fs_path.c_str(), R_OK) != 0) {
-	result.type = HandlerResult::ERROR_PAGE;
-	result.error_code = STATUS_FORBIDDEN;
-
-	return result;
-  }
-  // Step 8: Handle Directories
-  if (is_dir) {
-	//	 new check added to avoid undefined behavior of DELETE over a directory
-	if (request.getMethod() == "DELETE") {
+	if (access(fs_path.c_str(), R_OK) != 0) {
 		result.type = HandlerResult::ERROR_PAGE;
 		result.error_code = STATUS_FORBIDDEN;
 
 		return result;
 	}
-    //    a. Check trailing slash (redirect if missing)
-    const std::string &reqPath = request.getPath();
-    if (!reqPath.empty() && reqPath[reqPath.length() - 1] != '/') {
-      result.type = HandlerResult::REDIRECT;
-      result.redirect_code = 301;
-      result.redirect_url = reqPath + "/";
+	  // Step 8: Handle Directories
+ 	if (is_dir) {
+	//	 new check added to avoid undefined behavior of DELETE over a directory
+		if (request.getMethod() == "DELETE") {
+			result.type = HandlerResult::ERROR_PAGE;
+			result.error_code = STATUS_FORBIDDEN;
 
-	  return result;
-    }
-    //    b. Check index file (if exists, return STATIC_FILE)
-	std::string indexFile = loc->getLocIndex();
-    if (indexFile.empty()) {
-		indexFile = config.getIndex();
-	}
-
-	if (!indexFile.empty()){
-		std::string indexPath = fs_path;
-		if (indexPath[indexPath.length() - 1] != '/') {
-			indexPath += "/";
+			return result;
 		}
-		indexPath += indexFile;
-    	struct stat index_st;
-    	if (stat(indexPath.c_str(), &index_st) == 0 &&
-        	S_ISREG(index_st.st_mode)) {
-  	    	if (access(indexPath.c_str(), R_OK) == 0) {
-				if (request.getMethod() == "POST") {
+    //    a. Check trailing slash (redirect if missing)
+  		const std::string &reqPath = request.getPath();
+    	if (!reqPath.empty() && reqPath[reqPath.length() - 1] != '/') {
+     		result.type = HandlerResult::REDIRECT;
+    		result.redirect_code = 301;
+    		result.redirect_url = reqPath + "/";
+
+			return result;
+    	}
+    //    b. Check index file (if exists, return STATIC_FILE)
+		std::string indexFile = loc->getLocIndex();
+    	if (indexFile.empty()) {
+			indexFile = config.getIndex();
+		}
+
+		if (!indexFile.empty()){
+			std::string indexPath = fs_path;
+			if (indexPath[indexPath.length() - 1] != '/') {
+				indexPath += "/";
+			}
+			indexPath += indexFile;
+   		 	struct stat index_st;
+    		if (stat(indexPath.c_str(), &index_st) == 0 &&
+      		  	S_ISREG(index_st.st_mode)) {
+  	    		if (access(indexPath.c_str(), R_OK) == 0) {
+					if (request.getMethod() == "POST") {
+						result.type = HandlerResult::ERROR_PAGE;
+						result.error_code = STATUS_METHOD_NOT_ALLOWED;
+
+						return result;
+					}
+     		   		result.type = HandlerResult::STATIC_FILE;
+       		 		result.filesystem_path = indexPath;
+
+					return result;
+ 	  	    	} else {
 					result.type = HandlerResult::ERROR_PAGE;
-					result.error_code = STATUS_METHOD_NOT_ALLOWED;
+					result.error_code = STATUS_FORBIDDEN;
 
 					return result;
 				}
-        		result.type = HandlerResult::STATIC_FILE;
-        		result.filesystem_path = indexPath;
-
-				return result;
-   	    	} else {
-				result.type = HandlerResult::ERROR_PAGE;
-				result.error_code = STATUS_FORBIDDEN;
-
-				return result;
-			}
-  		}
- 	}
+  			}
+ 		}
     //    c. Check autoindex (if on, return DIRECTORY_LISTING)
     if (loc->getAutoindex()) {
       result.type = HandlerResult::DIRECTORY_LISTING;
