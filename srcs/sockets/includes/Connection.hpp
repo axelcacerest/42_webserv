@@ -8,6 +8,7 @@
 #include "headers.hpp"
 
 class EventLoop;
+struct HandlerResult;
 
 class Connection {
 public:
@@ -46,6 +47,8 @@ private:
   bool handleResponse(void);
   void clearCgi(void);
   void processReadyRequest(void);
+  void startCgi(const HandlerResult &res);
+  std::string resolveDocRoot(const HandlerResult &res) const;
   void buildError(int code);
   int _fd;
   std::string _write_buff;

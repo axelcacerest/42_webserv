@@ -17,7 +17,7 @@ EventLoop::EventLoop(std::vector<Server*> servers)
 EventLoop::~EventLoop() {
 	std::set<Connection*> deleted_conns;
     std::map<int, Connection *>::iterator it = _connections.begin();
-    
+
     for (; it != _connections.end(); ++it) {
         if (deleted_conns.find(it->second) == deleted_conns.end()) {
             it->second->forceKillCgi();
@@ -28,7 +28,7 @@ EventLoop::~EventLoop() {
     _connections.clear();
 
     while (::waitpid(-1, NULL, 0) > 0);
-    
+
     if (_exhaustion_fd != -1)
         ::close(_exhaustion_fd);
     
@@ -41,7 +41,25 @@ EventLoop::~EventLoop() {
     _listeners.clear();
 }
 
-void EventLoop::init() {
+bool EventLoop::epollAdd(int fd, uint32_t events) {
+    struct epoll_event ev;
+
+    ::memset(&ev, 0, sizeof(ev));
+    ev.events = events;
+    ev.data.fd = fd;
+    return (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) == 0);
+}
+
+bool EventLoop::epollMod(int fd, uint32_t events) {
+    struct epoll_event ev;
+
+    ::memset(&ev, 0, sizeof(ev));
+    ev.events = events;
+    ev.data.fd = fd;
+    return (::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) == 0);
+}
+
+void EventLoop::createEpoll() {
     _epoll_fd = ::epoll_create(EPOLL_SIZE);
 
     if (_epoll_fd < 0) {
@@ -51,7 +69,9 @@ void EventLoop::init() {
         ::close(_epoll_fd);
         throw std::runtime_error(std::string("fcntl(_epoll_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
+}
 
+void EventLoop::reserveExhaustionFd() {
     _exhaustion_fd = ::open("/dev/null", O_RDONLY);
     if (_exhaustion_fd < 0) {
         ::close(_epoll_fd);
@@ -62,7 +82,9 @@ void EventLoop::init() {
         ::close(_epoll_fd);
         throw std::runtime_error(std::string("fcntl(_exhaustion_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
+}
 
+void EventLoop::setupListeners() {
     for (size_t i = 0; i < _servers.size(); i++) {
         Server* config = _servers[i];
         
@@ -92,14 +114,10 @@ void EventLoop::init() {
             _listeners.push_back(listener);
 
 			_server_sockets[fd].push_back(config);
-   
-			struct epoll_event ev;
-            ::memset(&ev, 0, sizeof(ev));
-            ev.events = EPOLLIN;
-            ev.data.fd = fd;
-            if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) < 0) {
-                throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
-            }
+
+			if (epollAdd(fd, EPOLLIN) == false) {
+				throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
+			}
         } else {
             delete listener;
         }
@@ -108,6 +126,12 @@ void EventLoop::init() {
 	if (_listeners.empty() == true) {
 		throw std::runtime_error("No listeners.");
 	}
+}
+
+void EventLoop::init() {
+    createEpoll();
+    reserveExhaustionFd();
+    setupListeners();
 }
 
 void EventLoop::waitConnections() {
@@ -125,7 +149,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
             return true;
         }
     }
-    
+
     if ((events & EPOLLIN) || (events & EPOLLHUP) || (events & EPOLLERR)) {
         if (conn->handleRead(current_fd) == false) {
             connectionToClose(*conn);
@@ -139,11 +163,7 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
     }
 
     if (!conn->isResponseReady() && conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
-        struct epoll_event ev;
-        ::memset(&ev, 0, sizeof(ev));
-        ev.events = EPOLLIN;
-        ev.data.fd = current_fd;
-        ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, current_fd, &ev);
+        epollMod(current_fd, EPOLLIN);
     }
     return true;
 }
@@ -155,83 +175,83 @@ void EventLoop::registerCgiFds(Connection* conn) {
     _connections[read_fd] = conn;
     _connections[write_fd] = conn;
 
-    struct epoll_event ev;
-    ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN;
-    ev.data.fd = read_fd;
-    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, read_fd, &ev);
-
-    ev.events = EPOLLOUT;
-    ev.data.fd = write_fd;
-    ::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, write_fd, &ev);
+    epollAdd(read_fd, EPOLLIN);
+    epollAdd(write_fd, EPOLLOUT);
 
     conn->clearNewCgiFds();
 }
 
 void EventLoop::registerResponseReady(Connection* conn) {
-    struct epoll_event ev;
-    ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLOUT;
+    uint32_t events = EPOLLOUT;
     if (conn->getReadClosed() == false) {
-        ev.events |= EPOLLIN;
+        events |= EPOLLIN;
     }
-    ev.data.fd = conn->getFd();
-    ::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, conn->getFd(), &ev);
+    epollMod(conn->getFd(), events);
 }
 
 void EventLoop::run() {
-    int current_fd;
-    struct epoll_event current_event;
     _nfds = -1;
     g_running = true;
 
     init();
     while (g_running) {
         waitConnections();
-        _unregistered_fds.clear();
-        for (int n = 0; n < _nfds; ++n) {
-            current_event = _events[n];
-            current_fd = current_event.data.fd;
-            try {
-                if (_to_close.count(current_fd) || _unregistered_fds.count(current_fd)) {
-                    continue;
-                }
+        dispatchEvents();
+        expireConnections();
+        sweepZombies();
+    }
+}
 
-                if (_server_sockets.count(current_fd)) {
-                    handleNewConnection(current_fd);
-                } else {
-                    std::map<int, Connection *>::iterator it = _connections.find(current_fd);
-                
-                    if (it == _connections.end()) {
-                        std::cerr << "missing epoll event fd " << current_fd << std::endl;
-                        continue ;
-                    }
+void EventLoop::dispatchEvents() {
+    _unregistered_fds.clear();
 
-                    Connection *conn = it->second;
-                    if (processClientEvent(conn, current_fd, current_event.events) == true) {
-                        if (conn->hasNewCgiFds() == true) {
-                            registerCgiFds(conn);
-                        }
-                        if (conn->isResponseReady() == true) {
-                            registerResponseReady(conn);
-                        }
-                    }
-                }
-            } catch (const std::exception &e) {
-                std::cerr << "webserv: recovered, dropping fd " << current_fd << ": " << e.what() << std::endl;
-                dropConnection(current_fd);
-            } catch (...) {
-                std::cerr << "webserv: recovered, dropping fd " << current_fd << std::endl;
-                dropConnection(current_fd);
-            }
+    for (int n = 0; n < _nfds; ++n) {
+        int fd = _events[n].data.fd;
+
+        if (_to_close.count(fd) || _unregistered_fds.count(fd)) {
+            continue ;
         }
         try {
-            checkTimeOuts();
-            closeConnection();
+            dispatchEvent(fd, _events[n].events);
         } catch (const std::exception &e) {
-            std::cerr << "webserv: recovered in cleanup: " << e.what() << std::endl;
+            std::cerr << "webserv: recovered, dropping fd " << fd << ": " << e.what() << std::endl;
+            dropConnection(fd);
+        } catch (...) {
+            std::cerr << "webserv: recovered, dropping fd " << fd << std::endl;
+            dropConnection(fd);
         }
-        sweepZombies();
+    }
+}
+
+void EventLoop::dispatchEvent(int fd, uint32_t events) {
+    if (_server_sockets.count(fd)) {
+        handleNewConnection(fd);
+        return ;
+    }
+
+    std::map<int, Connection *>::iterator it = _connections.find(fd);
+    if (it == _connections.end()) {
+        std::cerr << "missing epoll event fd " << fd << std::endl;
+        return ;
+    }
+
+    Connection *conn = it->second;
+    if (processClientEvent(conn, fd, events) == true) {
+        if (conn->hasNewCgiFds() == true) {
+            registerCgiFds(conn);
+        }
+        if (conn->isResponseReady() == true) {
+            registerResponseReady(conn);
+        }
+    }
+}
+
+void EventLoop::expireConnections() {
+    try {
+        checkTimeOuts();
+        closeConnection();
+    } catch (const std::exception &e) {
+        std::cerr << "webserv: recovered in cleanup: " << e.what() << std::endl;
     }
 }
 
@@ -264,11 +284,7 @@ void EventLoop::handleNewConnection(int server_fd) {
 
     Connection *new_connection = new Connection(client_fd, &current_servers, this);
 
-    struct epoll_event ev;
-    ::memset(&ev, 0, sizeof(ev));
-    ev.events = EPOLLIN;
-    ev.data.fd = client_fd;
-    if (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, client_fd, &ev) == -1) {
+    if (epollAdd(client_fd, EPOLLIN) == false) {
         std::cerr << "epoll_ctl client error: " << ::strerror(errno)
                   << std::endl;
         delete new_connection;
