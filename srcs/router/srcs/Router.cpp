@@ -48,69 +48,76 @@ std::string Router::resolvePath(const std::string &uri, const Location &loc,
 
 	return finalPath;
 }
-// gets the path_info from the uri and update the uri in the case
-// that finds more data after script name: "/cgi-bin/test.py/example"
-// if not, the uri maintains the same value: "/cgi-bin/test.py"
-std::string Router::splitCgiPathInfo(const std::string &uri, const std::string &cgiExt,
-                                     std::string &cleanUri) {
-  if (cgiExt.empty()) {
-    cleanUri = uri;
+bool Router::findCgiScript(const std::string &uri,
+                           const std::map<std::string, std::string> &cgis,
+                           const Location &loc, const Server &server,
+                           std::string &cgiExt, std::string &cleanUri,
+                           std::string &pathInfo) {
+  std::string fallbackExt;
+  std::string fallbackUri;
+  std::string fallbackPathInfo;
+  size_t searchPos = 0;
 
-	return "";
-  }
+  while (searchPos < uri.length()) {
+    size_t candidatePos = std::string::npos;
+    std::string candidateExt;
 
-  size_t pos = 0;
-  while (true) {
-    pos = uri.find(cgiExt, pos);
+    for (std::map<std::string, std::string>::const_iterator it = cgis.begin();
+         it != cgis.end(); ++it) {
+      size_t pos = uri.find(it->first, searchPos);
+      while (pos != std::string::npos) {
+        size_t end = pos + it->first.length();
+        if (end == uri.length() || uri[end] == '/') {
+          if (candidatePos == std::string::npos || pos < candidatePos
+              || (pos == candidatePos
+                  && it->first.length() > candidateExt.length())) {
+            candidatePos = pos;
+            candidateExt = it->first;
+          }
+          break;
+        }
+        pos = uri.find(it->first, pos + 1);
+      }
+    }
 
-	if (pos == std::string::npos) {
+    if (candidatePos == std::string::npos) {
       break;
     }
 
-	size_t nextCharPos = pos + cgiExt.length();
-	if (nextCharPos == uri.length() || uri[nextCharPos] == '/') {
-     
-		size_t lastSlash = uri.rfind("/", pos);
-    	if (lastSlash != std::string::npos) {
-     	   cleanUri = uri.substr(0, nextCharPos);
-        
-		   if (nextCharPos < uri.size()) {   
-			return uri.substr(nextCharPos);
-        }
-       
-		return "";
+    size_t candidateEnd = candidatePos + candidateExt.length();
+    std::string candidateUri = uri.substr(0, candidateEnd);
+    std::string candidatePathInfo = uri.substr(candidateEnd);
+    std::string candidatePath = resolvePath(candidateUri, loc, server);
+    struct stat candidateStat;
+
+    if (!candidatePath.empty()
+        && stat(candidatePath.c_str(), &candidateStat) == 0) {
+      if (S_ISREG(candidateStat.st_mode)) {
+        cgiExt = candidateExt;
+        cleanUri = candidateUri;
+        pathInfo = candidatePathInfo;
+        return true;
       }
+    } else if (!candidatePath.empty() && fallbackExt.empty()) {
+      fallbackExt = candidateExt;
+      fallbackUri = candidateUri;
+      fallbackPathInfo = candidatePathInfo;
     }
-    pos += 1;
+
+    searchPos = candidateEnd;
   }
+
+  if (!fallbackExt.empty()) {
+    cgiExt = fallbackExt;
+    cleanUri = fallbackUri;
+    pathInfo = fallbackPathInfo;
+    return true;
+  }
+
+  cgiExt.clear();
   cleanUri = uri;
-
-  return "";
-}
-
-// Finds which registered CGI extension appears in the URI
-// Change applied after mutilple cgi extensions available in
-// the webserv config file
-std::string Router::findCgiExtension(const std::string &uri,
-                                     const std::map<std::string, std::string> &cgis) {
-  for (std::map<std::string, std::string>::const_iterator it = cgis.begin();
-       it != cgis.end(); ++it) {
-    const std::string &ext = it->first;
-    size_t pos = 0;
-    while (true) {
-      pos = uri.find(ext, pos);
-      if (pos == std::string::npos) {
-        break;
-      }
-      size_t nextCharPos = pos + ext.length();
-      if ((nextCharPos == uri.length() || uri[nextCharPos] == '/')
-          && uri.rfind("/", pos) != std::string::npos) {
-        return ext;
-      }
-      pos += 1;
-    }
-  }
-  return "";
+  pathInfo.clear();
+  return false;
 }
 
 HandlerResult Router::route(const Request &request,
@@ -170,10 +177,8 @@ HandlerResult Router::route(const Request &request,
   std::string cgiExt;
 
   if (loc->isCgi()) {
-    cgiExt = findCgiExtension(requestUri, cgis);
-    if (!cgiExt.empty()) {
-      cgiPathInfo = splitCgiPathInfo(requestUri, cgiExt, cleanUri);
-    }
+    findCgiScript(requestUri, cgis, *loc, config, cgiExt, cleanUri,
+                  cgiPathInfo);
   }
 
 	// Step 6: Handle POST upload specifically
@@ -222,19 +227,14 @@ HandlerResult Router::route(const Request &request,
   }
 
   if (loc->isCgi() && !cgiExt.empty()) {
+		result.type = HandlerResult::CGI_EXECUTE;
+		result.filesystem_path = fs_path;
+		result.cgi_interpreter = cgis[cgiExt];
+		result.script_uri = cleanUri;
+		result.path_info = cgiPathInfo;
 
-	size_t extPos = fs_path.rfind(cgiExt);
-	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length()) {
-		
-			result.type = HandlerResult::CGI_EXECUTE;
-			result.filesystem_path = fs_path;
-			result.cgi_interpreter = cgis[cgiExt];
-			result.script_uri = cleanUri;
-			result.path_info = cgiPathInfo;
-
-			return result;
-		}
-	} 
+		return result;
+	}
 
 	struct stat st;
 	bool exists = (stat(fs_path.c_str(), &st) == 0);
