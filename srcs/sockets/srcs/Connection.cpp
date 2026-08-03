@@ -62,7 +62,13 @@ void Connection::startCgi(const HandlerResult &res) {
   long timeout = (res.location && res.location->hasCGITimeout()) ?
 			res.location->getCGITimeout() : _config->getCGITimeout();
 
-  if (_cgi.start(res.filesystem_path, res.cgi_interpreter, env, timeout) == false) {
+  std::vector<int> inherited;
+  if (_loop != NULL) {
+	_loop->collectOpenFds(inherited);
+  }
+
+  if (_cgi.start(res.filesystem_path, res.cgi_interpreter, env, timeout,
+			inherited) == false) {
 	buildError(STATUS_INTERNAL_SERVER_ERROR);
 	return ;
   }
