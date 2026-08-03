@@ -107,6 +107,8 @@ void Connection::processReadyRequest() {
 
 	if (res.location && res.location->getSessionEnabled()) {
 		std::string sessionId = _req.getCookie("session_id");
+	 	if (res.type != HandlerResult::ERROR_PAGE && res.location && res.location->getSessionEnabled()) {
+		std::string sessionId = SessionManager::getInstance().extractSessionId(_req.getHeaders());
 		if (!SessionManager::getInstance().isValidSession(sessionId)) {
 			sessionId = SessionManager::getInstance().createSession();
 			if (!sessionId.empty()) {
