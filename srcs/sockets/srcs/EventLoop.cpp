@@ -80,7 +80,7 @@ void EventLoop::init() {
 		}
 
 		if (already_listening) {
-			_serever_sockets[existing_fd].push_back(config);
+			_server_sockets[existing_fd].push_back(config);
 			continue ;
 		}
 
@@ -262,7 +262,7 @@ void EventLoop::handleNewConnection(int server_fd) {
         return;
     }
 
-    Connection *new_connection = new Connection(client_fd, &current_server, this);
+    Connection *new_connection = new Connection(client_fd, &current_servers, this);
 
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));
