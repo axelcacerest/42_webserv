@@ -3,7 +3,6 @@
 #include "HttpUtils.hpp"
 #include <cstddef>
 #include <limits.h>
-#include <linux/limits.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <dirent.h>
@@ -55,17 +54,17 @@ static std::string getCwdCompliant() {
 		}
 
 		path = "/" + dir_name + path;
-		std::string next_curr = std::string(parent_dir) + "/..";
-		for (int i = 0; i < PATH_MAX; i++) {
+		std::string next_curr = std::string(current_dir) + "/..";
+		std::string next_parent = std::string(parent_dir) + "/..";
+		for (size_t i = 0; i < PATH_MAX; i++) {
 			current_dir[i] = (i < next_curr.length()) ? next_curr[i] : '\0';
-
 			parent_dir[i] = (i < next_parent.length()) ? next_parent[i] : '\0';
 		}
 	}
 	return path.empty() ? "/" : path;
 }
 
-static std::resolveRootAtParse(const std::string& path) {
+static std::string resolveRootAtParse(const std::string& path) {
 	if (path.empty() || path[0] == '/') {
 		return path;
 	}
