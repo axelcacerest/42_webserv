@@ -15,6 +15,7 @@ public:
   ~EventLoop();
   void run();
   void unregisterFd(int fd);
+  void collectOpenFds(std::vector<int> &out) const;
 
 private:
   EventLoop();

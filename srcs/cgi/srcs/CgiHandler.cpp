@@ -86,7 +86,8 @@ static bool split_cgi_headers(const std::string &output, std::string &headers, s
 bool CgiHandler::start(const std::string &scriptPath,
                        const std::string &interp,
                        std::map<std::string, std::string> &env,
-                       long timeout) {
+                       long timeout,
+                       const std::vector<int> &inherited_fds) {
     _timeout = timeout;
     int pipeIn[2];
     int pipeOut[2];
@@ -94,15 +95,11 @@ bool CgiHandler::start(const std::string &scriptPath,
     if (::pipe(pipeIn) == -1) {
         return false;
     }
-    ::fcntl(pipeIn[0], F_SETFD, FD_CLOEXEC);
-    ::fcntl(pipeIn[1], F_SETFD, FD_CLOEXEC);
 
     if (::pipe(pipeOut) == -1) {
         close_pipe(pipeIn);
         return false;
     }
-    ::fcntl(pipeOut[0], F_SETFD, FD_CLOEXEC);
-    ::fcntl(pipeOut[1], F_SETFD, FD_CLOEXEC);
 
     _pid = ::fork();
 
@@ -138,6 +135,11 @@ bool CgiHandler::start(const std::string &scriptPath,
 
         ::close(pipeIn[STDIN_FILENO]);
         ::close(pipeOut[STDOUT_FILENO]);
+
+        for (size_t i = 0; i < inherited_fds.size(); ++i) {
+            if (inherited_fds[i] > STDERR_FILENO)
+                ::close(inherited_fds[i]);
+        }
 
         size_t lastSlashPath = scriptPath.find_last_of('/');
         if (lastSlashPath != std::string::npos) {
