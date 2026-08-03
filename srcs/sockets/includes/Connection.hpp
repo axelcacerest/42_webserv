@@ -11,7 +11,7 @@ class EventLoop;
 
 class Connection {
 public:
-  Connection(int fd, Server const *config, EventLoop *loop);
+  Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop);
   ~Connection();
 
   int getFd() const;
@@ -55,6 +55,7 @@ private:
   CgiHandler _cgi;
   bool _cgi_active;
   bool _new_cgi_fds;
+  const std::vector<Server*>_configs;
   const Server *_config;
   std::vector<int> _registered_fds;
   time_t _last_activity;
