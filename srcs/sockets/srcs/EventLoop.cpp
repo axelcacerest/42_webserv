@@ -67,10 +67,6 @@ void EventLoop::createEpoll() {
     if (_epoll_fd < 0) {
         throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
     }
-    if (::fcntl(_epoll_fd, F_SETFD, FD_CLOEXEC) < 0) {
-        ::close(_epoll_fd);
-        throw std::runtime_error(std::string("fcntl(_epoll_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
-    }
 }
 
 void EventLoop::reserveExhaustionFd() {
@@ -78,11 +74,6 @@ void EventLoop::reserveExhaustionFd() {
     if (_exhaustion_fd < 0) {
         ::close(_epoll_fd);
         throw std::runtime_error("Failed to open /dev/null for emergency exhaustion descriptor reservation");
-    }
-    if (::fcntl(_exhaustion_fd, F_SETFD, FD_CLOEXEC) < 0) {
-        ::close(_exhaustion_fd);
-        ::close(_epoll_fd);
-        throw std::runtime_error(std::string("fcntl(_exhaustion_fd, FD_CLOEXEC) error: ") + ::strerror(errno));
     }
 }
 
@@ -296,9 +287,6 @@ void EventLoop::handleNewConnection(int server_fd) {
             _exhaustion_fd = -1;
             listener->dropPendingConnection();
             _exhaustion_fd = ::open("/dev/null", O_RDONLY);
-            if (_exhaustion_fd != -1) {
-                ::fcntl(_exhaustion_fd, F_SETFD, FD_CLOEXEC);
-            }
         }
         return;
     }
@@ -388,6 +376,21 @@ void EventLoop::checkTimeOuts() {
         } else {
             connectionToClose(*conn);
         }
+    }
+}
+
+void EventLoop::collectOpenFds(std::vector<int> &out) const {
+    out.clear();
+    if (_epoll_fd != -1)
+        out.push_back(_epoll_fd);
+    if (_exhaustion_fd != -1)
+        out.push_back(_exhaustion_fd);
+    for (size_t i = 0; i < _listeners.size(); i++) {
+        out.push_back(_listeners[i]->getServerSocket());
+    }
+    std::map<int, Connection *>::const_iterator it = _connections.begin();
+    for (; it != _connections.end(); it++) {
+        out.push_back(it->first);
     }
 }
 
