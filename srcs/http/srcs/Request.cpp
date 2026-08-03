@@ -118,11 +118,6 @@ void Request::validateHeaders(const Server *config) {
       _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
     }
   } else {
-	if (_method == "POST") {
-		_statusCode = STATUS_LENGTH_REQUIRED;
-		_state = STATE_ERROR;
-		return ;
-	}
     _state = STATE_COMPLETE;
   }
 }
