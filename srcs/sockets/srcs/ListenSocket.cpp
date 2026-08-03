@@ -110,6 +110,9 @@ ListenSocket::~ListenSocket() {
 
 int ListenSocket::getServerSocket(void) const { return (_listen_fd); }
 
+std::string ListenSocket::getHost() const { return (_host); }
+std::string ListenSocket::getPort() const { return (_port); }
+
 int ListenSocket::createClientSocket() const {
     int client_socket = ::accept(_listen_fd, NULL, NULL);
 

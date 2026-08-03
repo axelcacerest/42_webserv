@@ -1,5 +1,6 @@
 #include "../includes/webserv.hpp"
 #include "Tokenizer.hpp"
+#include "HttpUtils.hpp"
 #include <cstdlib>
 #include <limits.h>
 
@@ -166,10 +167,23 @@ void  Tokenizer::parseMaxSize(Server &server)
 
 void  Tokenizer::parseName(Server &server)
 {
-  _curr++;
-  server.setName(current().getValue());
-  _curr++;
-  expect(";");
+  	_curr++;
+
+	if (current().getValue() == ";" || current().getValue() == "{" || current().getValue() == "}") {
+		throw ConfigException("Unexpected token found");
+	}
+
+	while (current().getValue() != ";") {
+		if (current().getValue() == "{" || current().getValue() == "}") {
+			throw ConfigException("Unexpected token found");
+		}
+
+		std::string name = current().getValue();
+		HttpUtils::toLowerStr(name);
+		server.addName(name);
+		_curr++;
+	}
+  	expect(";");
 }
 
 void  Tokenizer::parseIndex(Server &server)
@@ -420,16 +434,6 @@ std::vector<Server> Tokenizer::parseServers(void)
     expect("}");
     setServerDefaults(server);
     servers.push_back(server);
-  }
-
-  for (size_t i = 0; i < servers.size(); ++i) {
-    for (size_t j = i + 1; j < servers.size(); ++j) {
-      if (servers[i].getListen() == servers[j].getListen() &&
-          (servers[i].getHost() == servers[j].getHost() ||
-           servers[i].getHost() == DEFAULT_HOST || servers[j].getHost() == DEFAULT_HOST)) {
-        throw ConfigException("Duplicate listen host:port detected.");
-      }
-    }
   }
 
   return (servers);

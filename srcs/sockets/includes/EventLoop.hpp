@@ -22,7 +22,16 @@ private:
   EventLoop &operator=(EventLoop const &obj);
 
   void init();
+  void createEpoll();
+  void reserveExhaustionFd();
+  void setupListeners();
+  bool epollAdd(int fd, uint32_t events);
+  bool epollMod(int fd, uint32_t events);
+
   void waitConnections();
+  void dispatchEvents();
+  void expireConnections();
+  void dispatchEvent(int fd, uint32_t events);
   void handleNewConnection(int server_fd);
   void connectionToClose(Connection &conn);
   void dropConnection(int fd);
@@ -35,7 +44,7 @@ private:
   void sweepZombies();
   
   std::vector<Server*> _servers;
-  std::map<int, Server*> _server_sockets;
+  std::map<int, std::vector<Server*> > _server_sockets;
   std::vector<ListenSocket*> _listeners;
   
   struct epoll_event _events[MAX_EVENTS];
