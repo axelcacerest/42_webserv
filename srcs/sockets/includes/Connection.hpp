@@ -55,7 +55,7 @@ private:
   CgiHandler _cgi;
   bool _cgi_active;
   bool _new_cgi_fds;
-  const std::vector<Server*>_configs;
+  const std::vector<Server*> *_configs;
   const Server *_config;
   std::vector<int> _registered_fds;
   time_t _last_activity;

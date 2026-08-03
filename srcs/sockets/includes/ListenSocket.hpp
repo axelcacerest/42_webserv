@@ -11,6 +11,8 @@ class ListenSocket {
     ~ListenSocket();
 
     int getServerSocket() const;
+    std::string getHost() const;
+    std::string getPort() const;
     int createClientSocket() const;
     void dropPendingConnection() const;
 
