@@ -221,28 +221,11 @@ HandlerResult Router::route(const Request &request,
 	return result;
   }
 
-  // Step 7: Check stat() and access()
-  struct stat st;
-  bool exists = (stat(fs_path.c_str(), &st) == 0);
-  bool is_dir = exists && S_ISDIR(st.st_mode);
-
   if (loc->isCgi() && !cgiExt.empty()) {
 
 	size_t extPos = fs_path.rfind(cgiExt);
-	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length() && !is_dir) {
+	if (extPos != std::string::npos && extPos == fs_path.length() - cgiExt.length()) {
 		
-		if (!exists) {
-			result.type = HandlerResult::ERROR_PAGE;
-			result.error_code = STATUS_NOT_FOUND;
-			return result;
-		}
-		
-		if (access(fs_path.c_str(), R_OK) != 0) {
-			result.type = HandlerResult::ERROR_PAGE;
-			result.error_code = STATUS_FORBIDDEN;
-			return result;
-		}
-
 			result.type = HandlerResult::CGI_EXECUTE;
 			result.filesystem_path = fs_path;
 			result.cgi_interpreter = cgis[cgiExt];
@@ -252,6 +235,10 @@ HandlerResult Router::route(const Request &request,
 			return result;
 		}
 	} 
+
+	struct stat st;
+	bool exists = (stat(fs_path.c_str(), &st) == 0);
+	bool is_dir = exists && S_ISDIR(st.st_mode);
 
 	if (!exists) {
 		result.type = HandlerResult::ERROR_PAGE;
