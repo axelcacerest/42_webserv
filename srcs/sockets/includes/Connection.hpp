@@ -47,6 +47,9 @@ private:
   bool handleResponse(void);
   void clearCgi(void);
   void processReadyRequest(void);
+  void selectVirtualHost(void);
+  std::string getHostName(void) const;
+  bool hasServerName(const Server *server, const std::string& host) const;
   void startCgi(const HandlerResult &res);
   std::string resolveDocRoot(const HandlerResult &res) const;
   void buildError(int code);

@@ -72,6 +72,46 @@ void Connection::startCgi(const HandlerResult &res) {
   _new_cgi_fds = true;
 }
 
+std::string Connection::getHostName(void) const
+{
+    std::string host = _req.getHeader("Host");
+    size_t colon = host.find(':');
+
+    if (colon != std::string::npos)
+        host.erase(colon);
+
+    HttpUtils::toLowerStr(host);
+    return host;
+}
+
+bool Connection::hasServerName(const Server *server, const std::string& host) const
+{
+    const std::vector<std::string>& names = server->getNames();
+
+    for (size_t i = 0; i < names.size(); ++i) {
+        if (names[i] == host)
+            return true;
+    }
+    return false;
+}
+
+void Connection::selectVirtualHost(void)
+{
+    if (_configs == NULL)
+        return;
+
+    std::string host = getHostName();
+
+    for (size_t i = 0; i < _configs->size(); ++i) {
+        const Server *server = _configs->at(i);
+
+        if (hasServerName(server, host)) {
+            _config = server;
+            return;
+        }
+    }
+}
+
 void Connection::processReadyRequest() {
 
   if (_req.getState() == STATE_ERROR) {
@@ -79,29 +119,7 @@ void Connection::processReadyRequest() {
 	_res.setHeader("Connection", "close");
 	return ;
   }
-
-  if (_configs != NULL) {
-      std::string host_header = _req.getHeader("Host");
-      size_t colonPos = host_header.find(':');
-      std::string server_name = (colonPos != std::string::npos) ? host_header.substr(0, colonPos) : host_header;
-	  HttpUtils::toLowerStr(server_name);
-	    for (size_t i = 0; i < _configs->size(); ++i) {
-          const std::vector<std::string>& names = _configs->at(i)->getNames();
-          bool matched = false;
-          
-          for (size_t j = 0; j < names.size(); ++j) {
-              if (names[j] == server_name) {
-                  matched = true;
-                  break;
-              }
-          }
-          
-          if (matched) {
-              _config = _configs->at(i);
-              break;
-          }
-      }
-  }
+  selectVirtualHost();
 
   HandlerResult res = Router::route(_req, *_config);
 

@@ -92,7 +92,7 @@ void EventLoop::setupListeners() {
         
         std::stringstream ss;
         ss << config->getListen();
-       
+
 		bool already_listening = false;
 		int existing_fd = -1;
 		for (size_t j = 0; j < _listeners.size(); ++j) {
@@ -109,12 +109,12 @@ void EventLoop::setupListeners() {
 
 			for (size_t k = 0; k < old_servers.size(); ++k) {
 				const std::vector<std::string>& old_names = old_servers[k]->getNames();
-				
+
 				// Reject if both blocks have no server_name (duplicate default servers)
 				if (new_names.empty() && old_names.empty()) {
 					throw std::runtime_error("Duplicate default server on the same port");
 				}
-				
+
 				// Reject if any server_name in the new block already exists in the old block
 				for (size_t n = 0; n < new_names.size(); ++n) {
 					if (std::find(old_names.begin(), old_names.end(), new_names[n]) != old_names.end()) {
