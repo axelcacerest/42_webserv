@@ -1,4 +1,5 @@
 #include "EventLoop.hpp"
+#include <cstddef>
 #include <stdexcept>
 #include <sys/epoll.h>
 #include <sstream>
@@ -67,15 +68,32 @@ void EventLoop::init() {
         
         std::stringstream ss;
         ss << config->getListen();
-        
+       
+		bool already_listening = false;
+		int existing_fd = -1;
+		for (size_t j = 0; j < _listeners.size(); ++j) {
+			if (_listeners[j]->getHost() == config->getHost() && _listeners[j]->getPort() == ss.str()) {
+				already_listening = true;
+				existing_fd = _listeners[j]->getServerSocket();
+				break ;
+			}
+		}
+
+		if (already_listening) {
+			_serever_sockets[existing_fd].push_back(config);
+			continue ;
+		}
+
+
         ListenSocket* listener = new ListenSocket(config->getHost(), ss.str());
         
         if (listener->setup()) {
             int fd = listener->getServerSocket();
             _listeners.push_back(listener);
-            _server_sockets[fd] = config;
-            
-            struct epoll_event ev;
+
+			_server_sockets[fd].push_back(config);
+   
+			struct epoll_event ev;
             ::memset(&ev, 0, sizeof(ev));
             ev.events = EPOLLIN;
             ev.data.fd = fd;
@@ -228,7 +246,8 @@ void EventLoop::handleNewConnection(int server_fd) {
     
     if (!listener) return;
     
-    Server* current_server = _server_sockets[server_fd];
+	const std::vector<Server*>&current_servers = _server_sockets[server_fd];
+
     int client_fd = listener->createClientSocket();
     if (client_fd == -1) {
         if (_exhaustion_fd != -1) {
@@ -243,7 +262,7 @@ void EventLoop::handleNewConnection(int server_fd) {
         return;
     }
 
-    Connection *new_connection = new Connection(client_fd, current_server, this);
+    Connection *new_connection = new Connection(client_fd, &current_server, this);
 
     struct epoll_event ev;
     ::memset(&ev, 0, sizeof(ev));

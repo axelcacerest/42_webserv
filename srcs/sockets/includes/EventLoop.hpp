@@ -35,7 +35,7 @@ private:
   void sweepZombies();
   
   std::vector<Server*> _servers;
-  std::map<int, Server*> _server_sockets;
+  std::map<int, std::vector<Server*>> _server_sockets;
   std::vector<ListenSocket*> _listeners;
   
   struct epoll_event _events[MAX_EVENTS];
