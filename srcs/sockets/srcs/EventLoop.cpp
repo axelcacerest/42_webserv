@@ -7,6 +7,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <vector>
+#include <algorithm>
 
 EventLoop::EventLoop(std::vector<Server*> servers)
     : _servers(servers),
@@ -102,7 +104,25 @@ void EventLoop::setupListeners() {
 		}
 
 		if (already_listening) {
-			_server_sockets[existing_fd].push_back(config);
+			const std::vector<std::string>& new_names = config->getNames();
+			std::vector<Server*>& old_servers = _server_sockets[existing_fd];
+
+			for (size_t k = 0; k < old_servers.size(); ++k) {
+				const std::vector<std::string>& old_names = old_servers[k]->getNames();
+				
+				// Reject if both blocks have no server_name (duplicate default servers)
+				if (new_names.empty() && old_names.empty()) {
+					throw std::runtime_error("Duplicate default server on the same port");
+				}
+				
+				// Reject if any server_name in the new block already exists in the old block
+				for (size_t n = 0; n < new_names.size(); ++n) {
+					if (std::find(old_names.begin(), old_names.end(), new_names[n]) != old_names.end()) {
+						throw std::runtime_error("Duplicate server_name on the same port");
+					}
+				}
+			}
+			old_servers.push_back(config);
 			continue ;
 		}
 
