@@ -166,7 +166,27 @@ const std::string& HttpResponse::serialize() {
 	}
 
 	applyDefaultHeaders();
-	_serialized = emitHead() + _body;
+	_serialized = emitHead();
+	_serialized.reserve(_serialized.size() + _body.size());
+	_serialized += _body;
 
 	return _serialized;
+}
+
+void HttpResponse::release() {
+    std::string().swap(_body);
+    std::string().swap(_serialized);
+    std::string().swap(_serialized_headers);
+}
+
+void HttpResponse::adoptBody(std::string &body) {
+    _serialized_headers.clear();
+    _serialized.clear();
+    _body.swap(body);
+}
+
+void HttpResponse::takeSerialized(std::string &out) {
+    serialize();
+    out.swap(_serialized);
+    std::string().swap(_body);
 }

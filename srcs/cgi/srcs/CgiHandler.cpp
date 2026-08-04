@@ -69,7 +69,7 @@ static void close_pipe(int *pipe) {
         ::close(pipe[1]);
 }
 
-static bool split_cgi_headers(const std::string &output, std::string &headers, std::string &body) {
+static bool find_cgi_header_split(const std::string &output, size_t &hdr_end, size_t &body_start) {
     size_t pos = output.find("\r\n\r\n");
     size_t sepLen = 4;
     if (pos == std::string::npos) {
@@ -78,8 +78,8 @@ static bool split_cgi_headers(const std::string &output, std::string &headers, s
     }
     if (pos == std::string::npos)
         return false;
-    headers = output.substr(0, pos);
-    body = output.substr(pos + sepLen);
+    hdr_end = pos;
+    body_start = pos + sepLen;
     return true;
 }
 
@@ -238,25 +238,27 @@ void CgiHandler::killCgi() {
     _pid = -1;
 }
 
-HttpResponse CgiHandler::buildResponse() const {
-    HttpResponse response;
+void CgiHandler::buildResponse(HttpResponse &response) {
     response.setStatus(STATUS_OK);
 
     if (_output.empty()) {
         response.setStatus(STATUS_BAD_GATEWAY);
-        return response;
+        return;
     }
 
-    std::string headerPart = "";
-    std::string bodyPart = "";
+    size_t hdr_end = 0;
+    size_t body_start = 0;
 
-    if (!split_cgi_headers(_output, headerPart, bodyPart)) {
+    if (!find_cgi_header_split(_output, hdr_end, body_start)) {
         response.setStatus(STATUS_BAD_GATEWAY);
 		response.setHeader("Connection", "close");
-        return response;
+        return;
     }
 
-    response.setBody(bodyPart);
+    std::string headerPart;
+    headerPart.assign(_output, 0, hdr_end);
+    _output.erase(0, body_start);
+    response.adoptBody(_output);
 
     size_t start = 0;
     bool hasStatus = false;
@@ -311,8 +313,6 @@ HttpResponse CgiHandler::buildResponse() const {
     if (hasLocation && !hasStatus) {
         response.setStatus(STATUS_FOUND);
     }
-
-    return response;
 }
 
 bool CgiHandler::isTimedOut(time_t now) const {
@@ -420,11 +420,12 @@ int CgiHandler::getOutReadFd() const {
 
 bool CgiHandler::isValidResponse() const
 {
-    std::string headerPart = "";
-    std::string bodyPart = "";
-
-    if (_output.empty() || !split_cgi_headers(_output, headerPart, bodyPart))
+    size_t hdr_end = 0;
+    size_t body_start = 0;
+    if (_output.empty() || !find_cgi_header_split(_output, hdr_end, body_start))
         return false;
+    std::string headerPart;
+    headerPart.assign(_output, 0, hdr_end);
     size_t start = 0;
     while (start <= headerPart.length()) {
         size_t end = headerPart.find('\n', start);
