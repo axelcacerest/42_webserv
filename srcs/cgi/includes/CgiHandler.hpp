@@ -33,7 +33,7 @@ class CgiHandler {
     bool outputComplete() const;
     void killCgi();
 
-    HttpResponse buildResponse() const;
+    void buildResponse(HttpResponse &response);
 
     bool isWriteComplete(const std::string &body) const;
     void closeStdin();

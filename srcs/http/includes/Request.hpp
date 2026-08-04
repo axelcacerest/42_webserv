@@ -69,6 +69,7 @@ public:
   void setMaxBodySize(size_t size);
   std::string getCookie(const std::string& key) const;
   void setHeader(const std::string& key, const std::string& value);
+  void dropBody();
   void reset();
 };
 

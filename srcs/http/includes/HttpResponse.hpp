@@ -39,6 +39,9 @@ public:
 
     const std::string& serialize();
 	const std::string& serializeHeaders();
+    void release();
+    void adoptBody(std::string &body);
+    void takeSerialized(std::string &out);
 };
 
 #endif
