@@ -335,9 +335,15 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     std::map<std::string, std::string>::const_iterator it;
 
     env["REQUEST_METHOD"] = method;
-
-    // No RFC compliant, this solution works with the 42 intranet webserv tester
-    env["PATH_INFO"] = pathInfo.empty() ? scriptUri : pathInfo;
+    
+    std::string fullPathInfo = scriptUri;
+    if (!pathInfo.empty()) {
+        if (pathInfo[0] != '/') {
+            fullPathInfo += "/";
+        }
+        fullPathInfo += pathInfo;
+    }
+    env["PATH_INFO"] = fullPathInfo;
 
     env["SCRIPT_NAME"] = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
