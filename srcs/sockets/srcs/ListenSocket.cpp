@@ -113,8 +113,11 @@ int ListenSocket::getServerSocket(void) const { return (_listen_fd); }
 std::string ListenSocket::getHost() const { return (_host); }
 std::string ListenSocket::getPort() const { return (_port); }
 
-int ListenSocket::createClientSocket() const {
-    int client_socket = ::accept(_listen_fd, NULL, NULL);
+int ListenSocket::createClientSocket(struct sockaddr_in &peer_address) const {
+    socklen_t peer_address_length = sizeof(peer_address);
+    int client_socket = ::accept(_listen_fd,
+                                 reinterpret_cast<struct sockaddr *>(&peer_address),
+                                 &peer_address_length);
 
     if (client_socket == -1) {
         return (-1);
@@ -129,7 +132,11 @@ int ListenSocket::createClientSocket() const {
 }
 
 void ListenSocket::dropPendingConnection() const {
-    int client_socket = ::accept(_listen_fd, NULL, NULL);
+    struct sockaddr_in peer_address;
+    socklen_t peer_address_length = sizeof(peer_address);
+    int client_socket = ::accept(
+        _listen_fd, reinterpret_cast<struct sockaddr *>(&peer_address),
+        &peer_address_length);
 
     if (client_socket != -1) {
         ::close(client_socket);

@@ -13,7 +13,7 @@ class ListenSocket {
     int getServerSocket() const;
     std::string getHost() const;
     std::string getPort() const;
-    int createClientSocket() const;
+    int createClientSocket(struct sockaddr_in &peer_address) const;
     void dropPendingConnection() const;
 
     bool setup(void);
