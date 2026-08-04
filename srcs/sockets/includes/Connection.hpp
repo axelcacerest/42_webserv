@@ -12,7 +12,8 @@ struct HandlerResult;
 
 class Connection {
 public:
-  Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop);
+  Connection(int fd, const struct sockaddr_in &peer_address,
+             const std::vector<Server*> *configs, EventLoop *loop);
   ~Connection();
 
   int getFd() const;
@@ -68,6 +69,7 @@ private:
   EventLoop *_loop;
   bool _read_closed;
   std::string _new_session_cookie;
+  std::string _client_ip;
 };
 
 #endif

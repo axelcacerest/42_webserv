@@ -280,7 +280,8 @@ void EventLoop::handleNewConnection(int server_fd) {
     
 	const std::vector<Server*>&current_servers = _server_sockets[server_fd];
 
-    int client_fd = listener->createClientSocket();
+    struct sockaddr_in peer_address;
+    int client_fd = listener->createClientSocket(peer_address);
     if (client_fd == -1) {
         if (_exhaustion_fd != -1) {
             ::close(_exhaustion_fd);
@@ -291,7 +292,7 @@ void EventLoop::handleNewConnection(int server_fd) {
         return;
     }
 
-    Connection *new_connection = new Connection(client_fd, &current_servers, this);
+    Connection *new_connection = new Connection(client_fd, peer_address, &current_servers, this);
 
     if (epollAdd(client_fd, EPOLLIN) == false) {
         std::cerr << "epoll_ctl client error: " << ::strerror(errno)
