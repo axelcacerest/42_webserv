@@ -1,6 +1,7 @@
 #include "../includes/webserv.hpp"
 #include "Tokenizer.hpp"
 #include "HttpUtils.hpp"
+#include "http.hpp"
 #include <cstddef>
 #include <limits.h>
 #include <sys/stat.h>
@@ -65,20 +66,24 @@ static std::string getCwdCompliant() {
 }
 
 static std::string resolveRootAtParse(const std::string& path) {
-	if (path.empty() || path[0] == '/') {
+	if (path.empty()) {
 		return path;
 	}
 
-	std::string cwd = getCwdCompliant();
-	if (!cwd.empty()) {
+	std::string resolved = path;
+	if (path[0] != '/') {
+		std::string cwd = getCwdCompliant();
+		if (cwd.empty()) {
+			return path;
+		}
 		if (cwd[cwd.length() - 1] != '/') {
 			cwd += "/";
 		}
-		
-		return cwd + path;
+		resolved = cwd + path;
 	}
-	
-	return path;
+
+	std::string normalized = normalizePath(resolved);
+	return normalized.empty() ? resolved : normalized;
 }
 
 Tokenizer::Tokenizer(): _saved_file(""), _curr(0)
