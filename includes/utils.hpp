@@ -3,6 +3,7 @@
 
 #include <string>
 #include <climits>
+#include <netinet/in.h>
 
 class Utils {
 private:
@@ -18,6 +19,7 @@ public:
     static bool safeStrToInt(const std::string &str, int &out_val, int base = 10, bool allow_trailing = false);
     static bool safeStrToUnsignedLong(const std::string &str, unsigned long &out_val, int base = 10, bool allow_trailing = false);
     static bool parseSizeWithSuffix(const std::string &str, long &out_val);
+    static std::string translateAddress(const struct sockaddr_in &peer_address);
 };
 
 #endif

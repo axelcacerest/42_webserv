@@ -4,6 +4,7 @@
 #include "Router.hpp"
 #include "StatusCodes.hpp"
 #include "SessionManager.hpp"
+#include "utils.hpp"
 #include <cstddef>
 
 bool Connection::handleRequest(void) {
@@ -56,7 +57,7 @@ void Connection::startCgi(const HandlerResult &res) {
 	_req.getMethod(), res.path_info, res.filesystem_path, _req.getQueryString(),
 		_req.getHeaders(), _req.getBody().length(), 
     (!_config->getNames().empty() ? _config->getNames()[0] : ""),
-	_config->getListen(), SERVER_ADDRESS, res.script_uri, resolveDocRoot(res),
+	_config->getListen(), _client_ip, res.script_uri, resolveDocRoot(res),
 	_req.getVersion()
   );
   long timeout = (res.location && res.location->hasCGITimeout()) ?
@@ -202,9 +203,11 @@ bool Connection::handleResponse(void) {
 	return (true);
 }
 
-Connection::Connection(int fd, const std::vector<Server*> *configs, EventLoop *loop)
+Connection::Connection(int fd, const struct sockaddr_in &peer_address,
+                       const std::vector<Server*> *configs, EventLoop *loop)
     : _fd(fd), _write_offset(0), _cgi_active(false), _new_cgi_fds(false), _configs(configs),
-	_last_activity(time(NULL)), _loop(loop), _read_closed(false) {
+	_last_activity(time(NULL)), _loop(loop), _read_closed(false),
+    _client_ip(Utils::translateAddress(peer_address)) {
 	if (_configs && !_configs->empty()) {
 		_config = _configs->at(0);
 	} else {
