@@ -184,7 +184,7 @@ bool Connection::handleResponse(void) {
 		if (_req.getMethod() == "HEAD") {
 			_write_buff = _res.serializeHeaders();
 		} else {
-			_write_buff = _res.serialize();
+			_res.takeSerialized(_write_buff);
 		}
 	}
 
@@ -261,7 +261,7 @@ bool Connection::handleRead(int fd) {
       clearCgi();
         if (_cgi.isValidResponse() == true)
         {
-            _res = _cgi.buildResponse();
+            _cgi.buildResponse(_res);
         } else
         {
             buildError(STATUS_BAD_GATEWAY);
@@ -302,6 +302,7 @@ bool Connection::handleWrite(int fd) {
     if (_cgi.isWriteComplete(body) == true) {
       _loop->unregisterFd(getCgiWriteFd());
       _cgi.closeStdin();
+      _req.dropBody();
     }
   }
   return true;
@@ -341,8 +342,9 @@ void Connection::handleIdleTimedOut() {
 void Connection::reset() {
   _cgi.killCgi();
   _req.reset();
+  _res.release();
   _res = HttpResponse();
-  _write_buff.clear();
+  std::string().swap(_write_buff);
   _write_offset = 0;
   _last_activity = time(NULL);
   _cgi_active = false;

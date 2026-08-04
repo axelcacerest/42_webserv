@@ -116,6 +116,9 @@ void Request::validateHeaders(const Server *config) {
       _state = STATE_ERROR;
     } else {
       _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
+      if (_state == STATE_BODY) {
+        _body.reserve(_contentLength);
+      }
     }
   } else {
     _state = STATE_COMPLETE;
@@ -518,7 +521,12 @@ void Request::reset() {
   _queryString.clear();
   _version.clear();
   _headers.clear();
-  _body.clear();
+  std::string().swap(_body);
+  std::string(_rawBuffer).swap(_rawBuffer);
+}
+
+void Request::dropBody() {
+  std::string().swap(_body);
 }
 
 std::string Request::getCookie(const std::string& key) const {
