@@ -1,9 +1,23 @@
 #include "../includes/utils.hpp"
 #include <cctype>
 #include <cstddef>
+#include <sstream>
 
 Utils::Utils() {}
 Utils::~Utils() {}
+
+std::string Utils::translateAddress(const struct sockaddr_in &peer_address) {
+    unsigned long host_address = ntohl(peer_address.sin_addr.s_addr);
+    unsigned int first_octet = (host_address >> 24) & 0xff;
+    unsigned int second_octet = (host_address >> 16) & 0xff;
+    unsigned int third_octet = (host_address >> 8) & 0xff;
+    unsigned int fourth_octet = host_address & 0xff;
+    std::ostringstream result;
+
+    result << first_octet << "." << second_octet << "."
+           << third_octet << "." << fourth_octet;
+    return result.str();
+}
 
 bool Utils::isNumber(const std::string &str) {
     if (str.empty())
