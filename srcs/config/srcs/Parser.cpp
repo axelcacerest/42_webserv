@@ -1,45 +1,34 @@
 #include "../includes/Parser.hpp"
 
-Parser::Parser(): _curr(0)
-{
+Parser::Parser() : _curr(0) {}
+
+Parser::Parser(const Parser &copy) {
+    *this = copy;
 }
 
-Parser::Parser(const Parser &copy)
-{
-  *this = copy;
+Parser &Parser::operator=(const Parser &copy) {
+    if (this != &copy) {
+        this->_servers   = copy._servers;
+        this->_tokenizer = copy._tokenizer;
+        this->_curr      = copy._curr;
+    }
+    return (*this);
 }
 
-Parser  &Parser::operator=(const Parser &copy)
-{
-  if (this != &copy)
-  {
-    this->_servers = copy._servers;
-    this->_tokenizer = copy._tokenizer;
-    this->_curr = copy._curr;
-  }
-  return (*this);
+Parser::~Parser() {}
+
+void Parser::setTokenizer(std::ifstream &open_file) {
+    _tokenizer = _tokenizer.tokenizeFile(open_file);
 }
 
-Parser::~Parser()
-{
+void Parser::createServers(void) {
+    _servers = _tokenizer.parseServers();
 }
 
-void  Parser::setTokenizer(std::ifstream &open_file)
-{
-  _tokenizer = _tokenizer.tokenizeFile(open_file);
+void Parser::printDebug(void) {
+    for (size_t i = 0; i < _servers.size(); i++) _servers[i].print();
 }
 
-void  Parser::createServers(void)
-{
-  _servers = _tokenizer.parseServers();
-}
-
-void  Parser::printDebug(void)
-{
-  for (size_t i = 0; i < _servers.size(); i++)
-    _servers[i].print();
-}
-
-std::vector<Server>& Parser::getServers() {
-	return _servers;
+std::vector<Server> &Parser::getServers() {
+    return _servers;
 }

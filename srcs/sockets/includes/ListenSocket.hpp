@@ -5,20 +5,20 @@
 #include "macros.hpp"
 
 class ListenSocket {
-  public:
+   public:
     ListenSocket();
     ListenSocket(std::string const &host, std::string const &port);
     ~ListenSocket();
 
-    int getServerSocket() const;
+    int         getServerSocket() const;
     std::string getHost() const;
     std::string getPort() const;
-    int createClientSocket(struct sockaddr_in &peer_address) const;
-    void dropPendingConnection() const;
+    int         createClientSocket(struct sockaddr_in &peer_address) const;
+    void        dropPendingConnection() const;
 
     bool setup(void);
 
-  private:
+   private:
     ListenSocket(ListenSocket const &obj);
     ListenSocket &operator=(ListenSocket const &obj);
 
@@ -29,11 +29,11 @@ class ListenSocket {
     void _bind(void);
     void _listen(void);
 
-    std::string _host;
-    std::string _port;
+    std::string      _host;
+    std::string      _port;
     struct addrinfo *_address_info;
     struct addrinfo *_current_rp;
-    int _listen_fd;
+    int              _listen_fd;
 };
 
 #endif

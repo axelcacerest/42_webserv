@@ -1,23 +1,22 @@
 #include "EventLoop.hpp"
-#include <cstddef>
-#include <stdexcept>
+
+#include <fcntl.h>
 #include <sys/epoll.h>
-#include <sstream>
-#include <cstring>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <fcntl.h>
-#include <vector>
-#include <algorithm>
 
-EventLoop::EventLoop(std::vector<Server*> servers)
-    : _servers(servers),
-      _nfds(0),
-      _epoll_fd(-1),
-      _exhaustion_fd(-1) {}
+#include <algorithm>
+#include <cstddef>
+#include <cstring>
+#include <sstream>
+#include <stdexcept>
+#include <vector>
+
+EventLoop::EventLoop(std::vector<Server *> servers)
+    : _servers(servers), _nfds(0), _epoll_fd(-1), _exhaustion_fd(-1) {}
 
 EventLoop::~EventLoop() {
-	std::set<Connection*> deleted_conns;
+    std::set<Connection *>                deleted_conns;
     std::map<int, Connection *>::iterator it = _connections.begin();
 
     for (; it != _connections.end(); ++it) {
@@ -31,12 +30,10 @@ EventLoop::~EventLoop() {
 
     while (::waitpid(-1, NULL, 0) > 0);
 
-    if (_exhaustion_fd != -1)
-        ::close(_exhaustion_fd);
-    
-    if (_epoll_fd != -1)
-        ::close(_epoll_fd);
-        
+    if (_exhaustion_fd != -1) ::close(_exhaustion_fd);
+
+    if (_epoll_fd != -1) ::close(_epoll_fd);
+
     for (size_t i = 0; i < _listeners.size(); i++) {
         delete _listeners[i];
     }
@@ -47,7 +44,7 @@ bool EventLoop::epollAdd(int fd, uint32_t events) {
     struct epoll_event ev;
 
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = events;
+    ev.events  = events;
     ev.data.fd = fd;
     return (::epoll_ctl(_epoll_fd, EPOLL_CTL_ADD, fd, &ev) == 0);
 }
@@ -56,7 +53,7 @@ bool EventLoop::epollMod(int fd, uint32_t events) {
     struct epoll_event ev;
 
     ::memset(&ev, 0, sizeof(ev));
-    ev.events = events;
+    ev.events  = events;
     ev.data.fd = fd;
     return (::epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, fd, &ev) == 0);
 }
@@ -65,7 +62,8 @@ void EventLoop::createEpoll() {
     _epoll_fd = ::epoll_create(EPOLL_SIZE);
 
     if (_epoll_fd < 0) {
-        throw std::runtime_error(std::string("epoll_create() error: ") + ::strerror(errno));
+        throw std::runtime_error(std::string("epoll_create() error: ") +
+                                 ::strerror(errno));
     }
 }
 
@@ -73,71 +71,82 @@ void EventLoop::reserveExhaustionFd() {
     _exhaustion_fd = ::open("/dev/null", O_RDONLY);
     if (_exhaustion_fd < 0) {
         ::close(_epoll_fd);
-        throw std::runtime_error("Failed to open /dev/null for emergency exhaustion descriptor reservation");
+        throw std::runtime_error(
+            "Failed to open /dev/null for emergency exhaustion descriptor "
+            "reservation");
     }
 }
 
 void EventLoop::setupListeners() {
     for (size_t i = 0; i < _servers.size(); i++) {
-        Server* config = _servers[i];
-        
+        Server *config = _servers[i];
+
         std::stringstream ss;
         ss << config->getListen();
 
-		bool already_listening = false;
-		int existing_fd = -1;
-		for (size_t j = 0; j < _listeners.size(); ++j) {
-			if (_listeners[j]->getHost() == config->getHost() && _listeners[j]->getPort() == ss.str()) {
-				already_listening = true;
-				existing_fd = _listeners[j]->getServerSocket();
-				break ;
-			}
-		}
+        bool already_listening = false;
+        int  existing_fd       = -1;
+        for (size_t j = 0; j < _listeners.size(); ++j) {
+            if (_listeners[j]->getHost() == config->getHost() &&
+                _listeners[j]->getPort() == ss.str()) {
+                already_listening = true;
+                existing_fd       = _listeners[j]->getServerSocket();
+                break;
+            }
+        }
 
-		if (already_listening) {
-			const std::vector<std::string>& new_names = config->getNames();
-			std::vector<Server*>& old_servers = _server_sockets[existing_fd];
+        if (already_listening) {
+            const std::vector<std::string> &new_names = config->getNames();
+            std::vector<Server *> &old_servers = _server_sockets[existing_fd];
 
-			for (size_t k = 0; k < old_servers.size(); ++k) {
-				const std::vector<std::string>& old_names = old_servers[k]->getNames();
+            for (size_t k = 0; k < old_servers.size(); ++k) {
+                const std::vector<std::string> &old_names =
+                    old_servers[k]->getNames();
 
-				// Reject if both blocks have no server_name (duplicate default servers)
-				if (new_names.empty() && old_names.empty()) {
-					throw std::runtime_error("Duplicate default server on the same port");
-				}
+                // Reject if both blocks have no server_name (duplicate default
+                // servers)
+                if (new_names.empty() && old_names.empty()) {
+                    throw std::runtime_error(
+                        "Duplicate default server on the same port");
+                }
 
-				// Reject if any server_name in the new block already exists in the old block
-				for (size_t n = 0; n < new_names.size(); ++n) {
-					if (std::find(old_names.begin(), old_names.end(), new_names[n]) != old_names.end()) {
-						throw std::runtime_error("Duplicate server_name on the same port");
-					}
-				}
-			}
-			old_servers.push_back(config);
-			continue ;
-		}
+                // Reject if any server_name in the new block already exists in
+                // the old block
+                for (size_t n = 0; n < new_names.size(); ++n) {
+                    if (std::find(old_names.begin(), old_names.end(),
+                                  new_names[n]) != old_names.end()) {
+                        throw std::runtime_error(
+                            "Duplicate server_name on the same port");
+                    }
+                }
+            }
+            old_servers.push_back(config);
+            continue;
+        }
 
+        ListenSocket *listener = new ListenSocket(config->getHost(), ss.str());
 
-        ListenSocket* listener = new ListenSocket(config->getHost(), ss.str());
-        
         if (listener->setup()) {
             int fd = listener->getServerSocket();
             _listeners.push_back(listener);
 
-			_server_sockets[fd].push_back(config);
+            _server_sockets[fd].push_back(config);
 
-			if (epollAdd(fd, EPOLLIN) == false) {
-				throw std::runtime_error(std::string("epoll_ctl error: ") + ::strerror(errno));
-			}
+            if (epollAdd(fd, EPOLLIN) == false) {
+                throw std::runtime_error(std::string("epoll_ctl error: ") +
+                                         ::strerror(errno));
+            }
         } else {
             delete listener;
-			throw std::runtime_error("Server setup error: failed to bind and listen on " + config->getHost() + ":" + ss.str());
+            throw std::runtime_error(
+                "Server setup error: failed to bind and listen on " +
+                config->getHost() + ":" + ss.str());
         }
     }
 
-	if (_listeners.empty() == true) {
-		throw std::runtime_error("No listeners.");
-	}
+    if (_listeners.empty() == true) {
+        throw std::runtime_error("No listeners.");
+    }
 }
 
 void EventLoop::init() {
@@ -153,7 +162,8 @@ void EventLoop::waitConnections() {
     }
 }
 
-bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t events) {
+bool EventLoop::processClientEvent(Connection *conn, int current_fd,
+                                   uint32_t events) {
     if ((events & EPOLLERR) || (events & EPOLLHUP)) {
         if (current_fd == conn->getCgiWriteFd()) {
             conn->handleCgiError();
@@ -174,17 +184,18 @@ bool EventLoop::processClientEvent(Connection* conn, int current_fd, uint32_t ev
         }
     }
 
-    if (!conn->isResponseReady() && conn->getWriteOffset() == 0 && current_fd == conn->getFd()) {
+    if (!conn->isResponseReady() && conn->getWriteOffset() == 0 &&
+        current_fd == conn->getFd()) {
         epollMod(current_fd, EPOLLIN);
     }
     return true;
 }
 
-void EventLoop::registerCgiFds(Connection* conn) {
-    int read_fd = conn->getCgiReadFd();
+void EventLoop::registerCgiFds(Connection *conn) {
+    int read_fd  = conn->getCgiReadFd();
     int write_fd = conn->getCgiWriteFd();
 
-    _connections[read_fd] = conn;
+    _connections[read_fd]  = conn;
     _connections[write_fd] = conn;
 
     epollAdd(read_fd, EPOLLIN);
@@ -193,7 +204,7 @@ void EventLoop::registerCgiFds(Connection* conn) {
     conn->clearNewCgiFds();
 }
 
-void EventLoop::registerResponseReady(Connection* conn) {
+void EventLoop::registerResponseReady(Connection *conn) {
     uint32_t events = EPOLLOUT;
     if (conn->getReadClosed() == false) {
         events |= EPOLLIN;
@@ -202,7 +213,7 @@ void EventLoop::registerResponseReady(Connection* conn) {
 }
 
 void EventLoop::run() {
-    _nfds = -1;
+    _nfds     = -1;
     g_running = true;
 
     init();
@@ -221,12 +232,13 @@ void EventLoop::dispatchEvents() {
         int fd = _events[n].data.fd;
 
         if (_to_close.count(fd) || _unregistered_fds.count(fd)) {
-            continue ;
+            continue;
         }
         try {
             dispatchEvent(fd, _events[n].events);
         } catch (const std::exception &e) {
-            std::cerr << "webserv: recovered, dropping fd " << fd << ": " << e.what() << std::endl;
+            std::cerr << "webserv: recovered, dropping fd " << fd << ": "
+                      << e.what() << std::endl;
             dropConnection(fd);
         } catch (...) {
             std::cerr << "webserv: recovered, dropping fd " << fd << std::endl;
@@ -238,13 +250,13 @@ void EventLoop::dispatchEvents() {
 void EventLoop::dispatchEvent(int fd, uint32_t events) {
     if (_server_sockets.count(fd)) {
         handleNewConnection(fd);
-        return ;
+        return;
     }
 
     std::map<int, Connection *>::iterator it = _connections.find(fd);
     if (it == _connections.end()) {
         std::cerr << "missing epoll event fd " << fd << std::endl;
-        return ;
+        return;
     }
 
     Connection *conn = it->second;
@@ -268,20 +280,20 @@ void EventLoop::expireConnections() {
 }
 
 void EventLoop::handleNewConnection(int server_fd) {
-    ListenSocket* listener = NULL;
+    ListenSocket *listener = NULL;
     for (size_t i = 0; i < _listeners.size(); ++i) {
         if (_listeners[i]->getServerSocket() == server_fd) {
             listener = _listeners[i];
             break;
         }
     }
-    
+
     if (!listener) return;
-    
-	const std::vector<Server*>&current_servers = _server_sockets[server_fd];
+
+    const std::vector<Server *> &current_servers = _server_sockets[server_fd];
 
     struct sockaddr_in peer_address;
-    int client_fd = listener->createClientSocket(peer_address);
+    int                client_fd = listener->createClientSocket(peer_address);
     if (client_fd == -1) {
         if (_exhaustion_fd != -1) {
             ::close(_exhaustion_fd);
@@ -292,7 +304,8 @@ void EventLoop::handleNewConnection(int server_fd) {
         return;
     }
 
-    Connection *new_connection = new Connection(client_fd, peer_address, &current_servers, this);
+    Connection *new_connection =
+        new Connection(client_fd, peer_address, &current_servers, this);
 
     if (epollAdd(client_fd, EPOLLIN) == false) {
         std::cerr << "epoll_ctl client error: " << ::strerror(errno)
@@ -309,8 +322,7 @@ void EventLoop::connectionToClose(Connection &conn) {
 
 void EventLoop::dropConnection(int fd) {
     std::map<int, Connection *>::iterator it = _connections.find(fd);
-    if (it == _connections.end())
-        return;
+    if (it == _connections.end()) return;
     try {
         connectionToClose(*it->second);
     } catch (...) {
@@ -319,10 +331,10 @@ void EventLoop::dropConnection(int fd) {
 
 void EventLoop::closeConnection() {
     std::set<int>::iterator init = _to_close.begin();
-    std::set<int>::iterator end = _to_close.end();
+    std::set<int>::iterator end  = _to_close.end();
 
     for (; init != end; init++) {
-        int fd = *init;
+        int                                   fd      = *init;
         std::map<int, Connection *>::iterator conn_it = _connections.find(fd);
         if (conn_it == _connections.end()) {
             continue;
@@ -347,16 +359,16 @@ void EventLoop::closeConnection() {
 }
 
 void EventLoop::checkTimeOuts() {
-    time_t new_time = time(NULL);
-    std::vector<Connection*> timed_out_cgi;
-    std::vector<Connection*> timed_out_idle;
-    
+    time_t                    new_time = time(NULL);
+    std::vector<Connection *> timed_out_cgi;
+    std::vector<Connection *> timed_out_idle;
+
     std::map<int, Connection *>::iterator i = _connections.begin();
     for (; i != _connections.end(); i++) {
-        if (_to_close.count(i->first))
-            continue;
+        if (_to_close.count(i->first)) continue;
         if (i->first == i->second->getFd()) {
-            if (i->second->isCgiActive() == true && i->second->isCgiTimedOut(new_time) == true) {
+            if (i->second->isCgiActive() == true &&
+                i->second->isCgiTimedOut(new_time) == true) {
                 timed_out_cgi.push_back(i->second);
             } else if (i->second->isIdleTimedOut(new_time) == true) {
                 timed_out_idle.push_back(i->second);
@@ -370,7 +382,7 @@ void EventLoop::checkTimeOuts() {
     }
 
     for (size_t j = 0; j < timed_out_idle.size(); ++j) {
-        Connection* conn = timed_out_idle[j];
+        Connection *conn = timed_out_idle[j];
         if (conn->isRequestStarted() && !conn->isRequestCompleted()) {
             conn->handleIdleTimedOut();
             registerResponseReady(conn);
@@ -382,10 +394,8 @@ void EventLoop::checkTimeOuts() {
 
 void EventLoop::collectOpenFds(std::vector<int> &out) const {
     out.clear();
-    if (_epoll_fd != -1)
-        out.push_back(_epoll_fd);
-    if (_exhaustion_fd != -1)
-        out.push_back(_exhaustion_fd);
+    if (_epoll_fd != -1) out.push_back(_epoll_fd);
+    if (_exhaustion_fd != -1) out.push_back(_exhaustion_fd);
     for (size_t i = 0; i < _listeners.size(); i++) {
         out.push_back(_listeners[i]->getServerSocket());
     }
@@ -403,7 +413,6 @@ void EventLoop::unregisterFd(int fd) {
         _unregistered_fds.insert(fd);
     }
 }
-
 
 void EventLoop::sweepZombies() {
     while (::waitpid(-1, NULL, WNOHANG) > 0);
