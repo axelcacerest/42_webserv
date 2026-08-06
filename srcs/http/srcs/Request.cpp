@@ -12,31 +12,6 @@ Request::Request()
       _bodyBytesRead(0), _chunkSize(0), _maxBodySize(DEFAULT_MAX_BODY_SIZE),
       _headerBytesRead(0) {}
 
-Request::Request(const Request &src) { *this = src; }
-
-Request &Request::operator=(const Request &rhs) {
-  if (this != &rhs) {
-    this->_state = rhs._state;
-    this->_statusCode = rhs._statusCode;
-    this->_rawBuffer = rhs._rawBuffer;
-
-    this->_method = rhs._method;
-    this->_uri = rhs._uri;
-    this->_path = rhs._path;
-    this->_queryString = rhs._queryString;
-    this->_version = rhs._version;
-    this->_headers = rhs._headers;
-
-    this->_body = rhs._body;
-    this->_contentLength = rhs._contentLength;
-    this->_bodyBytesRead = rhs._bodyBytesRead;
-    this->_chunkSize = rhs._chunkSize;
-    this->_maxBodySize = rhs._maxBodySize;
-    this->_headerBytesRead = rhs._headerBytesRead;
-  }
-  return *this;
-}
-
 Request::~Request() { _headers.clear(); }
 
 RequestState Request::getState() const { return _state; }
@@ -51,7 +26,7 @@ std::string Request::getVersion() const {
 	return _version;
 }
 
-const std::string& Request::getBody() const { return _body; }
+const SpillManager& Request::getBody() const { return _body; }
 
 std::string Request::getPath() const { return _path; }
 
@@ -116,9 +91,6 @@ void Request::validateHeaders(const Server *config) {
       _state = STATE_ERROR;
     } else {
       _state = (_contentLength == 0) ? STATE_COMPLETE : STATE_BODY;
-      if (_state == STATE_BODY) {
-        _body.reserve(_contentLength);
-      }
     }
   } else {
     _state = STATE_COMPLETE;
@@ -398,7 +370,7 @@ void Request::parseBody() {
     return;
 
   size_t chunkToRead = (bufferSize < bytesToRead) ? bufferSize : bytesToRead;
-  _body += _rawBuffer.substr(0, chunkToRead);
+  _body.append(_rawBuffer.substr(0, chunkToRead));
   _bodyBytesRead += chunkToRead;
   _rawBuffer.erase(0, chunkToRead);
 
@@ -452,7 +424,7 @@ void Request::parseChunkedSize() {
   }
   _chunkSize = chunk_size;
 
-  if (_maxBodySize > 0 && _body.length() + _chunkSize > _maxBodySize) {
+  if (_maxBodySize > 0 && _body.getSize() + _chunkSize > _maxBodySize) {
     _statusCode = 413;
     _state = STATE_ERROR;
 
@@ -461,7 +433,7 @@ void Request::parseChunkedSize() {
 
   if (_chunkSize == 0) {
 
-	_contentLength = _body.length();
+	_contentLength = _body.getSize();
     if (_rawBuffer.length() >= 2 && _rawBuffer.substr(0, 2) == "\r\n") {
       _rawBuffer.erase(0, 2);
     }
@@ -483,7 +455,7 @@ void Request::parseChunkedData() {
 	return;
   }
 
-  _body += _rawBuffer.substr(0, _chunkSize);
+  _body.append(_rawBuffer.substr(0, _chunkSize));
   _rawBuffer.erase(0, _chunkSize + 2);
   _state = STATE_CHUNKED_SIZE;
 }
@@ -521,12 +493,12 @@ void Request::reset() {
   _queryString.clear();
   _version.clear();
   _headers.clear();
-  std::string().swap(_body);
+  _body.release();
   std::string(_rawBuffer).swap(_rawBuffer);
 }
 
 void Request::dropBody() {
-  std::string().swap(_body);
+  _body.release();
 }
 
 std::string Request::getCookie(const std::string& key) const {

@@ -2,6 +2,7 @@
 #define REQUEST_HPP
 
 #include "Server.hpp"
+#include "SpillManager.hpp"
 #include <cstddef>
 #include <map>
 #include <string>
@@ -21,6 +22,8 @@ enum RequestState {
 
 class Request {
 private:
+  Request(const Request &other);
+  Request &operator=(const Request &other);
   RequestState _state;
   int _statusCode;
   std::string _rawBuffer;
@@ -32,7 +35,7 @@ private:
   std::string _version;
   std::map<std::string, std::string> _headers;
 
-  std::string _body;
+  SpillManager _body;
   size_t _contentLength;
   size_t _bodyBytesRead;
   size_t _chunkSize;
@@ -50,8 +53,6 @@ private:
 
 public:
   Request();
-  Request(const Request &other);
-  Request &operator=(const Request &other);
   ~Request();
 
   void feed(const std::string &chunk, const Server *config = NULL);
@@ -64,7 +65,7 @@ public:
   std::string getHeader(const std::string &key) const;
   std::map<std::string, std::string> getHeaders() const;
   std::string getVersion() const;
-  const std::string& getBody() const;
+  const SpillManager& getBody() const;
   size_t getMaxBodySize() const;
   void setMaxBodySize(size_t size);
   std::string getCookie(const std::string& key) const;

@@ -14,7 +14,8 @@ HTTP_FILES = Request.cpp \
              MimeTypes.cpp \
              PathUtils.cpp \
 			 HttpUtils.cpp \
-			 SessionManager.cpp
+			 SessionManager.cpp \
+			 SpillManager.cpp
 HTTP_SRCS = $(addprefix $(HTTP_SRCS_DIR), $(HTTP_FILES))
 
 SOCKETS_DIR = sockets/
