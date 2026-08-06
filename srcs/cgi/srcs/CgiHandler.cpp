@@ -1,49 +1,57 @@
 #include "CgiHandler.hpp"
-#include "StatusCodes.hpp"
-#include "HttpUtils.hpp"
-#include "utils.hpp"
-#include <sstream>
+
 #include <unistd.h>
+
+#include <sstream>
 #include <stdexcept>
 
+#include "HttpUtils.hpp"
+#include "StatusCodes.hpp"
+#include "utils.hpp"
+
 CgiHandler::CgiHandler()
-    : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _error(false), _start(time(NULL)), _timeout(CGI_TIMEOUT_S) {}
+    : _pid(-1),
+      _in_write(-1),
+      _out_read(-1),
+      _output(""),
+      _body_offset(0),
+      _eof(false),
+      _error(false),
+      _start(time(NULL)),
+      _timeout(CGI_TIMEOUT_S) {}
 
 CgiHandler::~CgiHandler() {
-	closeStdin();
-	closeStdout();
+    closeStdin();
+    closeStdout();
 }
 
 void CgiHandler::reset() {
-    _pid = -1;
+    _pid      = -1;
     _in_write = -1;
     _out_read = -1;
     std::string().swap(_output);
     _body_offset = 0;
-    _eof = false;
-    _error = false;
-    _start = time(NULL);
-    _timeout = CGI_TIMEOUT_S;
+    _eof         = false;
+    _error       = false;
+    _start       = time(NULL);
+    _timeout     = CGI_TIMEOUT_S;
 }
 
 static void cgi_child_fail(const char *msg) {
     size_t len = 0;
-    while (msg[len])
-        ++len;
+    while (msg[len]) ++len;
     ssize_t ret = ::write(STDERR_FILENO, msg, len);
     (void)ret;
     ::_exit(1);
 }
 
-static void cgi_execve(std::string const &pathname,
-                       std::vector<std::string> const &argv,
+static void cgi_execve(std::string const                        &pathname,
+                       std::vector<std::string> const           &argv,
                        std::map<std::string, std::string> const &env) {
-
-    std::vector<std::string> env_strings;
+    std::vector<std::string>                           env_strings;
     std::map<std::string, std::string>::const_iterator it;
-    std::vector<char *> c_env;
-    std::vector<char *> c_argv;
+    std::vector<char *>                                c_env;
+    std::vector<char *>                                c_argv;
 
     for (it = env.begin(); it != env.end(); ++it) {
         env_strings.push_back(it->first + "=" + it->second);
@@ -63,30 +71,26 @@ static void cgi_execve(std::string const &pathname,
 }
 
 static void close_pipe(int *pipe) {
-    if (pipe[0] != -1)
-        ::close(pipe[0]);
-    if (pipe[1] != -1)
-        ::close(pipe[1]);
+    if (pipe[0] != -1) ::close(pipe[0]);
+    if (pipe[1] != -1) ::close(pipe[1]);
 }
 
-static bool find_cgi_header_split(const std::string &output, size_t &hdr_end, size_t &body_start) {
-    size_t pos = output.find("\r\n\r\n");
+static bool find_cgi_header_split(const std::string &output, size_t &hdr_end,
+                                  size_t &body_start) {
+    size_t pos    = output.find("\r\n\r\n");
     size_t sepLen = 4;
     if (pos == std::string::npos) {
-        pos = output.find("\n\n");
+        pos    = output.find("\n\n");
         sepLen = 2;
     }
-    if (pos == std::string::npos)
-        return false;
-    hdr_end = pos;
+    if (pos == std::string::npos) return false;
+    hdr_end    = pos;
     body_start = pos + sepLen;
     return true;
 }
 
-bool CgiHandler::start(const std::string &scriptPath,
-                       const std::string &interp,
-                       std::map<std::string, std::string> &env,
-                       long timeout,
+bool CgiHandler::start(const std::string &scriptPath, const std::string &interp,
+                       std::map<std::string, std::string> &env, long timeout,
                        const std::vector<int> &inherited_fds) {
     _timeout = timeout;
     int pipeIn[2];
@@ -115,14 +119,12 @@ bool CgiHandler::start(const std::string &scriptPath,
         av.push_back(scriptPath);
 
         std::string method = env["REQUEST_METHOD"];
-        std::string query = env["QUERY_STRING"];
+        std::string query  = env["QUERY_STRING"];
 
-        if (method == "GET" && query.find("=") == std::string::npos)
-        {
+        if (method == "GET" && query.find("=") == std::string::npos) {
             std::stringstream ss(query);
-            std::string word;
-            while (std::getline(ss, word, '+'))
-            {
+            std::string       word;
+            while (std::getline(ss, word, '+')) {
                 av.push_back(decodePercent(word));
             }
         }
@@ -137,8 +139,7 @@ bool CgiHandler::start(const std::string &scriptPath,
         ::close(pipeOut[STDOUT_FILENO]);
 
         for (size_t i = 0; i < inherited_fds.size(); ++i) {
-            if (inherited_fds[i] > STDERR_FILENO)
-                ::close(inherited_fds[i]);
+            if (inherited_fds[i] > STDERR_FILENO) ::close(inherited_fds[i]);
         }
 
         size_t lastSlashPath = scriptPath.find_last_of('/');
@@ -179,8 +180,7 @@ bool CgiHandler::start(const std::string &scriptPath,
 }
 
 void CgiHandler::onWritable(const std::string &body) {
-    if (_in_write == -1)
-        return;
+    if (_in_write == -1) return;
     if (_body_offset < body.length()) {
         size_t remaining = body.length() - _body_offset;
         size_t to_write =
@@ -197,8 +197,7 @@ void CgiHandler::onWritable(const std::string &body) {
 void CgiHandler::onReadable() {
     char buff[CGI_CHUNK_SIZE];
 
-    if (_out_read == -1)
-        return;
+    if (_out_read == -1) return;
 
     int r = ::read(_out_read, buff, CGI_CHUNK_SIZE);
     if (r > 0) {
@@ -228,13 +227,13 @@ void CgiHandler::closeStdout() {
     }
 }
 
-bool CgiHandler::outputComplete() const { return _eof; }
+bool CgiHandler::outputComplete() const {
+    return _eof;
+}
 
 void CgiHandler::killCgi() {
-    if (_pid == -1)
-        return;
-    if (::waitpid(_pid, NULL, WNOHANG) == 0)
-        ::kill(_pid, SIGKILL);
+    if (_pid == -1) return;
+    if (::waitpid(_pid, NULL, WNOHANG) == 0) ::kill(_pid, SIGKILL);
     _pid = -1;
 }
 
@@ -246,12 +245,12 @@ void CgiHandler::buildResponse(HttpResponse &response) {
         return;
     }
 
-    size_t hdr_end = 0;
+    size_t hdr_end    = 0;
     size_t body_start = 0;
 
     if (!find_cgi_header_split(_output, hdr_end, body_start)) {
         response.setStatus(STATUS_BAD_GATEWAY);
-		response.setHeader("Connection", "close");
+        response.setHeader("Connection", "close");
         return;
     }
 
@@ -260,9 +259,9 @@ void CgiHandler::buildResponse(HttpResponse &response) {
     _output.erase(0, body_start);
     response.adoptBody(_output);
 
-    size_t start = 0;
-    bool hasStatus = false;
-    bool hasLocation = false;
+    size_t start       = 0;
+    bool   hasStatus   = false;
+    bool   hasLocation = false;
 
     while (start < headerPart.length()) {
         size_t end = headerPart.find('\n', start);
@@ -277,7 +276,7 @@ void CgiHandler::buildResponse(HttpResponse &response) {
 
         size_t colon = line.find(':');
         if (colon != std::string::npos) {
-            std::string key = line.substr(0, colon);
+            std::string key   = line.substr(0, colon);
             std::string value = line.substr(colon + 1);
 
             size_t first = value.find_first_not_of(" \t");
@@ -291,15 +290,16 @@ void CgiHandler::buildResponse(HttpResponse &response) {
             HttpUtils::toLowerStr(lowerKey);
             if (lowerKey == "status") {
                 int code = 0;
-                if (Utils::safeStrToInt(value, code, 10, true) && code >= 100 && code <= 599) {
+                if (Utils::safeStrToInt(value, code, 10, true) && code >= 100 &&
+                    code <= 599) {
                     response.setStatus(code);
                     hasStatus = true;
                 } else {
                     response.setStatus(STATUS_INTERNAL_SERVER_ERROR);
                 }
             } else if (lowerKey == "set-cookie") {
-				response.addSetCookie(value);
-			} else {
+                response.addSetCookie(value);
+            } else {
                 response.setHeader(key, value);
             }
             if (lowerKey == "location") {
@@ -327,15 +327,14 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     const std::string &method, const std::string &pathInfo,
     const std::string &scriptPath, const std::string &queryString,
     const std::map<std::string, std::string> &requestHeaders,
-    size_t contentLength, const std::string& serverName, int serverPort,
-    const std::string& clientIp,
-    const std::string& scriptUri, const std::string& documentRoot,
-	const std::string& httpVersion) {
-    std::map<std::string, std::string> env;
+    size_t contentLength, const std::string &serverName, int serverPort,
+    const std::string &clientIp, const std::string &scriptUri,
+    const std::string &documentRoot, const std::string &httpVersion) {
+    std::map<std::string, std::string>                 env;
     std::map<std::string, std::string>::const_iterator it;
 
     env["REQUEST_METHOD"] = method;
-    
+
     std::string fullPathInfo = scriptUri;
     if (!pathInfo.empty()) {
         if (pathInfo[0] != '/') {
@@ -345,9 +344,9 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     }
     env["PATH_INFO"] = fullPathInfo;
 
-    env["SCRIPT_NAME"] = scriptUri;
+    env["SCRIPT_NAME"]     = scriptUri;
     env["SCRIPT_FILENAME"] = scriptPath;
-    env["QUERY_STRING"] = queryString;
+    env["QUERY_STRING"]    = queryString;
 
     if (contentLength > 0) {
         std::stringstream ss;
@@ -355,15 +354,16 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
         env["CONTENT_LENGTH"] = ss.str();
     }
 
-    env["SERVER_PROTOCOL"] = httpVersion;
-    env["SERVER_SOFTWARE"] = SERVER_SOFTWARE_VERSION;
+    env["SERVER_PROTOCOL"]   = httpVersion;
+    env["SERVER_SOFTWARE"]   = SERVER_SOFTWARE_VERSION;
     env["GATEWAY_INTERFACE"] = CGI_VERSION;
-    env["REDIRECT_STATUS"] = CGI_REDIRECT_STATUS;
+    env["REDIRECT_STATUS"]   = CGI_REDIRECT_STATUS;
 
-    env["SERVER_NAME"] = serverName;
-    env["REMOTE_ADDR"] = clientIp;
+    env["SERVER_NAME"]       = serverName;
+    env["REMOTE_ADDR"]       = clientIp;
     std::string cleanDocRoot = documentRoot;
-    if (cleanDocRoot.length() > 1 && cleanDocRoot[cleanDocRoot.length() - 1] == '/') {
+    if (cleanDocRoot.length() > 1 &&
+        cleanDocRoot[cleanDocRoot.length() - 1] == '/') {
         cleanDocRoot = cleanDocRoot.substr(0, cleanDocRoot.length() - 1);
     }
 
@@ -376,7 +376,7 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
     }
 
     env["DOCUMENT_ROOT"] = cleanDocRoot;
-    env["SERVER_ADMIN"] = "admin@localhost";
+    env["SERVER_ADMIN"]  = "admin@localhost";
 
     std::string rawUri = scriptUri;
     if (!pathInfo.empty()) {
@@ -409,7 +409,7 @@ std::map<std::string, std::string> CgiHandler::buildCgiEnv(
 }
 
 pid_t CgiHandler::getPid() const {
-	return (_pid);
+    return (_pid);
 }
 
 bool CgiHandler::getHasError() const {
@@ -424,9 +424,8 @@ int CgiHandler::getOutReadFd() const {
     return _out_read;
 }
 
-bool CgiHandler::isValidResponse() const
-{
-    size_t hdr_end = 0;
+bool CgiHandler::isValidResponse() const {
+    size_t hdr_end    = 0;
     size_t body_start = 0;
     if (_output.empty() || !find_cgi_header_split(_output, hdr_end, body_start))
         return false;
@@ -435,8 +434,7 @@ bool CgiHandler::isValidResponse() const
     size_t start = 0;
     while (start <= headerPart.length()) {
         size_t end = headerPart.find('\n', start);
-        if (end == std::string::npos)
-            end = headerPart.length();
+        if (end == std::string::npos) end = headerPart.length();
         std::string line = headerPart.substr(start, end - start);
         if (!line.empty() && line[line.length() - 1] == '\r')
             line.erase(line.length() - 1);
