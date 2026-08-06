@@ -1,5 +1,6 @@
 #include "ResponseFactory.hpp"
 #include "StatusCodes.hpp"
+#include "SpillManager.hpp"
 #include <csignal>
 #include <cstdlib>
 #include <fstream>

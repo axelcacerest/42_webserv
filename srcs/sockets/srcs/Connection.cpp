@@ -55,7 +55,7 @@ void Connection::startCgi(const HandlerResult &res) {
 
   std::map<std::string, std::string> env = CgiHandler::buildCgiEnv(
 	_req.getMethod(), res.path_info, res.filesystem_path, _req.getQueryString(),
-		_req.getHeaders(), _req.getBody().length(), 
+		_req.getHeaders(), _req.getBody().getSize(), 
     (!_config->getNames().empty() ? _config->getNames()[0] : ""),
 	_config->getListen(), _client_ip, res.script_uri, resolveDocRoot(res),
 	_req.getVersion()
@@ -152,6 +152,7 @@ void Connection::processReadyRequest() {
   } else if (res.type == HandlerResult::FILE_UPLOAD) {
     _res = ResponseFactory::buildUploadResponse(res.filesystem_path,
                                                 _req.getBody(), res.created_uri);
+	const_cast<SpillManager&>(_req.getBody()).detachSpill();
   } else if (res.type == HandlerResult::FILE_DELETE) {
     _res = ResponseFactory::buildDeleteResponse(res.filesystem_path);
   } else {
@@ -297,7 +298,7 @@ bool Connection::handleWrite(int fd) {
     return true;
   }
   if (_cgi_active == true && fd == getCgiWriteFd()) {
-    const std::string &body = _req.getBody();
+    const SpillManager& body = _req.getBody();
     _cgi.onWritable(body);
     if (_cgi.isWriteComplete(body) == true) {
       _loop->unregisterFd(getCgiWriteFd());
