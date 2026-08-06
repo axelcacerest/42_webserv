@@ -2,17 +2,24 @@
 #include "StatusCodes.hpp"
 #include "HttpUtils.hpp"
 #include "utils.hpp"
+#include <cstddef>
+#include <cstdio>
 #include <sstream>
+#include <sys/types.h>
 #include <unistd.h>
 #include <stdexcept>
 
 CgiHandler::CgiHandler()
     : _pid(-1), _in_write(-1), _out_read(-1), _output(""), _body_offset(0),
-      _eof(false), _error(false), _start(time(NULL)), _timeout(CGI_TIMEOUT_S) {}
+      _eof(false), _error(false), _start(time(NULL)), _timeout(CGI_TIMEOUT_S), _body_read_fd(-1) {}
 
 CgiHandler::~CgiHandler() {
 	closeStdin();
 	closeStdout();
+	if (_body_read_fd != -1) {
+		::close(_body_read_fd);
+		_body_read_fd = -1;
+	}
 }
 
 void CgiHandler::reset() {
@@ -25,6 +32,10 @@ void CgiHandler::reset() {
     _error = false;
     _start = time(NULL);
     _timeout = CGI_TIMEOUT_S;
+	if (_body_read_fd != -1) {
+        ::close(_body_read_fd);
+        _body_read_fd = -1;
+    }
 }
 
 static void cgi_child_fail(const char *msg) {
@@ -178,18 +189,41 @@ bool CgiHandler::start(const std::string &scriptPath,
     return true;
 }
 
-void CgiHandler::onWritable(const std::string &body) {
+void CgiHandler::onWritable(const SpillManager &body) {
     if (_in_write == -1)
         return;
-    if (_body_offset < body.length()) {
-        size_t remaining = body.length() - _body_offset;
-        size_t to_write =
-            remaining > CGI_CHUNK_SIZE ? CGI_CHUNK_SIZE : remaining;
-        int w = ::write(_in_write, &body[_body_offset], to_write);
-        if (w > 0) {
-            _body_offset += w;
-        } else if (w == 0 || w == -1) {
-            closeStdin();
+
+    if (body.isSpilled()) {
+        if (_body_read_fd == -1) {
+            _body_read_fd = body.openReadFd();
+        }
+        
+        char buf[8192];
+        ssize_t ret = ::read(_body_read_fd, buf, sizeof(buf));
+        if (ret > 0) {
+			            ssize_t wrote = ::write(_in_write, buf, ret);
+            if (wrote > 0) {
+                _body_offset += wrote;
+                
+                if (wrote < ret) {
+                    ::lseek(_body_read_fd, -(ret - wrote), SEEK_CUR);
+                }
+            } else if (wrote == -1) {
+                ::lseek(_body_read_fd, -ret, SEEK_CUR);
+            }
+		}
+    } else {
+        const std::string& mem = body.getMemoryBody();
+        if (_body_offset < mem.length()) {
+            size_t remaining = mem.length() - _body_offset;
+            size_t to_write = remaining > CGI_CHUNK_SIZE ? CGI_CHUNK_SIZE : remaining;
+            
+            int w = ::write(_in_write, mem.c_str() + _body_offset, to_write);
+            if (w > 0) {
+                _body_offset += w;
+            } else if (w < 0) {
+                _error = true;
+            }
         }
     }
 }
@@ -319,8 +353,8 @@ bool CgiHandler::isTimedOut(time_t now) const {
     return (now - _start) >= _timeout;
 }
 
-bool CgiHandler::isWriteComplete(const std::string &body) const {
-    return _body_offset >= body.length();
+bool CgiHandler::isWriteComplete(const SpillManager &body) const {
+    return _body_offset >= body.getSize();
 }
 
 std::map<std::string, std::string> CgiHandler::buildCgiEnv(

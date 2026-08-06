@@ -6,6 +6,7 @@
 #include "macros.hpp"
 #include <map>
 #include "http.hpp"
+#include "SpillManager.hpp"
 
 class CgiHandler {
   public:
@@ -27,7 +28,7 @@ class CgiHandler {
     const std::string& scriptUri, const std::string& documentRoot,
 	const std::string& htppVersion);
 
-    void onWritable(const std::string &body);
+    void onWritable(const SpillManager &body);
     void onReadable();
 
     bool outputComplete() const;
@@ -35,7 +36,7 @@ class CgiHandler {
 
     void buildResponse(HttpResponse &response);
 
-    bool isWriteComplete(const std::string &body) const;
+    bool isWriteComplete(const SpillManager &body) const;
     void closeStdin();
     void closeStdout();
     void reset();
@@ -59,6 +60,7 @@ class CgiHandler {
     bool _error;
     time_t _start;
     long _timeout;
+	int _body_read_fd;
 };
 
 #endif
