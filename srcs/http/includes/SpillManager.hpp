@@ -24,6 +24,8 @@ class SpillManager {
 		const std::string& getMemoryBody() const;
 		int openReadFd() const;
 		size_t getSize() const;
+		const std::string& getSpillPath() const;
+		void detachSpill();
 };
 
 #endif

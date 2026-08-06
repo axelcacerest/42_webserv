@@ -114,18 +114,21 @@ HttpResponse ResponseFactory::buildDirectoryListingResponse(const std::string& p
     return res;
 }
 
-HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const std::string& body, const std::string& location) {
+HttpResponse ResponseFactory::buildUploadResponse(const std::string& filepath, const SpillManager& body, const std::string& location) {
     HttpResponse res;
 
-    std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
-    
-    if (!file.is_open()) {
-        return ResponseFactory::buildErrorResponse(STATUS_INTERNAL_SERVER_ERROR);
-    }
-
-    file.write(body.c_str(), body.length());
-    file.close();
-
+	if (body.isSpilled()) {
+		if (::rename(body.getSpillPath().c_str(), filepath.c_str()) != 0) {
+			return ResponseFactory::buildErrorResponse(STATUS_INTERNAL_SERVER_ERROR);
+		}
+	} else {
+		std::ofstream file(filepath.c_str(), std::ios::out | std::ios::binary);
+		if (!file.is_open())
+			return ResponseFactory::buildErrorResponse(STATUS_INTERNAL_SERVER_ERROR);
+		const std::string& mem_body = body.getMemoryBody();
+		file.write(mem_body.c_str(), mem_body.length());
+		file.close();
+	}
     res.setStatus(STATUS_CREATED);
 	res.setHeader("Location", location);
     res.setHeader("Content-Type", "text/html");

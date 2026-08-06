@@ -63,3 +63,12 @@ size_t SpillManager::getSize() const {
 	}
 	return _memory_body.length();
 }
+
+const std::string& SpillManager::getSpillPath() const {
+	return _spill_path;
+}
+
+void SpillManager::detachSpill() {
+	_spilled = false;
+	_spill_path.clear();
+}
