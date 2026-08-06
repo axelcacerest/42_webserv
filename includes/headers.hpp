@@ -1,31 +1,27 @@
 #ifndef HEADERS_HPP
 #define HEADERS_HPP
 
-#include "webserv.hpp"
-
 #include <fcntl.h>
-#include <sys/time.h>
-
-#include <iostream>
-#include <ostream>
-
-#include <cerrno>
-#include <cstdlib>
-
-#include <csignal>
-#include <cstring>
 #include <netdb.h>
 #include <sys/epoll.h>
 #include <sys/socket.h>
-
-#include <map>
-#include <set>
-#include <sstream>
+#include <sys/time.h>
 #include <sys/wait.h>
-#include <vector>
-#include <stdexcept>
 #include <unistd.h>
 
+#include <cerrno>
+#include <csignal>
+#include <cstdlib>
+#include <cstring>
+#include <iostream>
+#include <map>
+#include <ostream>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <vector>
+
+#include "webserv.hpp"
 
 bool set_fcntl(int fd);
 

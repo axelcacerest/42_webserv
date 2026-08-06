@@ -1,22 +1,21 @@
 #ifndef WEBSERV_HPP
 #define WEBSERV_HPP
 
-#include "macros.hpp"
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <map>
+#include <sstream>
+#include <vector>
+
+#include "ConfigException.hpp"
+#include "Location.hpp"
+#include "Parser.hpp"
+#include "Server.hpp"
 #include "Token.hpp"
 #include "Tokenizer.hpp"
-#include "Location.hpp"
-#include "Server.hpp"
-#include "ConfigException.hpp"
-#include "Parser.hpp"
-
-#include <vector>
-#include <map>
-#include <iostream>
-#include <cstring>
-#include <cstdlib>
-#include <fstream>
-#include <sstream>
-
+#include "macros.hpp"
 #include "utils.hpp"
 
 std::string fileReading(std::ifstream &open_file);
