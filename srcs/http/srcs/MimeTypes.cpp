@@ -1,4 +1,5 @@
 #include "MimeTypes.hpp"
+
 #include <cctype>
 
 std::map<std::string, std::string> MimeTypes::_types = MimeTypes::initTypes();
@@ -28,22 +29,21 @@ std::map<std::string, std::string> MimeTypes::initTypes() {
 
 const std::string& MimeTypes::byExtension(const std::string& filename) {
     static const std::string defaultType = "application/octet-stream";
-    
+
     size_t dotPos = filename.find_last_of('.');
-    
+
     if (dotPos == std::string::npos || dotPos == 0) {
         return defaultType;
     }
-    
+
     std::string ext = filename.substr(dotPos);
-    
-	HttpUtils::toLowerStr(ext);
-    
+
+    HttpUtils::toLowerStr(ext);
+
     std::map<std::string, std::string>::const_iterator it = _types.find(ext);
     if (it != _types.end()) {
         return it->second;
     }
-    
+
     return defaultType;
 }
-

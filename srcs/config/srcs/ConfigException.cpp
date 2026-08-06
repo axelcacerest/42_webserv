@@ -1,31 +1,22 @@
 #include "../includes/ConfigException.hpp"
 
-ConfigException::ConfigException(): _message("")
-{
+ConfigException::ConfigException() : _message("") {}
+
+ConfigException::ConfigException(std::string message) {
+    _message = message;
 }
 
-ConfigException::ConfigException(std::string message)
-{
-  _message = message;
+ConfigException::ConfigException(const ConfigException &copy) {
+    *this = copy;
 }
 
-ConfigException::ConfigException(const ConfigException &copy)
-{
-  *this = copy;
+ConfigException &ConfigException::operator=(const ConfigException &copy) {
+    if (this != &copy) this->_message = copy._message;
+    return (*this);
 }
 
-ConfigException  &ConfigException::operator=(const ConfigException &copy)
-{
-  if (this != &copy)
-    this->_message = copy._message;
-  return (*this);
-}
+ConfigException::~ConfigException() throw() {}
 
-ConfigException::~ConfigException() throw()
-{
-}
-
-const char* ConfigException::what() const throw()
-{
-  return _message.c_str();
+const char *ConfigException::what() const throw() {
+    return _message.c_str();
 }
