@@ -85,4 +85,8 @@
 #define SESSION_TTL_S 300
 #endif
 
+#ifndef SPILL_THRESHOLD
+#define SPILL_THRESHOLD 1048576
+#endif
+
 #endif
