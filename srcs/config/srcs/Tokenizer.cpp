@@ -86,6 +86,22 @@ static std::string resolveRootAtParse(const std::string& path) {
 	return normalized.empty() ? resolved : normalized;
 }
 
+static std::string validateRootDirectory(const std::string& path) {
+	std::string resolved = resolveRootAtParse(path);
+	struct stat root_stat;
+
+	if (resolved.empty()) {
+		throw ConfigException("Invalid root path");
+	}
+	if (stat(resolved.c_str(), &root_stat) != 0) {
+		throw ConfigException("Root path does not exist");
+	}
+	if (!S_ISDIR(root_stat.st_mode)) {
+		throw ConfigException("Root path is not a directory");
+	}
+	return resolved;
+}
+
 Tokenizer::Tokenizer(): _saved_file(""), _curr(0)
 {
 }
@@ -267,7 +283,7 @@ void  Tokenizer::parseIndex(Server &server)
 void  Tokenizer::parseRootDir(Server &server)
 {
   _curr++;
-  server.setRootDir(resolveRootAtParse(current().getValue()));
+  server.setRootDir(validateRootDirectory(current().getValue()));
   _curr++;
   expect(";");
 }
@@ -399,7 +415,7 @@ void  Tokenizer::parseLocIndex(Location &location)
 void  Tokenizer::parseLocRootDir(Location &location)
 {
   _curr++;
-  location.setLocRootDir(resolveRootAtParse(current().getValue()));
+  location.setLocRootDir(validateRootDirectory(current().getValue()));
   _curr++;
   expect(";");
 }
