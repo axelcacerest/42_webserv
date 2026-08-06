@@ -55,7 +55,13 @@ std::string SessionManager::createSession() {
 		cleanup(true);
 		
 		if (_sessions.size() >= MAX_SESSIONS) {
-			return "";
+			std::map<std::string, time_t>::iterator oldest = _sessions.begin();
+			for (std::map<std::string, time_t>::iterator it = _sessions.begin(); it != _sessions.end(); ++it) {
+				if (it->second < oldest->second) {
+					oldest = it;
+				}
+			}
+			_sessions.erase(oldest);
 		}
 	}
 
@@ -67,7 +73,7 @@ std::string SessionManager::createSession() {
 	}
 	
 	std::string sessionId = oss.str();
-	_sessions[sessionId] = time(NULL) + 3600;
+	_sessions[sessionId] = time(NULL) + SESSION_TTL_S;
 
 	return sessionId;
 }
@@ -98,7 +104,7 @@ bool SessionManager::isValidSession(const std::string& sessionId) {
 void SessionManager::touchSession(const std::string& sessionId) {
 	std::map<std::string, time_t>::iterator it = _sessions.find(sessionId);
 	if (it != _sessions.end()) {
-		it->second = time(NULL) + 3600;
+		it->second = time(NULL) + SESSION_TTL_S;
 	}
 }
 

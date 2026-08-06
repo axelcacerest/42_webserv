@@ -135,7 +135,7 @@ void Connection::processReadyRequest() {
 		if (!SessionManager::getInstance().isValidSession(sessionId)) {
 			sessionId = SessionManager::getInstance().createSession();
 			if (!sessionId.empty()) {
-				_new_session_cookie = "session_id=" + sessionId + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600";
+				_new_session_cookie = "session_id=" + sessionId + "; Path=/; HttpOnly; SameSite=Strict; Max-Age=300";
 			}
 		}
 	}
